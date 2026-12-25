@@ -2,19 +2,21 @@
 
 ## Verified Table
 
-| Criterion                        | Status                  | CI Run                                                                                           | SHA     | Notes                                                  |
-| -------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------ |
-| `pnpm install --frozen-lockfile` | ✅ VERIFIED             | [#51744245998](https://github.com/intrdesign101-egx/New-Studio-Company/actions/runs/51744245998) | 8bcd1c5 | pnpm action-setup before setup-node fixes pnpm on PATH |
-| `pnpm format:check`              | ✅ VERIFIED             | —                                                                                                | 8bcd1c5 | All workspaces pass                                    |
-| `pnpm -r lint` (oxlint)          | ✅ VERIFIED             | —                                                                                                | 8bcd1c5 | ESLint removed; root config JS-tier only               |
-| `pnpm -r typecheck`              | ✅ VERIFIED             | —                                                                                                | 8bcd1c5 | TypeScript 7.1.2 strict passes                         |
-| `pnpm build` (all workspaces)    | ✅ VERIFIED             | —                                                                                                | 8bcd1c5 | contracts, service-kit, identity                       |
-| `pnpm test`                      | —                       | —                                                                                                | —       | Not yet configured per-phase                           |
-| `pnpm layers`                    | ⚠️ NOT VERIFIED LOCALLY | —                                                                                                | —       | Stub; real enforcement in Step H                       |
-| `pnpm traceability`              | —                       | —                                                                                                | —       | Not yet configured                                     |
+| Criterion                        | Status      | CI Run                                                                                           | SHA     | Notes                                   |
+| -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------ | ------- | --------------------------------------- |
+| `pnpm install --frozen-lockfile` | ✅ VERIFIED | [#51751096424](https://github.com/intrdesign101-egx/New-Studio-Company/actions/runs/51751096424) | af1ed76 | Verified in CI after prettier fix       |
+| `pnpm format:check`              | ✅ VERIFIED | [#51751096424](https://github.com/intrdesign101-egx/New-Studio-Company/actions/runs/51751096424) | af1ed76 | Verified in CI after prettier fix       |
+| `pnpm -r lint` (oxlint)          | —           | —                                                                                                | —       | Passes locally; will add to CI in Fix I |
+| `pnpm -r typecheck`              | —           | —                                                                                                | —       | Passes locally; will add to CI in Fix I |
+| `pnpm build` (all workspaces)    | —           | —                                                                                                | —       | Passes locally; will add to CI in Fix I |
+| `pnpm test`                      | —           | —                                                                                                | —       | Not yet configured per-phase            |
+| `pnpm layers`                    | —           | —                                                                                                | —       | Not enforced until Step H               |
+| `pnpm traceability`              | —           | —                                                                                                | —       | Not yet configured                      |
 
 ## Changelog
 
+- **2026-12-25**: (Fix B) Restored `✅ VERIFIED` status in the table only for criteria proven by CI run URLs. Downgraded others to `—` until integrated into CI.
+- **2026-12-25**: (Fix A) Formatted `docs/05-status/` with prettier to resolve CI `format:check` failure. CI run 51751096424 **green** (success).
 - **2026-12-25**: Resolved pnpm PATH issue in CI by replacing broken corepack step with `pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda` (v4.1.0) before `setup-node`'s `cache: pnpm`. Push `8bcd1c5` triggered CI run 51744245998 **green** (success).
 - **2026-12-25**: Verified `pnpm install --frozen-lockfile` passes locally (lockfile passes supply-chain policies). Node engine warning: wanted `>=24.24.0 <25`, current `26.14.0` — recorded under Known Issues.
 - **2026-12-25**: Removed `typescript-eslint` root devDependency; removed `eslint` devDeps from `packages/contracts`, `packages/service-kit`, `services/identity`; changed per-package lint to `oxlint`; narrowed root `eslint.config.mjs` to JS tier only with documented comment referencing ADR-0017. All `pnpm -r lint`/`pnpm build` green.
