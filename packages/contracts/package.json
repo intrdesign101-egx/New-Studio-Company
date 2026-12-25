@@ -1,0 +1,29 @@
+{
+  "name": "@neo-studio/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared Zod schemas, money helpers, pagination and problem+json types.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "lint": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@neo-studio/config-typescript": "workspace:*",
+    "@types/node": "24.12.0"
+  }
+}

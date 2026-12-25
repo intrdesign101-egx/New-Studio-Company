@@ -1,0 +1,24 @@
+{
+  "name": "identity",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Identity service: authN, sessions, JWKS, tokens (ADR-0006). Skeleton: health only.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch",
+    "lint": "oxlint",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@neo-studio/contracts": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@neo-studio/config-typescript": "workspace:*",
+    "@types/node": "24.12.0"
+  }
+}

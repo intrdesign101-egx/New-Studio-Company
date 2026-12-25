@@ -1,0 +1,8 @@
+{
+  "extends": "@neo-studio/config-typescript/base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "src"
+  },
+  "include": ["src/**/*.ts"]
+}

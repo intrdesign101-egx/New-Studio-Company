@@ -1,0 +1,22 @@
+{
+  "useDefineForClassFields": true,
+  "editorconfig": true,
+  "files": {
+    "tabWidth": 2,
+    "useTabs": false,
+    "endOfLine": "lf",
+    "insertFinalNewline": true,
+    "trimTrailingWhitespace": true,
+    "indentSize": 2
+  },
+  "overrides": [
+    {
+      "files": ["*.md", "*.mdx"],
+      "options": { "tabWidth": 2 }
+    },
+    {
+      "files": ["*.yml", "*.yaml"],
+      "options": { "tabWidth": 2, "useTabs": false, "endOfLine": "lf" }
+    }
+  ]
+}

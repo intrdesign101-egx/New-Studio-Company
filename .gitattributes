@@ -1,0 +1,7 @@
+* text=auto eol=lf
+
+# Keep the Word originals byte-identical regardless of the platform's line endings.
+*.docx binary
+
+# Lockfiles must stay LF so CI (Linux) and local (Windows) resolve identically.
+pnpm-lock.yaml text eol=lf

@@ -204,30 +204,30 @@ Claude Code builds all three frontends completely, wired to the real backend thr
 
 ### 2.3 Proposed additions (the owner did not list these; adopt the defaults, record each in an ADR, list them in CURRENT_STATUS.md under "Additions beyond declared stack")
 
-| Area                  | Default                                                                                                                                                                                                                                | Why                                         |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Backend framework     | **NestJS on Fastify adapter**, TS strict                                                                                                                                                                                               | Modular DI, standard for Node microservices |
-| Validation/contracts  | **Zod** schemas in `packages/contracts`, shared by web, mobile, services (`nestjs-zod`)                                                                                                                                                | One source of truth for types               |
-| ORM/migrations        | **Drizzle ORM + drizzle-kit**                                                                                                                                                                                                          | Light, SQL-first, easy per-service DBs      |
-| Messaging             | **RabbitMQ** + **transactional outbox** + idempotent consumers                                                                                                                                                                         | Reliable async between services             |
-| Cache/rate-limit      | **Redis**                                                                                                                                                                                                                              | Rate limit, token revocation, short cache   |
-| Object storage        | **S3-compatible** (MinIO in dev/CI), signed URLs                                                                                                                                                                                       | Photos, drawings, PDFs                      |
-| Mail (dev)            | **Mailpit**                                                                                                                                                                                                                            | Local SMTP sink                             |
-| Auth                  | **Own `identity-service`**: JWT (asymmetric, JWKS), refresh-token rotation, Argon2id. **Do NOT use NextAuth** — auth is owned by the backend; Next.js uses httpOnly cookies via server-side route handlers; mobile uses secure storage | Same auth for web + 2 mobile apps           |
-| Data fetching         | **TanStack Query** (web + mobile)                                                                                                                                                                                                      | Standard                                    |
-| Mobile styling        | **NativeWind** (Tailwind for RN) + Expo Router (verify Tailwind-version compatibility per §0.2)                                                                                                                                        | Matches the Tailwind choice                 |
-| i18n                  | **i18next** (ar default, en) with RTL support in web + mobile                                                                                                                                                                          | Arabic-first                                |
-| Tests | **Vitest** (libs/web), **Jest** only where Nest/Expo tooling requires it, **Testcontainers**/CI service containers for DB integration; **Playwright** for web e2e | Run locally by Claude before push and re-run in CI (§0.4) |
-| Layer enforcement     | **dependency-cruiser** (or eslint-plugin-boundaries)                                                                                                                                                                                   | D4 is machine-enforced                      |
-| Git hygiene           | Husky + lint-staged + commitlint (Conventional Commits); hooks run static checks only                                                                                                                                                  |                                             |
-| CI/CD                 | **GitHub Actions** (pinned by SHA), GHCR for images                                                                                                                                                                                    |                                             |
-| Supply-chain security | **CodeQL**, **gitleaks**, **Trivy** (fs + image), `pnpm audit`, Dependabot, SBOM (CycloneDX/SPDX), image signing + provenance (cosign/GitHub attestations)                                                                             | D2                                          |
-| Edge                  | **Cloudflare** (DNS, TLS, WAF, CDN, rate-limit rules) in front of production                                                                                                                                                           | Owner already uses it                       |
-| Observability         | **OpenTelemetry** + **pino** structured logs with correlation IDs; full stack in Phase 14                                                                                                                                              | Day-1 plumbing                              |
-| Error monitoring      | **Sentry** (or equivalent) for web + mobile, source maps from CI (§2.5 #1)                                                                                                                                                             | Crash visibility in production              |
-| Feature flags         | OpenFeature-compatible interface, typed in-house provider (§2.5 #5)                                                                                                                                                                    | Gradual rollout                             |
-| Perf budgets          | **Lighthouse CI** + `size-limit` + k6 (§2.5 #11)                                                                                                                                                                                       | Regressions fail CI                         |
-| Orchestration (prod)  | Default: **Kubernetes manifests via Kustomize** (base + staging/prod overlays), container-portable; hosting provider remains an open decision                                                                                          | Portable, scalable                          |
+| Area                  | Default                                                                                                                                                                                                                                | Why                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Backend framework     | **NestJS on Fastify adapter**, TS strict                                                                                                                                                                                               | Modular DI, standard for Node microservices               |
+| Validation/contracts  | **Zod** schemas in `packages/contracts`, shared by web, mobile, services (`nestjs-zod`)                                                                                                                                                | One source of truth for types                             |
+| ORM/migrations        | **Drizzle ORM + drizzle-kit**                                                                                                                                                                                                          | Light, SQL-first, easy per-service DBs                    |
+| Messaging             | **RabbitMQ** + **transactional outbox** + idempotent consumers                                                                                                                                                                         | Reliable async between services                           |
+| Cache/rate-limit      | **Redis**                                                                                                                                                                                                                              | Rate limit, token revocation, short cache                 |
+| Object storage        | **S3-compatible** (MinIO in dev/CI), signed URLs                                                                                                                                                                                       | Photos, drawings, PDFs                                    |
+| Mail (dev)            | **Mailpit**                                                                                                                                                                                                                            | Local SMTP sink                                           |
+| Auth                  | **Own `identity-service`**: JWT (asymmetric, JWKS), refresh-token rotation, Argon2id. **Do NOT use NextAuth** — auth is owned by the backend; Next.js uses httpOnly cookies via server-side route handlers; mobile uses secure storage | Same auth for web + 2 mobile apps                         |
+| Data fetching         | **TanStack Query** (web + mobile)                                                                                                                                                                                                      | Standard                                                  |
+| Mobile styling        | **NativeWind** (Tailwind for RN) + Expo Router (verify Tailwind-version compatibility per §0.2)                                                                                                                                        | Matches the Tailwind choice                               |
+| i18n                  | **i18next** (ar default, en) with RTL support in web + mobile                                                                                                                                                                          | Arabic-first                                              |
+| Tests                 | **Vitest** (libs/web), **Jest** only where Nest/Expo tooling requires it, **Testcontainers**/CI service containers for DB integration; **Playwright** for web e2e                                                                      | Run locally by Claude before push and re-run in CI (§0.4) |
+| Layer enforcement     | **dependency-cruiser** (or eslint-plugin-boundaries)                                                                                                                                                                                   | D4 is machine-enforced                                    |
+| Git hygiene           | Husky + lint-staged + commitlint (Conventional Commits); hooks run static checks only                                                                                                                                                  |                                                           |
+| CI/CD                 | **GitHub Actions** (pinned by SHA), GHCR for images                                                                                                                                                                                    |                                                           |
+| Supply-chain security | **CodeQL**, **gitleaks**, **Trivy** (fs + image), `pnpm audit`, Dependabot, SBOM (CycloneDX/SPDX), image signing + provenance (cosign/GitHub attestations)                                                                             | D2                                                        |
+| Edge                  | **Cloudflare** (DNS, TLS, WAF, CDN, rate-limit rules) in front of production                                                                                                                                                           | Owner already uses it                                     |
+| Observability         | **OpenTelemetry** + **pino** structured logs with correlation IDs; full stack in Phase 14                                                                                                                                              | Day-1 plumbing                                            |
+| Error monitoring      | **Sentry** (or equivalent) for web + mobile, source maps from CI (§2.5 #1)                                                                                                                                                             | Crash visibility in production                            |
+| Feature flags         | OpenFeature-compatible interface, typed in-house provider (§2.5 #5)                                                                                                                                                                    | Gradual rollout                                           |
+| Perf budgets          | **Lighthouse CI** + `size-limit` + k6 (§2.5 #11)                                                                                                                                                                                       | Regressions fail CI                                       |
+| Orchestration (prod)  | Default: **Kubernetes manifests via Kustomize** (base + staging/prod overlays), container-portable; hosting provider remains an open decision                                                                                          | Portable, scalable                                        |
 
 ### 2.4 Microservices — be realistic (mandated by the owner; here is how to do it without suicide)
 
@@ -315,7 +315,7 @@ docs/
 | 09    | `finance`: chart of accounts, GL, double-entry journal, AR/AP, invoices, collections, payments, supplier accounts, project cost, P&L, cash flow, financial audit trail, ETA e-invoice **adapter interface**, customer-visible financial projection (CUS §4). ERP §6                                                                                                                                                                                                       |
 | 10    | `support`: tickets + SLA + escalation + messages + attachments; handover (readiness approval, checklist, defects, customer acceptance, e-sign decision); warranty; maintenance requests/visits; appointments with conflict prevention. ERP §8, CUS §6, 7, 8, 10                                                                                                                                                                                                           |
 | 11    | **Engineer App** — all 22 sections of ENG, fully implemented UI, online-only, idempotent writes, resumable photo upload with retry (no offline queue)                                                                                                                                                                                                                                                                                                                     |
-| 12    | **Customer App** — Sign up, Login, Explore, Contract Request, all 13 sections fully implemented UI, online-only (blocking no-connection state, no persisted offline cache), 3D viewer (decide format, expected glTF/GLB), activity timeline projection, notifications, i18n AR/EN                                                                                                                                                                                        |
+| 12    | **Customer App** — Sign up, Login, Explore, Contract Request, all 13 sections fully implemented UI, online-only (blocking no-connection state, no persisted offline cache), 3D viewer (decide format, expected glTF/GLB), activity timeline projection, notifications, i18n AR/EN                                                                                                                                                                                         |
 | 13    | `reporting`: read models fed by events; ERP dashboard blocks 1–8 (executive, financial, projects, HR, sales/customers, approvals center, alerts/risks, executive reports + export by permission)                                                                                                                                                                                                                                                                          |
 | 14    | Hardening: threat model review, pen-test checklist, rate limiting, load tests (k6 in CI against staging), backup/restore drill, full observability, dependency/secret scanning enforcement, PDPL review, accessibility                                                                                                                                                                                                                                                    |
 | 15    | Staging/prod infra (IaC), release pipeline (staging auto, production manual-approval, rollback), store submissions (EAS Build/Submit), runbooks, on-call, go-live checklist. **UAT + pilot + training + data-migration cutover (§2.5 #6)**. Owner-dependent items (Apple/Google developer accounts, domain, cloud account, SMS/e-sign/ETA provider contracts) are listed as external blockers, not faked                                                                  |
@@ -545,8 +545,8 @@ No recap of steps. No marketing language.
 
 ```js
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 const block = (reason) => {
   process.stderr.write(`GATE BLOCKED: ${reason}\n`);
@@ -554,33 +554,43 @@ const block = (reason) => {
 };
 
 try {
-  const input = JSON.parse(readFileSync(0, 'utf8'));
-  const file = String(input.tool_input?.file_path ?? '').replaceAll('\\', '/');
-  if (!file.endsWith('docs/05-status/NEXT_ACTION.md')) process.exit(0);
+  const input = JSON.parse(readFileSync(0, "utf8"));
+  const file = String(input.tool_input?.file_path ?? "").replaceAll("\\", "/");
+  if (!file.endsWith("docs/05-status/NEXT_ACTION.md")) process.exit(0);
 
   const cwd = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
-  const run = (cmd, args) => execFileSync(cmd, args, { cwd, encoding: 'utf8' }).trimEnd();
+  const run = (cmd, args) => execFileSync(cmd, args, { cwd, encoding: "utf8" }).trimEnd();
 
-  const dirty = run('git', ['status', '--porcelain', '-uall'])
-    .split('\n')
-    .filter((line) => line && !line.slice(3).startsWith('docs/05-status/'));
-  if (dirty.length > 0) block(`uncommitted changes:\n${dirty.join('\n')}`);
+  const dirty = run("git", ["status", "--porcelain", "-uall"])
+    .split("\n")
+    .filter((line) => line && !line.slice(3).startsWith("docs/05-status/"));
+  if (dirty.length > 0) block(`uncommitted changes:\n${dirty.join("\n")}`);
 
-  const head = run('git', ['rev-parse', 'HEAD']);
-  if (head !== run('git', ['rev-parse', '@{u}'])) block('HEAD is not pushed.');
+  const head = run("git", ["rev-parse", "HEAD"]);
+  if (head !== run("git", ["rev-parse", "@{u}"])) block("HEAD is not pushed.");
 
   const list = (extra) =>
     JSON.parse(
-      run('gh', ['run', 'list', '--commit', head, '--limit', '100', '--json', 'name,status,conclusion', ...extra]),
+      run("gh", [
+        "run",
+        "list",
+        "--commit",
+        head,
+        "--limit",
+        "100",
+        "--json",
+        "name,status,conclusion",
+        ...extra,
+      ]),
     );
 
   const bad = list([]).filter(
-    (r) => r.status !== 'completed' || !['success', 'skipped'].includes(r.conclusion),
+    (r) => r.status !== "completed" || !["success", "skipped"].includes(r.conclusion),
   );
   if (bad.length > 0) {
-    block(bad.map((r) => `${r.name}: ${r.status}/${r.conclusion || 'pending'}`).join(', '));
+    block(bad.map((r) => `${r.name}: ${r.status}/${r.conclusion || "pending"}`).join(", "));
   }
-  if (!list(['--workflow', 'ci.yml']).some((r) => r.conclusion === 'success')) {
+  if (!list(["--workflow", "ci.yml"]).some((r) => r.conclusion === "success")) {
     block(`no successful ci.yml run for ${head}.`);
   }
 } catch (error) {

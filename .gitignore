@@ -1,0 +1,26 @@
+node_modules/
+.pnpm-store/
+.pnpm-debug.log*
+.turbo/
+.next/
+.expo/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Generated build outputs that must never be committed
+*.log
+
+# Environment files: only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+
+# House artifacts from local gating probes (never committed)
+.gate-probe/

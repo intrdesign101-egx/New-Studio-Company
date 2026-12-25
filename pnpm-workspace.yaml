@@ -1,0 +1,36 @@
+# pnpm workspace catalog (§0.2: shared versions pinned here, not duplicated per package)
+
+# pnpm 10+ requires `addDependenciesFromCatalog` for catalog-only deps; enabled by default.
+
+packages:
+  - apps/*
+  - services/*
+  - packages/*
+  - tools/*
+  - infra/*
+
+catalog:
+  # TypeScript: latest stable (verified via npm view typescript -> 7.1.2)
+  typescript: 7.1.2
+  # React: 19.x stable (react 19.3.1)
+  react: 19.3.1
+  react-dom: 19.3.1
+  # Next.js: 16.x stable (16.5.3)
+  next: 16.5.3
+  # Expo: 58.1.5 (SDK 58) — react-native 0.89.1 pairs with it
+  expo: 58.1.5
+  expo-router: 58.1.2
+  # Validation (zod 4.6.7)
+  zod: 4.6.7
+  # Formatting (prettier 3.10.3 + tailwind plugin 0.8.1)
+  prettier: 3.10.3
+  prettier-plugin-tailwindcss: 0.8.1
+  # Linting (eslint 10.17.0)
+  eslint: 10.17.0
+  # Build orchestration (turbo 2.11.17)
+  turbo: 2.11.17
+  # Git hooks & commit lint (husky 9.1.7 / lint-staged 17.7.1 / commitlint 21.3.0)
+  husky: 9.1.7
+  lint-staged: 17.7.1
+  "@commitlint/cli": 21.3.0
+  "@commitlint/config-conventional": 21.3.0

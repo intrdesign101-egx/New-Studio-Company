@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "no-explicit-any": "error",
+    "explicit-function-return-type": "error",
+    "prefer-const": "error",
+    "no-debugger": "error",
+    "no-console": "warn",
+    "consistent-return": ["error", { "treatUndefinedAsUnspecified": true }]
+  }
+}

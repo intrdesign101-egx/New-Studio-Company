@@ -1,0 +1,41 @@
+{
+  "name": "neo-studio-platform",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Neo-Studio Platform: finishing/interior fit-out ERP, customer app and engineer app.",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24.24.0 <25"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "layers": "node tools/check-layers.mjs",
+    "stack:up": "docker compose -f infra/docker/compose.dev.yml --env-file infra/docker/.env up -d",
+    "stack:down": "docker compose -f infra/docker/compose.dev.yml --env-file infra/docker/.env down -v",
+    "stack:logs": "docker compose -f infra/docker/compose.dev.yml --env-file infra/docker/.env logs -f",
+    "db:migrate": "node tools/db-migrate.mjs",
+    "gen:service": "node tools/gen-service.mjs",
+    "doctor": "node tools/doctor.mjs",
+    "traceability": "node tools/check-traceability.mjs"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@types/node": "24.12.0",
+    "eslint": "10.17.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.1",
+    "oxlint": "^1.99.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "turbo": "2.11.17",
+    "typescript": "7.1.2"
+  }
+}

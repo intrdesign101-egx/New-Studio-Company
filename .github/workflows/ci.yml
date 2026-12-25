@@ -1,0 +1,45 @@
+# Minimal pipeline for the root skeleton: frozen-lockfile install + formatting check.
+# Later steps extend this same workflow with jobs (lint, typecheck, test, build,
+# layers, docs, security). No parallel workflow is introduced.
+#
+# Actions are pinned to a full commit SHA with the version in a comment (§0.2).
+# Workflow permissions are least-privilege (contents: read).
+# Concurrency cancels superseded runs on the same branch.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Least-privilege token: CI only reads the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install-and-format:
+    name: install-and-format
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout (pinned v7.0.1)
+        # actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 (v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Node 24.24 (pinned v7.2.0)
+        # actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce (v7.2.0)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.24.0
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Format check
+        run: pnpm format:check
