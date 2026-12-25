@@ -5,6 +5,10 @@
     "prefer-const": "error",
     "no-debugger": "error",
     "no-console": "warn",
-    "consistent-return": ["error", { "treatUndefinedAsUnspecified": true }]
+    "consistent-return": ["error", { "treatUndefinedAsUnspecified": true }],
+    "no-eval": "error",
+    "no-non-null-assertion": "error",
+    "ban-ts-comment": "error",
+    "no-floating-promises": "error"
   }
 }
