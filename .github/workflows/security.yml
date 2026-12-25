@@ -1,0 +1,107 @@
+# Security supply-chain CI gate.
+# Runs on every push and pull request.
+#   gitleaks : secret scanning — any leaked secret fails the run.
+#   Semgrep CE: static analysis — replaces CodeQL while the repo is private (ADR-0022).
+#   Trivy fs : filesystem vulnerability scan — High or Critical findings fail the run.
+#   pnpm audit: dependency vulnerability scan — any advisory fails the run.
+#
+# All actions are pinned to a full commit SHA (§0.2).
+# Workflow permissions are least-privilege (contents: read).
+# No SARIF upload: findings fail the run via exit code; no security-events scope needed.
+
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Least-privilege token: CI only reads the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitleaks:
+    name: gitleaks secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout (pinned v7.0.1)
+        # actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 (v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Run gitleaks (pinned v3.0.0)
+        # gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e (v3.0.0)
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
+        # Any leaked secret fails the run (gitleaks exits non-zero on findings).
+
+  semgrep:
+    name: Semgrep CE static analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout (pinned v7.0.1)
+        # actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 (v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Run Semgrep CE (pinned v1.190.0)
+        # semgrep/semgrep@b1efcb3c765c82eb419ac8bfd23cdd4bd71a2fff (v1.190.0)
+        uses: semgrep/semgrep@b1efcb3c765c82eb419ac8bfd23cdd4bd71a2fff
+        with:
+          config: p/default
+          error: true
+        # High or Critical static-analysis findings fail the run (error: true).
+
+  trivy-fs:
+    name: Trivy filesystem scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout (pinned v7.0.1)
+        # actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 (v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Run Trivy fs scan (pinned v0.36.0)
+        # aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 (v0.36.0)
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          severity: "CRITICAL,HIGH"
+          fail-on: "severity"
+          exit-code: "1"
+        # High or Critical filesystem findings fail the run.
+
+  pnpm-audit:
+    name: pnpm audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout (pinned v7.0.1)
+        # actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 (v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup pnpm 12.26.0 (pinned v4.1.0)
+        # pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda (v4.1.0)
+        uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda
+        with:
+          version: 12.26.0
+
+      - name: Setup Node 24.24 (pinned v7.2.0)
+        # actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce (v7.2.0)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.24.0
+          cache: pnpm
+
+      - name: Install (frozen lockfile, scripts blocked)
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Run pnpm audit
+        run: pnpm audit
+        # Any dependency vulnerability fails the run (pnpm audit exits non-zero on advisories).

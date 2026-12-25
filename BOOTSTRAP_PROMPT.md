@@ -117,6 +117,13 @@ The three requirement documents are **Word files** in `Docs/00-requirements/` (e
 - **When blocked:** fix the cause and retry. If it cannot be fixed in this session (CI or `gh` unavailable, session ending), leave `NEXT_ACTION.md` unchanged, record the reason and exact next commands in `CURRENT_STATUS.md`, and tell the owner.
 - **Resume:** if the gate files or `CLAUDE.md` are missing in an existing repo, installing them is the first step, before any other work.
 
+### 0.9 Security supply chain and dependency policy
+
+- **CI security scan on every push** (`.github/workflows/security.yml`): gitleaks secret scanning, Semgrep CE static analysis, Trivy filesystem scanning, and `pnpm audit` run on every push and pull request. All GitHub Actions are pinned to a full commit SHA (§0.2). Any High or Critical finding, or any leaked secret, fails the run.
+- **No CodeQL while private:** CodeQL is not enabled while the repository is private without GitHub Code Security. Semgrep CE replaces CodeQL for CI static analysis; this decision is recorded in ADR-0022.
+- **Dependency release age:** `minimumReleaseAge: 10080` (7 days) in `pnpm-workspace.yaml` applies to new and updated dependencies. Locked versions are never downgraded; any dependency younger than 10080 minutes that is already locked is listed in `minimumReleaseAgeExclude`.
+- **Install scripts blocked:** Dependency install lifecycle scripts are blocked (`ignoreScripts: true`) unless allow-listed in `allowBuilds` with a documented reason.
+
 ---
 
 ## 1. PRODUCT (what is being built)

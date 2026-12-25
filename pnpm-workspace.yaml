@@ -25,10 +25,10 @@ catalog:
   # Formatting (prettier 3.10.3 + tailwind plugin 0.8.1)
   prettier: 3.10.3
   prettier-plugin-tailwindcss: 0.8.1
-  # Linting (eslint 10.17.0, oxlint 1.99.0, oxlint-tsgolint 7.1.2000)
-  eslint: 10.17.0
+  # Linting (oxlint 1.99.0, oxlint-tsgolint 7.1.2000)
   oxlint: 1.99.0
   oxlint-tsgolint: 7.1.2000
+  # ESLint is kept for JS-tier only; see eslint.config.mjs
   # Build orchestration (turbo 2.11.17)
   turbo: 2.11.17
   # Git hooks & commit lint (husky 9.1.7 / lint-staged 17.7.1 / commitlint 21.3.0)
@@ -36,3 +36,60 @@ catalog:
   lint-staged: 17.7.1
   "@commitlint/cli": 21.3.0
   "@commitlint/config-conventional": 21.3.0
+
+# Security supply-chain settings (§0.9).
+# Dependency install lifecycle scripts are blocked globally; only allow-listed
+# packages may run scripts, each with a documented reason.
+ignoreScripts: true
+allowBuilds:
+  # turbo: prepare/build scripts are required for workspace bootstrapping.
+  turbo: true
+  # Add entries here only with a documented reason and an ADR.
+
+# Dependencies younger than 10080 minutes (7 days) are held back until the
+# cooldown passes. Locked versions are never downgraded; any locked dependency
+# younger than 10080 minutes is listed in minimumReleaseAgeExclude so it is
+# not held back by the age rule.
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  # Locked dependencies published within the last 10080 minutes (7 days).
+  # Locked versions are never downgraded; these are held at their locked version.
+  # oxlint 1.99.0 native bindings and their transitive deps (published 2026-12-21).
+  - "@cacheable/memory@2.2.2"
+  - "@cacheable/utils@2.5.2"
+  - "@conventional-changelog/git-client@3.2.1"
+  - "@conventional-changelog/template@1.4.2"
+  - "@isaacs/nonrecursive-glob-match@1.1.10"
+  - "@oxlint/binding-android-arm64@1.99.0"
+  - "@oxlint/binding-android-arm-eabi@1.99.0"
+  - "@oxlint/binding-darwin-arm64@1.99.0"
+  - "@oxlint/binding-darwin-x64@1.99.0"
+  - "@oxlint/binding-freebsd-x64@1.99.0"
+  - "@oxlint/binding-linux-arm64-gnu@1.99.0"
+  - "@oxlint/binding-linux-arm64-musl@1.99.0"
+  - "@oxlint/binding-linux-arm-gnueabihf@1.99.0"
+  - "@oxlint/binding-linux-arm-musleabihf@1.99.0"
+  - "@oxlint/binding-linux-ppc64-gnu@1.99.0"
+  - "@oxlint/binding-linux-riscv64-gnu@1.99.0"
+  - "@oxlint/binding-linux-riscv64-musl@1.99.0"
+  - "@oxlint/binding-linux-s390x-gnu@1.99.0"
+  - "@oxlint/binding-linux-x64-gnu@1.99.0"
+  - "@oxlint/binding-linux-x64-musl@1.99.0"
+  # Locked dependencies published within the last 10080 minutes (7 days).
+  - "flat-cache@6.1.25"
+  - "hookified@3.3.1"
+  - "lint-staged@17.7.1"
+  - "minimatch@11.0.22"
+  - "oxlint@1.99.0"
+  - "tinyexec@1.6.0"
+  - "@oxlint/binding-openharmony-arm64@1.99.0"
+  - "@oxlint/binding-win32-arm64-msvc@1.99.0"
+  - "@oxlint/binding-win32-ia32-msvc@1.99.0"
+  - "@oxlint/binding-win32-x64-msvc@1.99.0"
+  - "@simple-libs/stream-utils@2.0.1"
+  # Locked dependencies published within the last 10080 minutes (7 days).
+  - "cacheable@2.6.0"
+  - "conventional-changelog-angular@9.4.3"
+  - "conventional-changelog-conventionalcommits@10.4.3"
+  - "conventional-commits-parser@7.1.6"
+  - "file-entry-cache@11.1.7"
