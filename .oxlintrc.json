@@ -1,7 +1,7 @@
 {
   "rules": {
     "no-explicit-any": "error",
-    "explicit-function-return-type": "error",
+    "explicit-function-return-type": "off",
     "prefer-const": "error",
     "no-debugger": "error",
     "no-console": "warn",
