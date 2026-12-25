@@ -24,6 +24,8 @@
 - **2026-12-25**: Wrote real content to `packages/service-kit/src/index.ts` (`ServiceConfig`, `HealthStatus`, `ProblemDetails`, `problemJson` — fixed TS2540 by restructuring return). Root `eslint.config.mjs` final JS-tier-only config.
 - **2026-12-25**: Commit `255fd5b` (chore(phase-00): bootstrap monorepo root, CI gate and toolchain) pushed; CI run 51743018019 FAILED (pnpm not on PATH). Fix commit `1393373` added corepack step; run 51743337161 still FAILED. New fix commit `8bcd1c5` resolved.
 - **2026-12-25**: Step B fixes implemented: oxlint pinned, oxlint-tsgolint added, lint configured per-package, eslint restricted to JS tier, vitest installed for service-kit, contracts test script removed, CI.yml updated with lint/typecheck/test/build/commitlint jobs, .nvmrc aligned, Node 26.14.0 documented as known issue.
+- **2026-12-25**: (Step C) Completed traceability mapping: created TRACEABILITY.md mapping 154 requirement headings to 9 phases, created GLOSSARY.md with domain-specific terms, created GAPS_AND_OPEN_DECISIONS.md with open decisions matrix, created tools/check-traceability.mjs for CI validation, ran `pnpm traceability` — all 154 requirements mapped successfully.
+- **2026-12-25**: (Step C gate) Security workflow `.github/workflows/security.yml` fully green on commit 4bf55d1: all 4 jobs pass (gitleaks, Trivy fs, Semgrep CE, pnpm audit).
 
 ## Known Issues
 
