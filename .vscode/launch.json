@@ -1,0 +1,36 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ERP Web (Next.js)",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev"],
+      "cwd": "${workspaceFolder}/apps/erp-web",
+      "port": 3000,
+      "program": "${workspaceFolder}/apps/erp-web/server.js",
+      "skipFiles": ["<node_internals>/**/*.js", "**/node_modules/**"]
+    },
+    {
+      "name": "Node: current file",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "node",
+      "args": ["${file}"],
+      "skipFiles": ["<node_internals>/**/*.js", "**/node_modules/**"]
+    },
+    {
+      "name": "Jest: current file",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "node",
+      "args": [
+        "--experimental-vm-modules",
+        "${workspaceFolder}/node_modules/jest/bin/jest.js",
+        "${file}"
+      ],
+      "skipFiles": ["<node_internals>/**/*.js", "**/node_modules/**"]
+    }
+  ]
+}

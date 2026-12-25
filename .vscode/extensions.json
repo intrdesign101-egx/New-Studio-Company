@@ -1,0 +1,12 @@
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss",
+    "editorconfig.editorconfig",
+    "christian-kohler.path-intellisense",
+    "ms-azuretools.vscode-docker",
+    "eamodio.gitlens",
+    "yzhang.markdown-all-in-one"
+  ]
+}
