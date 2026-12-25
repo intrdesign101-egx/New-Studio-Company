@@ -1,6 +1,5 @@
 {
-  "eslint": ["*.mjs", "*.js", "*.cjs", "*.mts"],
-  "prettier": "*.{js,mjs,cjs,jsx,ts,mts,tsx,json,md,yml,yaml,css,scss,html}",
-  "package.json": ["prettier --write"],
-  "*.md": ["prettier --write"]
+  "*.{js,mjs,cjs,jsx,ts,mts,tsx,json,md,yml,yaml,css,scss,html}": [
+    "prettier --write"
+  ]
 }
