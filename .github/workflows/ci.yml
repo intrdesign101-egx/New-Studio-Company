@@ -31,20 +31,20 @@ jobs:
         # actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 (v7.0.1)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
+      - name: Setup pnpm 12.26.0 (pinned v4.1.0)
+        # pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda (v4.1.0).
+        # Installs the version from package.json#packageManager and exposes it
+        # on PATH BEFORE setup-node's pnpm cache step.
+        uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda
+        with:
+          version: 12.26.0
+
       - name: Setup Node 24.24 (pinned v7.2.0)
         # actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce (v7.2.0)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24.24.0
           cache: pnpm
-
-      - name: Install pnpm 12.26.0 (pinned; corepack)
-        # The repo pins pnpm 12.26.0 in package.json#packageManager. Corepack is
-        # disabled in Node 24 by default, so enable it and fetch the pinned version.
-        run: |
-          corepack enable
-          corepack install --global pnpm@12.26.0
-          pnpm --version
 
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
