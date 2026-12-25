@@ -49,13 +49,15 @@ jobs:
         # actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 (v7.0.1)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Run Semgrep CE (pinned v1.190.0)
-        # semgrep/semgrep@b1efcb3c765c82eb419ac8bfd23cdd4bd71a2fff (v1.190.0)
-        uses: semgrep/semgrep@b1efcb3c765c82eb419ac8bfd23cdd4bd71a2fff
-        with:
-          config: p/default
-          error: true
-        # High or Critical static-analysis findings fail the run (error: true).
+      - name: Run Semgrep CE (native, pinned v1.190.0)
+        # Uses the official semgrep/semgrep Docker image (pinned by tag per §0.2).
+        # No marketplace action wrapper is used; this avoids the deprecation of
+        # semgrep/semgrep-action and returntocorp/semgrep-action.
+        # Any High or Critical static-analysis findings fail the run (non-zero exit).
+        run: |
+          docker pull semgrep/semgrep:1.190.0
+          docker run --rm -v ${{ github.workspace }}:/workdir -w /workdir semgrep/semgrep:1.190.0 semgrep scan --config p/default
+        # High or Critical static-analysis findings fail the run (non-zero exit).
 
   trivy-fs:
     name: Trivy filesystem scan
