@@ -2,16 +2,16 @@
 
 ## Verified Table
 
-| Criterion | Status | CI Run | SHA | Notes |
-|---|---|---|---|---|
-| `pnpm install --frozen-lockfile` | ✅ VERIFIED | [#51744245998](https://github.com/intrdesign101-egx/New-Studio-Company/actions/runs/51744245998) | 8bcd1c5 | pnpm action-setup before setup-node fixes pnpm on PATH |
-| `pnpm format:check` | ✅ VERIFIED | — | 8bcd1c5 | All workspaces pass |
-| `pnpm -r lint` (oxlint) | ✅ VERIFIED | — | 8bcd1c5 | ESLint removed; root config JS-tier only |
-| `pnpm -r typecheck` | ✅ VERIFIED | — | 8bcd1c5 | TypeScript 7.1.2 strict passes |
-| `pnpm build` (all workspaces) | ✅ VERIFIED | — | 8bcd1c5 | contracts, service-kit, identity |
-| `pnpm test` | — | — | — | Not yet configured per-phase |
-| `pnpm layers` | ⚠️ NOT VERIFIED LOCALLY | — | — | Stub; real enforcement in Step H |
-| `pnpm traceability` | — | — | — | Not yet configured |
+| Criterion                        | Status                  | CI Run                                                                                           | SHA     | Notes                                                  |
+| -------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------ |
+| `pnpm install --frozen-lockfile` | ✅ VERIFIED             | [#51744245998](https://github.com/intrdesign101-egx/New-Studio-Company/actions/runs/51744245998) | 8bcd1c5 | pnpm action-setup before setup-node fixes pnpm on PATH |
+| `pnpm format:check`              | ✅ VERIFIED             | —                                                                                                | 8bcd1c5 | All workspaces pass                                    |
+| `pnpm -r lint` (oxlint)          | ✅ VERIFIED             | —                                                                                                | 8bcd1c5 | ESLint removed; root config JS-tier only               |
+| `pnpm -r typecheck`              | ✅ VERIFIED             | —                                                                                                | 8bcd1c5 | TypeScript 7.1.2 strict passes                         |
+| `pnpm build` (all workspaces)    | ✅ VERIFIED             | —                                                                                                | 8bcd1c5 | contracts, service-kit, identity                       |
+| `pnpm test`                      | —                       | —                                                                                                | —       | Not yet configured per-phase                           |
+| `pnpm layers`                    | ⚠️ NOT VERIFIED LOCALLY | —                                                                                                | —       | Stub; real enforcement in Step H                       |
+| `pnpm traceability`              | —                       | —                                                                                                | —       | Not yet configured                                     |
 
 ## Changelog
 
