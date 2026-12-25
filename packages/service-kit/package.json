@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@neo-studio/config-typescript": "workspace:*",
-    "@types/node": "24.12.0"
+    "@types/node": "24.12.0",
+    "vitest": "catalog:"
   }
 }

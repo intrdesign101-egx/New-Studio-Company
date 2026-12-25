@@ -35,10 +35,10 @@ export function problemJson(
   options: { readonly detail?: string; readonly instance?: string } = {},
 ): ProblemDetails {
   const base: ProblemDetails = { type: "about:blank", title, status, code };
-  if (options.detail === undefined) return base;
+  if (options.detail === undefined && options.instance === undefined) return base;
   return {
     ...base,
     ...(options.instance === undefined ? {} : { instance: options.instance }),
-    detail: options.detail,
+    ...(options.detail === undefined ? {} : { detail: options.detail }),
   };
 }
