@@ -53,10 +53,11 @@ jobs:
         # Uses the official semgrep/semgrep Docker image (pinned by tag per §0.2).
         # No marketplace action wrapper is used; this avoids the deprecation of
         # semgrep/semgrep-action and returntocorp/semgrep-action.
+        # The workspace must be mounted at /src per semgrep's Docker convention.
         # Any High or Critical static-analysis findings fail the run (non-zero exit).
         run: |
           docker pull semgrep/semgrep:1.190.0
-          docker run --rm -v ${{ github.workspace }}:/workdir -w /workdir semgrep/semgrep:1.190.0 semgrep scan --config p/default
+          docker run --rm -v ${{ github.workspace }}:/src -w /workdir semgrep/semgrep:1.190.0 semgrep scan --config p/default
         # High or Critical static-analysis findings fail the run (non-zero exit).
 
   trivy-fs:
