@@ -1,0 +1,148 @@
+# PHASE-02: Platform Services
+
+## Status
+
+PLANNED
+
+## Goal
+
+Establish the core platform services that support all three applications (ERP web, customer mobile, engineer mobile). This includes gateway, notification services, media handling, and the foundational async infrastructure.
+
+## In scope
+
+- Gateway service: entry point for all external requests; request validation; correlation id propagation; idempotency-key handling; rate limiting; API versioning
+- Notification service: RabbitMQ + transactional outbox pattern; email/SMS push; in-app notifications; notification preferences per user; Mailpit in dev
+- Media service: S3-compatible storage (MinIO); file upload with versioning; image/video processing metadata; CDN integration preview; access controlled by authz
+- RabbitMQ infrastructure: topic exchanges; transactional outbox consumers; idempotent message processing; dead-letter queue
+- Redis cache: rate limiting; session cache; token blacklist; API response caching
+
+## Out of scope
+
+- Application-specific business logic (apps and services)
+- Customer-facing notification content creation
+- External SMS/email provider integration (beyond Mailpit)
+- BIM or 3D media processing (Phase 2+)
+
+## Requirement references
+
+- ERP_COMPANY.md: §7 (Engineering & Quality — async events for stage updates)
+- CUSTOMER_APP.md: §9 (Notifications Center), §10 (Appointments & Visits), §12 (Customer Service)
+- ENGINEER_APP.md: §18 (Notifications & Alerts), §19 (Connectivity & Sync Status)
+- BOOTSTRAP_PROMPT.md: §0.3 (security rules — rate limiting, correlation id), §7 Step E gate
+
+## Layer impact (L1–L5)
+
+- L1 UI: erp-web: notification center; media gallery; rate limit error UI; gateway redirect pages; RabbitMQ status (dev only); Redis cache invalidation UI
+  - customer-mobile: notifications center; message threading; media view; appointment scheduling UI
+  - engineer-mobile: notifications & alerts; site update alerts; connectivity status; sync queue monitoring
+- L2 API: gateway service (DTO mapping, Zod validation, problem+json, correlation id, rate limiting, idempotency-key middleware); notification service (DTOs, Zod, outbox pattern); media service (upload DTO, validation, storage paths)
+- L3 business: gateway use cases (request validation, routing, idempotency, rate limiting); notification use cases (publish, consume, preference management); media use cases (upload, version, access control); RabbitMQ use cases (topic publishing, outbox processing, dead-letter handling); Redis use cases (rate limit, cache, blacklist)
+- L4 data: gateway repos (Redis cache, rate limit keys); notification repos (RabbitMQ outbox, message logs); media repos (S3-compatible storage, file metadata); RabbitMQ adapters; Redis adapters
+- L5 db: gateway config (rate limit rules per endpoint/IP); notification messages table (id, type, payload, status: pending/processed/failed, retries, created_at, processed_at, error); media files table (id, storage_key, version, content_type, size, width, height, uploader, created_at, updated_at); RabbitMQ config (exchanges, queues, dead-letter); Redis config (rate limit rules, cache TTLs)
+
+## Data model (Mermaid stateDiagram-v2)
+
+```mermaid
+stateDiagram-v2
+    [*] --> ServiceSetup
+    ServiceSetup --> GatewayDeploy : gateway service + configs
+    GatewayDeploy --> NotificationSetup : notification service + RabbitMQ
+    NotificationSetup --> MediaSetup : media service + S3 storage
+    MediaSetup --> CacheConfig : Redis cache + rate limits
+
+    note right of Gateway
+      rate_limit_rules, idempotency_key, correlation_id,
+      api_versioning, problem+json errors
+    end note
+
+    note right of Notification
+      rabbitmq_exchanges, rabbitmq_queues, rabbitmq_dead_letter,
+      outbox_table, notification_preferences, notification_status
+    end note
+
+    note right of Media
+      s3_storage, file_metadata, versioning, cdn_preview
+    end note
+
+    note right of Cache
+      rate_limit_keys, session_cache, token_blacklist,
+      cache_ttls, api_response_cache
+    end note
+```
+
+*Entities: gateway config, rate limit rules, idempotency keys, correlation id; notification: exchanges, queues, outbox, preferences, status; media: storage, metadata, versioning; cache: rate limit keys, session data, blacklist.
+
+## Web deliverables
+
+- erp-web:
+  - Gateway health pages: /health/live, /health/ready; correlation id display; rate limit error page; API version status
+  - Notification center: list of notifications (title, timestamp, read/unread); mark as read; preferences management
+  - Media gallery: upload to S3-compatible storage; version tree; CDN preview; search by metadata; access controlled
+  - Rate limit status: when exceeded, display retry-after; correlation id shown on errors
+  - API client code generation: auto-generated from OpenAPI contracts; import from packages/api-client
+
+## Mobile deliverables
+
+- customer-mobile:
+  - Notifications center: message threading; priority sorting; mark as read; preference toggles (email/SMS/in-app)
+  - Media view: profile photos; project images; 3D view images; upload from gallery; CDN-resolved URLs
+  - Rate limit handling: graceful degradation; retry-after display
+- engineer-mobile:
+  - Notifications & alerts: site-critical alerts; task reminders; stage updates; push notifications
+  - Media capture: site photos; material images; drawing upload; version chain
+  - Connectivity status: online/offline indicator; sync queue; RabbitMQ consumer status (dev)
+
+## Security & authorization rules
+
+- Gateway: rate limiting per IP/tenant; idempotency-key validation; correlation id mandatory on every request
+- Media service: access controlled by submission ownership; no public bucket without signed URL; version immutability
+- Notification preferences: user-owned; cannot subscribe to another tenant's notifications
+- RabbitMQ: no plain-text credentials; topic isolation per service; dead-letter queue monitored
+- Redis: encrypted at rest; rate limit per tenant; token blacklist on logout
+- No CORS: * with credentials; no disabled TLS verification
+- Containers must not run as root; pin image digests; no latest tags
+
+## Test plan
+
+- Gateway tests: request validation; idempotency key duplicate rejection; rate limit enforcement; correlation id propagation; problem+json errors
+- Notification tests: publish → consume (outbox pattern); idempotent consumer; preference management; preference persists across sessions
+- Media tests: upload → storage; version chain; access control (authz); signed URL generation; metadata validation
+- RabbitMQ tests: topic publishing → consumer processing; idempotent message handling; dead-letter queue on persistent failure
+- Redis tests: rate limit enforcement per tenant; cache invalidation on update; token blacklist on logout
+
+## Acceptance criteria
+
+- Gateway service: health checks; request validation; idempotency; rate limiting; correlation id
+- Notification service: outbox pattern works; idempotent consumers; preference management operational
+- Media service: upload to S3-compatible; version chain; access controlled by authz; metadata stored
+- RabbitMQ: topic exchanges configured; outbox consumers running; dead-letter queue monitored
+- Redis: rate limiting operational; cache TTLs; token blacklist works
+
+## Definition of done
+
+- Gateway service typechecks/builds green; API client generates from contracts
+- Notification service: outbox pattern verified; idempotent consumer tests pass
+- Media service: upload works; version chain; access control; metadata
+- RabbitMQ: exchanges + queues + dead-letter configured; health checks pass
+- Redis: rate limiting; cache; token blacklist operational
+- Gate: all platform services tests pass in CI
+- Step breakdown completed and verified:
+  2.1 Build gateway service foundation
+  2.2 Implement notification service (RabbitMQ + outbox)
+  2.3 Build media service (S3 storage + versioning)
+  2.4 Configure RabbitMQ infrastructure
+  2.5 Configure Redis cache and rate limits
+  2.6 Build erp-web platform UI (notifications, media, gateway status)
+  2.7 Build mobile platform UI (notifications, media view)
+  2.8 Write platform services test suite
+
+## Step breakdown
+
+2.1 Build gateway service foundation
+2.2 Implement notification service (RabbitMQ + outbox)
+2.3 Build media service (S3 storage + versioning)
+2.4 Configure RabbitMQ infrastructure
+2.5 Configure Redis cache and rate limits
+2.6 Build erp-web platform UI (notifications, media, gateway status)
+2.7 Build mobile platform UI (notifications, media view)
+2.8 Write platform services test suite

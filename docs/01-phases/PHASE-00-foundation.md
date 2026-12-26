@@ -1,0 +1,159 @@
+# PHASE-00: Foundation
+
+## Status
+
+COMPLETED
+
+## Goal
+
+Establish the mono-repo structure, shared packages, infrastructure baseline, and foundational architecture documents for the Neo-Studio Platform. This phase sets up the technical foundation upon which all other phases build.
+
+## In scope
+
+- Mono-repo setup with pnpm workspaces (12+ packages under packages/)
+- Shared packages: contracts, service-kit, config-typescript, config-eslint, api-client, ui-web, ui-native, i18n
+- Infrastructure: Docker + Kustomize, Kubernetes manifests, Cloudflare DNS
+- PostgreSQL, Redis, RabbitMQ, S3-compatible storage (MinIO) configuration
+- CLAUDE.md project instructions and session protocol
+- Five-layer architecture (ADR-0017) with dependency-cruiser enforcement
+- OpenAPI/Zod contracts in packages/contracts
+- CI/CD pipeline foundation (GitHub Actions workflows)
+- BOOTSTRAP_PROMPT.md master build prompt
+
+## Out of scope
+
+- Application-specific business logic (apps and services)
+- Mobile app feature implementation
+- Customer-facing functionality
+- Production deployment and scaling
+- Domain-specific ADRs beyond foundational decisions
+
+## Requirement references
+
+- ERP_COMPANY.md: Foundational infrastructure requirements
+- CUSTOMER_APP.md: Account state requirements (Registered/Contract Pending/Contracted/Suspended/Deactivated)
+- ENGINEER_APP.md: Engineer account requirements
+- BOOTSTRAP_PROMPT.md: §0 (role, version policy, verification model), §10 (gate files)
+- docs/00-requirements/GAPS_AND_OPEN_DECISIONS.md
+
+## Layer impact (L1–L5)
+
+- L1 UI: Foundational UI shell structure; package exports; i18n routing setup
+- L2 API: Gateway service foundation; correlation id middleware; authN/authZ middleware skeleton
+- L3 business: Domain model foundations; port definitions; use case skeleton
+- L4 data: Drizzle ORM setup; repository pattern foundation; Redis/RabbitMQ adapters
+- L5 db: Schema migrations foundation; roles and permissions setup; database-per-service pattern
+
+## Backend deliverables
+
+- pnpm workspace configuration with all 12+ shared packages
+- Dependency-cruiser configuration for five-layer enforcement
+- Docker Compose local development stack (Postgres, Redis, RabbitMQ, Mailpit, MinIO)
+- Kustomize overlays for Kubernetes deployment
+- GitHub Actions CI/CD pipeline scaffolding
+- OpenAPI 3.1 specification skeleton in packages/contracts
+- Drizzle ORM configuration and migration tooling
+- JWKS and EdDSA/RS256 asymmetric JWT setup
+- Argon2id password hashing configuration
+
+## Data model (Mermaid stateDiagram-v2)
+
+```mermaid
+stateDiagram-v2
+    [*] --> ProjectSetup
+    ProjectSetup --> RepoStructure : pnpm install --frozen-lockfile
+    RepoStructure --> CIWorkflow : GitHub Actions configured
+    CIWorkflow --> DockerStack : docker-compose up -d
+    DockerStack --> InfraDeploy : Kustomize apply
+
+    note right of ProjectSetup
+      pnpm-workspace.yaml, package.json per package,
+      tools/, scripts/, .github/workflows/
+    end note
+
+    note right of RepoStructure
+      LAYERS.md, SERVICES.md, DOMAIN_RULES.md,
+      SECURITY.md, API_STANDARDS.md, EVENTS.md,
+      TESTING.md, REPO_STRUCTURE.md, NFR.md
+    end note
+
+    note right of CIWorkflow
+      monorepo-validation, ci, tests, docs-validation,
+      license-compliance, security, sast, code-quality,
+      secret-scanning workflows
+    end note
+
+    note right of DockerStack
+      compose.dev, service.Dockerfile, Postgres init,
+      MinIO, Mailpit configuration
+    end note
+```
+
+*Entities: workspace root config, shared packages (contracts, service-kit, config-typescript, config-eslint, api-client, ui-web, ui-native, i18n), infrastructure (Docker, K8s, Cloudflare), CI pipelines, architectural ADRs (21 foundational decisions).
+
+## Web deliverables
+
+- erp-web: Foundational setup page; package health checks; layer verification dashboard; API client code generation; contract validation; CI status display; environment configuration dashboard
+
+## Mobile deliverables
+
+- customer-mobile: Foundational onboarding; account setup (Registered/Contract Pending/Contracted/Suspended/Deactivated); profile configuration
+- engineer-mobile: Foundational onboarding; account setup; profile and settings
+
+## Security & authorization rules
+
+- Argon2id for all password hashing; no plain-text passwords
+- Asymmetric JWT (EdDSA/RS256) with JWKS + rotation; no alg: none; no HS256 shared across services
+- httpOnly + Secure + SameSite cookies for web; expo-secure-store for mobile
+- CSPRNG tokens for session management; UUIDv7 ids
+- National ID: field-level encrypted (AES-256-GCM, keys from key manager); masked in UI/API by default
+- Security headers on web and gateway: CSP, HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, frame-ancestors
+- No CORS: * with credentials; no disabled TLS verification
+- Containers must not run as root; pin image digests; no latest tags; no curl | sh in Dockerfiles/CI
+
+## Test plan
+
+- Workspace structure verification: pnpm install success; layer enforcement (dependency-cruiser)
+- Docker Compose stack up/down/tests: all services start; health checks pass
+- CI pipeline runs: monorepo-validation; ci; tests (minimal); docs-validation
+- OpenAPI contract validation: pnpm typecheck on contracts package
+- JWT token generation/validation: Argon2id password hash; EdDSA signature verification
+
+## Acceptance criteria
+
+- Mono-repo structure complete with all 12+ shared packages
+- Dependency-cruiser enforces five-layer rules (business never imports data/api/db)
+- Docker Compose stack up: all 5 services (Postgres, Redis, RabbitMQ, Mailpit, MinIO) health checks pass
+- CI pipeline: all 9 workflows pass on fresh clone
+- OpenAPI contracts validated; typecheck passes with strict TypeScript 7.1.2
+- JWKS configured; asymmetric JWT signing/validation works
+- Argon2id password hashing operational
+
+## Definition of done
+
+- Mono-repo structure verified (all packages installable via pnpm install --frozen-lockfile)
+- Five-layer architecture enforced (pnpm layers passes)
+- Docker Compose stack: up + health checks green
+- CI: all 9 workflows pass on main branch
+- CLAUDE.md session protocol documented and operational
+- BOOTSTRAP_PROMPT.md master build prompt version-checked
+- Step breakdown completed and verified:
+  0.1 Build mono-repo structure with pnpm workspaces
+  0.2 Configure shared packages (contracts, service-kit, config-typescript, config-eslint, api-client, ui-web, ui-native, i18n)
+  0.3 Set up infrastructure (Docker Compose, Kustomize, Cloudflare)
+  0.4 Establish CI/CD pipeline (GitHub Actions, 9 workflows)
+  0.5 Write foundational ADRs (ADR-0001 through ADR-0021)
+  0.6 Document CLAUDE.md and BOOTSTRAP_PROMPT.md session protocol
+  0.7 Run pnpm format:check, lint, typecheck, build across workspace
+  0.8 Run pnpm doctor and pnpm traceability
+
+## Step breakdown
+
+0.1 Build mono-repo structure with pnpm workspaces
+0.2 Configure shared packages (contracts, service-kit, config-typescript, config-eslint, api-client, ui-web, ui-native, i18n)
+0.3 Set up infrastructure (Docker Compose, Kustomize, Cloudflare)
+0.4 Establish CI/CD pipeline (GitHub Actions, 9 workflows)
+0.5 Write foundational ADRs (ADR-0001 through ADR-0021)
+0.6 Document CLAUDE.md and BOOTSTRAP_PROMPT.md session protocol
+0.7 Run pnpm format:check, lint, typecheck, build across workspace
+0.8 Run pnpm doctor and pnpm traceability

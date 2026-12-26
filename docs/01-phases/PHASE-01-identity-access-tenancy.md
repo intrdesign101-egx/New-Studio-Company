@@ -1,0 +1,165 @@
+# PHASE-01: Identity Access Tenancy
+
+## Status
+
+PLANNED
+
+## Goal
+
+Establish the identity and access management system, authentication flows, authorization policies, and tenancy model for the Neo-Studio Platform. This phase covers user onboarding, authentication, RBAC, and per-tenant data isolation.
+
+## In scope
+
+- User registration and login flows (web + mobile)
+- Asymmetric JWT (EdDSA/RS256) with JWKS + rotation
+- Argon2id password hashing
+- httpOnly + Secure + SameSite cookies for web; expo-secure-store for mobile
+- UUIDv7 ids for all user identifiers
+- Tenancy model: per-tenant data isolation; users cannot choose tenantId/customerId
+- RBAC: roles (super-admin, admin, manager, eng-manager, engineer, customer); assignment/ownership policies
+- Correlation id on every request
+- RFC 9457 problem+json errors
+- National ID: field-level encrypted (AES-256-GCM, keys from key manager); masked in UI/API by default; dedicated permission; audited; never logged; never in events/analytics; default: do not collect
+- Arabic-Indic digits accepted on input and normalised
+- E.164 phones (+20) validation and normalisation
+- RTL: dir="rtl" driven by locale; logical CSS properties (ms-_/ps-_/start/end)
+
+## Out of scope
+
+- Social login (Phase 2+)
+- Password reset via email (Phase 2+)
+- Multi-factor authentication (Phase 2+)
+- OAuth2 / OpenID Connect (Phase 2+)
+
+## Requirement references
+
+- ERP_COMPANY.md: §1 (HR & Workforce — user roles, authentication)
+- CUSTOMER_APP.md: §1 (Login & Account Security), §13 (Activity History)
+- ENGINEER_APP.md: §1 (Login & Account Security), §21 (Profile & Settings)
+- BOOTSTRAP_PROMPT.md: §0.3 (security rules — authN/authZ, JWT, passwords)
+
+## Layer impact (L1–L5)
+
+- L1 UI: erp-web login/register pages; customer/app login; engineer/app login; locale selector (AR/EN); RTL layout; authN/authZ UI; correlation id display
+- L2 API: authN middleware (JWT verification, Argon2id password check); authZ middleware (RBAC enforcement per endpoint); correlation id injection; problem+json error responses; idempotency-key middleware
+- L3 business: authentication use cases (login, register, refresh token, revoke); authorization use cases (role checks, tenancy validation, ownership verification); token rotation + reuse detection; national ID field encryption/decryption
+- L4 data: user repos (PostgreSQL: users, sessions, refresh_tokens, national_ids); role repos; tenancy validation; correlation id logging
+- L5 db: users table (id: UUIDv7, name, email, phone (+20, normalised Arabic-Indic), national_id (encrypted), password_hash (Argon2id), role (enum), email_verified, phone_verified, created_at, updated_at); sessions table (id, user_id, token_version, revoked, created_at, updated_at, device_fingerprint); refresh_tokens table (id, user_id, token_hash, expires_at, revoked, created_at, updated_at); national_ids table (id, user_id, encrypted_value, key_manager_version, created_at, updated_at); roles table (id, name, permissions JSONB); tenancy table (id, tenant_id, name, created_at, updated_at) — tenants immutable, users assigned at onboarding
+
+## Data model (Mermaid stateDiagram-v2)
+
+```mermaid
+stateDiagram-v2
+    [*] --> UserOnboarding
+    UserOnboarding --> UserRegistered : register with email/phone
+    UserRegistered --> UserLoggedIn : login with credentials
+    UserLoggedIn --> TokenRefreshed : refresh token rotation
+    TokenRefreshed --> SessionRevoked : logout or revoke
+    SessionRevoked --> UserOnboarding : re-onboard after revoke
+
+    note right of Users
+      id: UUIDv7, name, email, phone (E.164 +20, Arabic-Indic normalised),
+      national_id (AES-256-GCM encrypted), role (enum: super-admin/admin/manager/eng-manager/engineer/customer),
+      email_verified, phone_verified, created_at, updated_at
+    end note
+
+    note right of Sessions
+      id, user_id, token_version, revoked, created_at, updated_at, device_fingerprint
+    end note
+
+    note right of RefreshTokens
+      id, user_id, token_hash, expires_at, revoked, created_at, updated_at
+    end note
+
+    note right of NationalIDs
+      id, user_id, encrypted_value, key_manager_version, created_at, updated_at
+    end note
+
+    note right of Roles
+      id, name, permissions (JSONB)
+    end note
+```
+
+*Entities: users, sessions, refresh_tokens, national_ids (encrypted), roles, tenancy.
+
+## Web deliverables
+
+- erp-web:
+  - Login page: email/phone + password; remember me (httpOnly cookie); locale selector (AR/EN); RTL layout
+  - Register page: name, email/phone, password (argon2id); optional national ID (field-level encrypted); role selection (disabled, auto-assigned); terms
+  - Dashboard (post-login): locale switcher; RTL-aware layout; correlation id displayed in footer; user profile view
+  - Profile management: name/email/phone update; national ID mask/unmask with dedicated permission; role view (read-only); session activity view; logout (revokes all sessions)
+  - Global navigation with logical CSS properties (ms-_/ps-_/start/end); never ml/pl for directional spacing
+  - Arabic-Indic digits accepted on input and normalised to Western numerals
+
+## Mobile deliverables
+
+- customer-mobile:
+  - Login screen: email/phone + password; remember me (expo-secure-store); locale selector; RTL layout
+  - Register screen: name, email/phone, password; optional national ID; terms
+  - Profile screen: name/email/phone update; national ID mask view; role read-only; session activity; logout
+- engineer-mobile:
+  - Login screen: email/phone + password; remember me; locale selector; RTL layout
+  - Register screen: name, email/phone, password; optional national ID; terms
+  - Profile screen: same as customer-mobile
+
+## Security & authorization rules
+
+- Argon2id for all password hashing; never store plain-text passwords
+- Asymmetric JWT (EdDSA/RS256) with JWKS + rotation; no alg: none; no HS256 shared across services
+- httpOnly + Secure + SameSite cookies for web; expo-secure-store for mobile
+- CSPRNG tokens for session management; UUIDv7 ids
+- National ID: collected only where a requirement needs it; field-level encrypted (AES-256-GCM, keys from the key manager); masked in UI/API by default; dedicated permission; audited; never logged; never in events/analytics. Default: do not collect.
+- Users cannot choose tenantId/customerId, link themselves to a contract/unit, or raise their own role. Hiding a section in the UI is not enough — permissions are enforced in the backend.
+- Correlation id on every request; problem+json RFC 9457 errors
+- No CORS: * with credentials; no disabled TLS verification
+- Containers must not run as root; pin image digests; no latest tags; no curl | sh in Dockerfiles/CI
+- AuthZ tests for every endpoint including negative cases (other customer's resource, unassigned engineer, wrong tenant, expired/rotated token)
+
+## Test plan
+
+- AuthN tests: login with valid credentials → 200; invalid password → 401; locked account → 403; national ID encryption/decryption works
+- AuthZ tests: engineer's unrelated project → 403; customer sees no internal costs/profit; wrong tenant → 403; expired/rotated token → 401; other customer's resource → 403
+- National ID encryption tests: encrypt → decrypt roundtrip; key rotation works; masking in UI/API; never logged
+- Problem+json error tests: valid error response format; correlation id present; no internal leakage
+- RTL/i18n tests: login page renders in AR/EN; logical CSS properties; Arabic-Indic digits normalised
+- Phone validation tests: E.164 +20 format; Arabic-Indic digits accepted and normalised
+
+## Acceptance criteria
+
+- Login/register flows work (web + mobile) with JWT issuance
+- Asymmetric JWT (EdDSA/RS256) verified via JWKS; token rotation + reuse detection works
+- Argon2id password hashing operational
+- National ID field-level encryption/decryption; masking in UI/API; never logged
+- RBAC enforced on every endpoint; role-based access control tests pass
+- Correlation id present on every request; problem+json errors RFC 9457 compliant
+- Users cannot choose tenantId/customerId or link themselves to contracts/units
+- RTL layout with logical CSS properties; Arabic-Indic digits normalised
+- AuthZ tests for every endpoint including negative cases
+
+## Definition of done
+
+- AuthN flow: register → login → JWT issuance → token verification → refresh → revoke (tested in CI)
+- AuthZ flow: RBAC enforcement on all endpoints (tested in CI, negative cases included)
+- National ID: encryption/decryption works; masking; audit logging; default: do not collect
+- JWT: EdDSA/RS256 with JWKS rotation; reuse detection
+- pnpm format:check, lint, typecheck, build pass for auth-related packages
+- Gate: all authN/authZ tests pass in CI
+- Step breakdown completed and verified:
+  1.1 Build authentication use cases (login, register, refresh, revoke)
+  1.2 Implement RBAC with role-based access control
+  1.3 Set up tenancy model (per-tenant data isolation)
+  1.4 Implement national ID field-level encryption
+  1.5 Build erp-web auth UI (login, register, profile)
+  1.6 Build mobile auth UI (login, register, profile)
+  1.7 Write authN/authZ test suite
+
+## Step breakdown
+
+1.1 Build authentication use cases (login, register, refresh, revoke)
+1.2 Implement RBAC with role-based access control
+1.3 Set up tenancy model (per-tenant data isolation)
+1.4 Implement national ID field-level encryption
+1.5 Build erp-web auth UI (login, register, profile)
+1.6 Build mobile auth UI (login, register, profile)
+1.7 Write authN/authZ test suite
