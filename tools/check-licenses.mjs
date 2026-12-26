@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 
-const ALLOWLIST = new Set([
+export const ALLOWLIST = new Set([
   "MIT",
   "ISC",
   "Apache-2.0",
@@ -20,38 +20,49 @@ const ALLOWLIST = new Set([
   "Python-2.0",
 ]);
 
-const BLOCKED = new Set(["GPL-2.0", "GPL-3.0", "AGPL-3.0", "SSPL-1.0"]);
+export const BLOCKED = new Set(["GPL-2.0", "GPL-3.0", "AGPL-3.0", "SSPL-1.0"]);
 
-const raw = execSync("pnpm licenses list --json", { encoding: "utf8" });
-const data = JSON.parse(raw);
+export function checkLicenses(data) {
+  let checked = 0;
+  const violations = [];
+  for (const [licenseType, entries] of Object.entries(data)) {
+    if (!Array.isArray(entries)) continue;
 
-let checked = 0;
-const violations = [];
-for (const [licenseType, entries] of Object.entries(data)) {
-  if (!Array.isArray(entries)) continue;
+    for (const entry of entries) {
+      checked++;
+      const pkgLicense = entry?.license ?? "UNKNOWN";
+      const l = String(pkgLicense).trim();
+      const pkgName = entry?.name ?? "(unknown package)";
 
-  for (const entry of entries) {
-    checked++;
-    const pkgLicense = entry?.license ?? "UNKNOWN";
-    const l = String(pkgLicense).trim();
-    const pkgName = entry?.name ?? "(unknown package)";
-
-    if (BLOCKED.has(l) || !ALLOWLIST.has(l)) {
-      violations.push({ pkg: pkgName, license: l });
+      if (BLOCKED.has(l) || !ALLOWLIST.has(l)) {
+        violations.push({ pkg: pkgName, license: l });
+      }
     }
   }
-}
 
-if (checked === 0) {
-  console.error("License check failed: zero packages were checked");
-  process.exit(1);
-}
-
-if (violations.length > 0) {
-  for (const v of violations) {
-    console.error(`BLOCKED: ${v.pkg} has license "${v.license}"`);
+  if (checked === 0) {
+    throw new Error("License check failed: zero packages were checked");
   }
-  process.exit(1);
+
+  if (violations.length > 0) {
+    const err = new Error(
+      violations.map((v) => `BLOCKED: ${v.pkg} has license "${v.license}"`).join("\n"),
+    );
+    err.violations = violations;
+    throw err;
+  }
+
+  return checked;
 }
 
-console.log(`License check passed (${checked} packages checked).`);
+export function main() {
+  const raw = execSync("pnpm licenses list --json", { encoding: "utf8" });
+  const data = JSON.parse(raw);
+  const checked = checkLicenses(data);
+  console.log(`License check passed (${checked} packages checked).`);
+}
+
+// Run when executed directly.
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main();
+}

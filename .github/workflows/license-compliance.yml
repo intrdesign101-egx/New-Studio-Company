@@ -36,5 +36,8 @@ jobs:
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
+      - name: Run license check tests
+        run: node --test tools/check-licenses.test.mjs
+
       - name: Check licenses
         run: node tools/check-licenses.mjs
