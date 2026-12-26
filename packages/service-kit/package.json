@@ -17,7 +17,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --coverage",
-    "lint": "oxlint"
+    "lint": "oxlint --type-aware"
   },
   "dependencies": {
     "zod": "4.6.7"
