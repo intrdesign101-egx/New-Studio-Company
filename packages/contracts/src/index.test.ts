@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { problemJson, type Contract, type ProblemDetails, type Money } from "./index.js";
+import {
+  problemJson,
+  parseMoney,
+  formatMoney,
+  type Contract,
+  type ProblemDetails,
+  type Money,
+} from "./index.js";
 
 describe("Contract type", () => {
   it("is a string type", () => {
