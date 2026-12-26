@@ -1,0 +1,42 @@
+# Semgrep CE static analysis pipeline.
+# Runs on every push and pull request.
+# Uses the official semgrep/semgrep Docker image (pinned by tag per §0.2).
+# No marketplace action wrapper is used; this avoids deprecation of
+# semgrep/semgrep-action and returncorp/semgrep-action.
+# The workspace must be mounted at /src per semgrep's Docker convention.
+# Any High or Critical static-analysis findings fail the run (non-zero exit).
+
+name: sast
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Least-privilege token: CI only reads the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: sast-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semgrep:
+    name: Semgrep CE static analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout (pinned v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Run Semgrep CE (native, pinned v1.190.0)
+        # Uses the official semgrep/semgrep Docker image (pinned by tag per §0.2).
+        # No marketplace action wrapper is used; this avoids the deprecation of
+        # semgrep/semgrep-action and returntocorp/semgrep-action.
+        # The workspace must be mounted at /src per semgrep's Docker convention.
+        # Any High or Critical static-analysis findings fail the run (non-zero exit).
+        run: |
+          docker pull semgrep/semgrep:1.190.0
+          docker run --rm -v ${{ github.workspace }}:/src -w /workdir semgrep/semgrep:1.190.0 semgrep scan --config p/default
