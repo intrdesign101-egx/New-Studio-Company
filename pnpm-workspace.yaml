@@ -23,7 +23,7 @@ catalog:
   # Validation (zod 4.6.7)
   zod: 4.6.7
   # Testing (vitest 4.1.12 — Node 24 compatible, latest 4.x)
-  vitest: 4.1.12
+  vitest: 5.1.2
   # Formatting (prettier 3.10.3 + tailwind plugin 0.8.1)
   prettier: 3.10.3
   prettier-plugin-tailwindcss: 0.8.1

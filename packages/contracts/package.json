@@ -25,7 +25,7 @@
   "devDependencies": {
     "@neo-studio/config-typescript": "workspace:*",
     "@types/node": "24.12.0",
-    "vitest": "4.1.12",
+    "vitest": "5.1.2",
     "@vitest/coverage-v8": "4.1.12"
   }
 }
