@@ -14,7 +14,7 @@
  */
 import { readFileSync } from "node:fs";
 
-const configPath = process.argv[2] ?? ".dependency-cruiser.cjs";
+const configPath = process.argv[2] ?? ".dependency-cruiser.json";
 const config = JSON.parse(readFileSync(configPath, "utf8"));
 
 console.log(`Loaded dependency-cruiser configuration from ${configPath}.`);

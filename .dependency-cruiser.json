@@ -1,0 +1,134 @@
+{
+  "forbidden": [
+    {
+      "name": "business-may-not-import-data",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/src/business/(?!domain/)"
+      },
+      "to": {
+        "path": "services/[^/]+/src/data/"
+      }
+    },
+    {
+      "name": "business-may-not-import-api",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/src/business/(?!domain/)"
+      },
+      "to": {
+        "path": "services/[^/]+/src/api/"
+      }
+    },
+    {
+      "name": "business-may-not-import-db",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/src/business/(?!domain/)"
+      },
+      "to": {
+        "path": "services/[^/]+/src/db/"
+      }
+    },
+    {
+      "name": "db-may-not-import-business",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/db/"
+      },
+      "to": {
+        "path": "services/[^/]+/src/business/"
+      }
+    },
+    {
+      "name": "db-may-not-import-api",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/db/"
+      },
+      "to": {
+        "path": "services/[^/]+/src/api/"
+      }
+    },
+    {
+      "name": "db-may-not-import-data",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/db/"
+      },
+      "to": {
+        "path": "services/[^/]+/src/data/"
+      }
+    },
+    {
+      "name": "api-may-not-import-db",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/src/api/"
+      },
+      "to": {
+        "path": "services/[^/]+/db/"
+      }
+    },
+    {
+      "name": "data-may-not-import-api",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/src/data/"
+      },
+      "to": {
+        "path": "services/[^/]+/src/api/"
+      }
+    },
+    {
+      "name": "domain-may-not-import-data",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/src/business/domain/"
+      },
+      "to": {
+        "path": "services/[^/]+/src/data/"
+      }
+    },
+    {
+      "name": "domain-may-not-import-api",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/src/business/domain/"
+      },
+      "to": {
+        "path": "services/[^/]+/src/api/"
+      }
+    },
+    {
+      "name": "domain-may-not-import-db",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/src/business/domain/"
+      },
+      "to": {
+        "path": "services/[^/]+/src/db/"
+      }
+    },
+    {
+      "name": "l1-may-not-import-services-src",
+      "severity": "error",
+      "from": {
+        "path": "apps/[^/]+/src/"
+      },
+      "to": {
+        "path": "services/[^/]+/src/"
+      }
+    },
+    {
+      "name": "ui-packages-may-not-import-services-src",
+      "severity": "error",
+      "from": {
+        "path": "packages/ui-[^/]+/src/"
+      },
+      "to": {
+        "path": "services/[^/]+/src/"
+      }
+    }
+  ]
+}
