@@ -71,14 +71,22 @@ describe("problemJson (RFC 9457)", () => {
 });
 
 describe("Money type", () => {
-  it("is a string type representing minor units", () => {
-    const m: Money = "1500"; // $15.00 in minor units
-    expect(typeof m).toBe("string");
+  it("is a bigint representing minor units", () => {
+    const m: Money = BigInt("1500"); // $15.00 in minor units
+    expect(typeof m).toBe("bigint");
   });
 
-  it("validates positive amounts", () => {
-    // Money values are stored as integer minor units
-    const positive: Money = "100"; // $1.00
-    expect(positive).toBe("100");
+  it("parses integer strings", () => {
+    expect(parseMoney("100")).toBe(BigInt(100));
+    expect(parseMoney("-50")).toBe(BigInt(-50));
+  });
+
+  it("rejects non-integer strings", () => {
+    expect(() => parseMoney("1.5")).toThrow();
+    expect(() => parseMoney("abc")).toThrow();
+  });
+
+  it("formats back to string", () => {
+    expect(formatMoney(BigInt("100"))).toBe("100");
   });
 });
