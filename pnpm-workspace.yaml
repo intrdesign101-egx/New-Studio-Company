@@ -95,3 +95,7 @@ minimumReleaseAgeExclude:
   - "conventional-changelog-conventionalcommits@10.4.3"
   - "conventional-commits-parser@7.1.6"
   - "file-entry-cache@11.1.7"
+
+# Block exotic subdeps and enforce trust policy (§0.9).
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
