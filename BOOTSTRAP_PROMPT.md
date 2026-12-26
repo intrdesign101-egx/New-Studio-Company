@@ -124,6 +124,42 @@ The three requirement documents are **Word files** in `Docs/00-requirements/` (e
 - **Dependency release age:** `minimumReleaseAge: 10080` (7 days) in `pnpm-workspace.yaml` applies to new and updated dependencies. Locked versions are never downgraded; any dependency younger than 10080 minutes that is already locked is listed in `minimumReleaseAgeExclude`.
 - **Install scripts blocked:** Dependency install lifecycle scripts are blocked (`ignoreScripts: true`) unless allow-listed in `allowBuilds` with a documented reason.
 
+### 0.10 Workflow schedule (overrides the Stage 1 single-file CI rule, Step K and §6 where they conflict)
+
+**Purpose:** This section defines the per-concern CI workflow files and their execution order, overriding the Stage 1 single-file CI rule and §6 where they conflict. Each workflow is triggered on `push` and `pull_request` unless noted otherwise.
+
+**Workflow files per concern:**
+
+- `.github/workflows/ci.yml` — Full CI pipeline: frozen-lockfile install, lint, typecheck, test, build, integration (Postgres/Redis/RabbitMQ + migrations), docker build, mobile job, layers job, docs job, concurrency cancel, SHA-pinned actions, performance-budget jobs per §2.5 #11, PDF visual-regression and Arabic-normaliser parity jobs once those exist. _This is the primary gate; all other workflows must pass before merge._
+
+- `.github/workflows/security.yml` — Security scanning on every push: gitleaks secret scanning, Semgrep CE static analysis (v1.190.0), Trivy filesystem scanning (a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 v0.36.0), `pnpm audit`. Any High or Critical finding, or any leaked secret, fails the run. No CodeQL while repo is private without GitHub Code Security; Semgrep CE replaces CodeQL for CI static analysis (recorded in ADR-0022).
+
+- `.github/workflows/release.yml` — Release pipeline: SBOM (CycloneDX) generation, image signing + provenance (cosign/GitHub attestations), image scanning, version tagging, GitHub Release creation. Triggers on `release` event.
+
+- `.github/workflows/deploy-staging.yml` — Staging deployment: Kustomize overlays applied, health-check-gated rollout with automatic rollback, OTel traces/metrics/logs dashboards-as-code, backup validation. Triggers on `push` to `staging` branch.
+
+- `.github/workflows/deploy-production.yml` — Production deployment: manual-approval gate on protected environment, image signing + provenance verification, RPO/RTO tested restore, Cloudflare WAF/rate-limit/TLS-strict config, secrets from environment/secret manager, EAS production profiles for both mobile apps, runbooks (incident, rollback, key rotation, DB go-live checklist). Triggers on `workflow_dispatch` with approval.
+
+- `.github/workflows/outdated.yml` — Outdated dependencies report: weekly schedule, Dependabot alerts summary, SBOM drift detection. Triggers on schedule (weekly).
+
+- `.github/workflows/codeql-analysis.yml` — CodeQL semantic analysis: _disabled while repository is private without GitHub Code Security_ (§0.2). When CodeQL is enabled (repo becomes public or CodeSecurity is purchased), triggers on `push` and `pull_request`.
+
+- `.github/workflows/phase-gate.mjs` — Gate hook (local only, not a GitHub Action): registered in `.claude/settings.json` (§10), blocks writes to `NEXT_ACTION.md` until tree is committed, pushed and green on exact SHA. Runs on every tool use edit/write.
+
+**Execution order and overrides:**
+
+1. **`ci.yml` consolidates and hardens the pipeline** (Step K). It does not introduce new CI — it collects and enforces the jobs defined in the per-concern workflows above. The `ci.yml` gate is: `actionlint` passes; all workflows green on `main`.
+
+2. **`security.yml` runs on every push** and its findings override the Stage 1 single-file CI rule: any High/Critical secret or finding blocks the merge regardless of `ci.yml` result.
+
+3. **`§6` (REPO SCAFFOLD) overrides are limited to:** root skeleton files, editor config, and gate files. No workflow file defined in §6 may conflict with the per-concern workflows above; if there is a conflict, the per-concern workflow wins.
+
+4. **Dependencies between workflows:** `security.yml` runs before `ci.yml` on the same push; if `security.yml` fails, `ci.yml` is skipped (fail-fast). `release.yml` depends on `ci.yml` being green. `deploy-staging.yml` and `deploy-production.yml` depend on `release.yml` succeeding. `outdated.yml` runs independently on schedule.
+
+5. **Fail-fast principle:** If any security scan finding is High/Critical, the pipeline stops immediately; no subsequent workflows run for that push.
+
+**Record:** Each workflow's SHA-pinned action version, Semgrep rule set version, Trivy API version, and `pnpm audit` configuration must be documented in `docs/03-architecture/DEVOPS.md` (§0.2 version policy), generated from the lockfile/catalog, not typed by hand.
+
 ---
 
 ## 1. PRODUCT (what is being built)

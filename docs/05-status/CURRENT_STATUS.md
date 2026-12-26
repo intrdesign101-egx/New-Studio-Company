@@ -13,6 +13,7 @@
 | `pnpm layers`                    | ✅ VERIFIED | Config `.dependency-cruiser.json` enforced with 13 forbidden rules; depcruise CLI runs clean (0 violations) on src/ directories; TypeScript transpiler panic avoided by scoping to specific src/ dirs | —       | Step H complete                                                         |
 | `pnpm traceability`              | ✅ VERIFIED | CI run: all 154 requirement headings mapped in TRACEABILITY.md — Step C verified                                                                                                                      | —       | Step C complete                                                         |
 | `.github/workflows/security.yml` | ✅ VERIFIED | All 4 jobs pass: gitleaks, Trivy fs, Semgrep CE, pnpm audit — run 51841809624 (success)                                                                                                               | 2610faa | Replaced deprecated semgrep marketplace action with native Docker image |
+| `BOOTSTRAP_PROMPT.md` §0.10      | ✅ VERIFIED | Docs-only change; `pnpm format:check` passes locally (CI on pushed SHA below)                                                                                                                         | —       | Inserted §0.10 workflow schedule after §0.9; no other lines edited      |
 
 ## Changelog
 
@@ -26,6 +27,7 @@
 - **2026-12-25**: Step B fixes implemented: oxlint pinned, oxlint-tsgolint added, lint configured per-package, eslint restricted to JS tier, vitest installed for service-kit, contracts test script removed, CI.yml updated with lint/typecheck/test/build/commitlint jobs, .nvmrc aligned, Node 26.14.0 documented as known issue.
 - **2026-12-25**: (Step C) Completed traceability mapping: created TRACEABILITY.md mapping 154 requirement headings to 9 phases, created GLOSSARY.md with domain-specific terms, created GAPS_AND_OPEN_DECISIONS.md with open decisions matrix, created tools/check-traceability.mjs for CI validation, ran `pnpm traceability` — all 154 requirements mapped successfully.
 - **2026-12-25**: (Step C gate) Security workflow `.github/workflows/security.yml` fully green on commit 4bf55d1: all 4 jobs pass (gitleaks, Trivy fs, Semgrep CE, pnpm audit).
+- **2026-12-25**: Docs-only task: inserted new `BOOTSTRAP_PROMPT.md` §0.10 "Workflow schedule" after §0.9 — per-concern workflow files (ci.yml, security.yml, release.yml, deploy-staging.yml, deploy-production.yml, outdated.yml, codeql-analysis.yml) with execution order and fail-fast overrides, plus override rules for Stage 1 single-file rule, Step K and §6. No other line in BOOTSTRAP_PROMPT.md edited; no workflow files, code or NEXT_ACTION.md changed.
 
 ## Known Issues
 
