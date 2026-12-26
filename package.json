@@ -24,7 +24,8 @@
     "db:migrate": "node tools/db-migrate.mjs",
     "gen:service": "node tools/gen-service.mjs",
     "doctor": "node tools/doctor.mjs",
-    "traceability": "node tools/check-traceability.mjs"
+    "traceability": "node tools/check-traceability.mjs",
+    "docs": "node tools/check-docs.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
