@@ -29,6 +29,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout (pinned v7.0.1)
+        # actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 (v7.0.1)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Run Semgrep CE (native, pinned v1.190.0)
@@ -40,3 +41,4 @@ jobs:
         run: |
           docker pull semgrep/semgrep:1.190.0
           docker run --rm -v ${{ github.workspace }}:/src -w /workdir semgrep/semgrep:1.190.0 semgrep scan --config p/default
+        # High or Critical static-analysis findings fail the run (non-zero exit).

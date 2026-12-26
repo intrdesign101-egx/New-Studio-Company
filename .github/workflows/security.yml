@@ -1,9 +1,10 @@
 # Security supply-chain CI gate.
 # Runs on every push and pull request.
-#   gitleaks : secret scanning — any leaked secret fails the run.
-#   Semgrep CE: static analysis — replaces CodeQL while the repo is private (ADR-0022).
 #   Trivy fs : filesystem vulnerability scan — High or Critical findings fail the run.
 #   pnpm audit: dependency vulnerability scan — any advisory fails the run.
+#
+# gitleaks and Semgrep CE moved to their own per-concern workflows:
+# secret-scanning.yml and sast.yml (see §0.10).
 #
 # All actions are pinned to a full commit SHA (§0.2).
 # Workflow permissions are least-privilege (contents: read).
@@ -26,40 +27,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  gitleaks:
-    name: gitleaks secret scan
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout (pinned v7.0.1)
-        # actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 (v7.0.1)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Run gitleaks (pinned v3.0.0)
-        # gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e (v3.0.0)
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
-        # Any leaked secret fails the run (gitleaks exits non-zero on findings).
-
-  semgrep:
-    name: Semgrep CE static analysis
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout (pinned v7.0.1)
-        # actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 (v7.0.1)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Run Semgrep CE (native, pinned v1.190.0)
-        # Uses the official semgrep/semgrep Docker image (pinned by tag per §0.2).
-        # No marketplace action wrapper is used; this avoids the deprecation of
-        # semgrep/semgrep-action and returntocorp/semgrep-action.
-        # The workspace must be mounted at /src per semgrep's Docker convention.
-        # Any High or Critical static-analysis findings fail the run (non-zero exit).
-        run: |
-          docker pull semgrep/semgrep:1.190.0
-          docker run --rm -v ${{ github.workspace }}:/src -w /workdir semgrep/semgrep:1.190.0 semgrep scan --config p/default
-        # High or Critical static-analysis findings fail the run (non-zero exit).
-
   trivy-fs:
     name: Trivy filesystem scan
     runs-on: ubuntu-latest
