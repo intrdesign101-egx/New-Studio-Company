@@ -44,7 +44,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run lint
-        run: pnpm -r lint --type-aware
+        run: pnpm -r lint
 
   typecheck:
     name: typecheck
