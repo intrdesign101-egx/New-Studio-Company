@@ -31,3 +31,18 @@
 - **2026-12-25**: (Step C gate) Security workflow `.github/workflows/security.yml` fully green on commit 4bf55d1: all 4 jobs pass (gitleaks, Trivy fs, Semgrep CE, pnpm audit).
 - **2026-12-25**: Docs-only task: inserted new `BOOTSTRAP_PROMPT.md` §0.10 "Workflow schedule" after §0.9 — per-concern workflow files (ci.yml, security.yml, release.yml, deploy-staging.yml, deploy-production.yml, outdated.yml, codeql-analysis.yml) with execution order and fail-fast overrides, plus override rules for Stage 1 single-file rule, Step K and §6. No other line in BOOTSTRAP_PROMPT.md edited; no workflow files, code or NEXT_ACTION.md changed.
 - **2026-12-26**: (Workflow split, Commit 2) Removed the duplicated `lint`/`typecheck`/`test` jobs from `ci.yml` and the `gitleaks`/`semgrep` jobs from `security.yml`, leaving `ci.yml` = install-and-format, build, commitlint and `security.yml` = trivy-fs, pnpm audit. No job command, timeout, pinned SHA, trigger, permission or concurrency setting changed; the five job bodies were proven byte-identical to their originals before deletion. Restored two checkout SHA comments dropped by the first split commit from `secret-scanning.yml` and `sast.yml`, and corrected the `ci.yml`/`security.yml` header comments. Commit `7495d24` pushed; all 6 workflows green, 10/10 jobs green, on that exact SHA.
+
+## Known Issues
+
+- **Node engine warning**: Local Node `26.14.0` does not satisfy pinned engines `">=24.24.0 <25"`. Per §0.2: cannot silence; CI already records this mismatch; must not `--fix` or silence.
+- **ESLint/oxlint transition**: ESLint v10 + TS 7.1.2 incompatible (no compatible typescript-eslint). Resolved by adopting oxlint@1.99.0 as TS linter; eslint.config.mjs restricted to JS tier only. Root `pnpm-workspace.yaml` catalog still lists `eslint: 10.17.0` — will reconcile in Step F or dedicated ADR.
+- **`.gate-probe`**: Probe directory cleaned up; gate hook `.claude/settings.json` + `tools/phase-gate.mjs` active and confirmed blocking `Write` on `NEXT_ACTION.md` until tree committed, pushed, and green on HEAD.
+
+## Additions Beyond Declared Stack
+
+- oxlint 1.99.0 (TypeScript linter, no TS peer constraint)
+- `pnpm/action-setup` CI step (restoring pnpm on PATH for frozen-lockfile)
+- Gate hook: `.claude/settings.json` + `tools/phase-gate.mjs` (§10)
+- `.oxlintrc.json` (root + per-package, rules-only config for oxlint)
+- `packages/service-kit/src/index.ts` (real content replacing stub)
+- CI workflow updated with lint, typecheck, test, build and commitlint jobs

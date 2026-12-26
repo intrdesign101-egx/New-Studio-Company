@@ -40,5 +40,5 @@ jobs:
         # Any High or Critical static-analysis findings fail the run (non-zero exit).
         run: |
           docker pull semgrep/semgrep:1.190.0
-          docker run --rm -v ${{ github.workspace }}:/src -w /workdir semgrep/semgrep:1.190.0 semgrep scan --config p/default
+          docker run --rm -v ${{ github.workspace }}:/src -w /workdir semgrep/semgrep:1.190.0 semgrep scan --config p/default --error
         # High or Critical static-analysis findings fail the run (non-zero exit).
