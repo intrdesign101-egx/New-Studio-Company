@@ -18,6 +18,9 @@ Build the stage state machine (Assigned→In Progress→Blocked→Submitted→Ch
 - Issues & rework tracking: issue creation, assignment to engineer, rework task creation, resolution tracking, closure; linkage to stage/submission
 - Drawings with version control: drawing upload with version number; version tree; linked to stage/submission; access controlled by authz
 - Progress calculation from approved stages only: count approved stages ÷ total stages × 100; excludes blocked/submitted/changes requested/rejected; visible to customer as approved-stage progress only
+- Checklists with mandatory-requirement gate: mandatory items must be marked before proceed
+- Approvals engine: stage approval flow works with Engineering Manager sign-off; progress % = approved stages only; completion notifications only after approval
+- PDF rendering: site report and drawing PDF generation renders correctly; template is configurable; Arabic text layout are correct
 
 ## Out of scope
 
@@ -187,12 +190,14 @@ stateDiagram-v2
 
 - Stage state machine follows defined paths with reopen cycle (all transitions tested)
 - Checklists have mandatory-requirement gate (mandatory items must be marked before proceed)
+- Typed measurements schema: structured measurements per stage (dimensions, percentages, ratings) validated via Zod; stored per submission and retrievable
 - All 7 site-report types work with required fields and Zod validation; photos attached; measurements validated
 - Submission reviewed/approved/rejected/reopened with audit entries; reopen requires formal procedure + eng_manager_approval
 - Issues tracked with rework; rework has assignment + resolution; closure flow works
 - Drawings with version control: upload → version 1 → version 2; version tree; access control; cannot overwrite
 - Progress % = approved stages only (not all stages); customer sees approved-stage progress only
-- erp-web engineering-quality UI compiles; all 7 site-report forms work; stage state transitions work; progress % correct
+- Approvals engine: stage approval flow works with Engineering Manager sign-off; progress % = approved stages only; completion notifications only after approval
+- PDF rendering: site report and drawing PDF generation renders correctly; template is configurable; Arabic text layout are correct
 - Gate: all engineering-quality tests pass in CI
 
 ## Risks & open decisions

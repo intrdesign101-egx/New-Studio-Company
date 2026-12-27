@@ -9,7 +9,7 @@ The Neo-Studio Platform roadmap covers Phases P00–P15 across Stage 1 (Foundati
 ```mermaid
 gantt
     title Neo-Studio Platform — Stage 1 Foundation (relative weeks)
-    dateFormat  W-W
+    dateFormat  YYYY-MM-DD
     axisFormat %w/%W
     tickInterval 1week
 

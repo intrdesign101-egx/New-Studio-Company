@@ -17,6 +17,9 @@ Establish the double-entry bookkeeping and financial accounting system for Neo-S
 - Accounts receivable: linked to contracts/quotations; invoice issuance; payment tracking; status (pending/partial/paid); aging reports
 - Financial reports: income statement; balance sheet; cash flow; per-project breakdown; period comparison; export to CSV/Excel
 - Egypt-specific rules: VAT (value-added tax); EGP currency; tax reporting; withholding tax on contracts; local compliance
+- ETA e-invoice adapter: e-invoice requests to tax authority are formatted correctly; response is parsed and stored; audit log entry created for each submission
+- CI checks: pnpm format:check, lint, typecheck, build pass for finance-related packages
+- Gate: all finance accounting tests pass in CI
 
 ## Out of scope
 
@@ -238,6 +241,7 @@ erDiagram
 - Accounts payable: 3-way matching; payment scheduling; status flow
 - Accounts receivable: invoice tracking; payment aging; status flow
 - Egypt-specific: VAT calculator; tax reports; withholding tax; EGP formatting
+- ETA e-invoice adapter: e-invoice requests to tax authority are formatted correctly; response is parsed and stored; audit log entry created for each submission
 - pnpm format:check, lint, typecheck, build pass for finance-related packages
 - Gate: all finance accounting tests pass in CI
 

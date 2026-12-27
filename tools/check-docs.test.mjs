@@ -193,6 +193,12 @@ describe("check-docs phase heading validation", () => {
       "",
       "- criterion met",
       "",
+      "## Risks & open decisions",
+      "",
+      "| # | Risk | Mitigation |",
+      "| --- | --- | --- |",
+      "| 1 | Open question | TBD |",
+      "",
       "## Definition of done",
       "",
       "- done",
@@ -313,13 +319,13 @@ describe("check-docs project rules (fail on current state, pass after fixes)", (
     assert.ok(!/tenancy service/i.test(body), `tenancy service present: ${body}`);
   });
 
-  it("acceptance criteria count ≤ in-scope count per phase (PHASE-00 passes: 11 ≤ 11)", () => {
+  it("acceptance criteria count == in-scope count per phase (PHASE-00 passes: 16 == 16)", () => {
     const content = readFileSync(pathJoin(PHASE_DIR, "PHASE-00-foundation.md"), "utf8");
     const problems = checkPhaseScopeVsAcceptance(content, "PHASE-00-foundation.md");
     assert.deepEqual(problems, [], `expected PHASE-00 pass, got: ${JSON.stringify(problems)}`);
   });
 
-  it("acceptance criteria count ≤ in-scope count per phase (PHASE-01 passes: 11 ≤ 13)", () => {
+  it("acceptance criteria count == in-scope count per phase (PHASE-01 passes: 14 == 14)", () => {
     const content = readFileSync(
       pathJoin(PHASE_DIR, "PHASE-01-identity-access-tenancy.md"),
       "utf8",
@@ -352,6 +358,15 @@ describe("check-docs project rules (fail on current state, pass after fixes)", (
     assert.ok(
       problems.some((p) => p.includes("more than in-scope items")),
       `expected failure for 2 acceptance vs 1 in-scope, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("phase with fewer acceptance criteria than in-scope items fails", () => {
+    const content = `# PHASE-XX: Test\n\n## In scope\n- first scoped item\n- second scoped item\n\n## Acceptance criteria\n- one acceptance criterion\n`;
+    const problems = checkPhaseScopeVsAcceptance(content, "PHASE-XX-test.md");
+    assert.ok(
+      problems.some((p) => p.includes("fewer than in-scope items")),
+      `expected failure for 1 acceptance vs 2 in-scope, got: ${JSON.stringify(problems)}`,
     );
   });
 });

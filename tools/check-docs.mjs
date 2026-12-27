@@ -36,6 +36,7 @@ export const PHASE_HEADINGS = [
   "Security & authorization rules",
   "Test plan",
   "Acceptance criteria",
+  "Risks & open decisions",
   "Definition of done",
   "Step breakdown",
 ];
@@ -321,6 +322,12 @@ export function checkPhaseScopeVsAcceptance(content, fileName) {
   const acceptanceCount = (acceptanceBody.match(bulletRe) || []).length;
 
   const problems = [];
+  // Each in-scope bullet must have at least one acceptance criterion
+  if (acceptanceCount < inScopeCount) {
+    problems.push(
+      `${fileName}: acceptance criteria (${acceptanceCount}) fewer than in-scope items (${inScopeCount}) — every in-scope bullet needs ≥1 acceptance criterion`,
+    );
+  }
   if (acceptanceCount > inScopeCount) {
     problems.push(
       `${fileName}: acceptance criteria (${acceptanceCount}) more than in-scope items (${inScopeCount})`,

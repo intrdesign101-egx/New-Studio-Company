@@ -21,6 +21,11 @@ Establish the mono-repo structure, shared packages, infrastructure baseline, and
 - BOOTSTRAP_PROMPT.md master build prompt
 - Gateway + identity service skeletons (health endpoints only)
 - Design-token system for web and mobile (the owner's restyle point)
+- Crash reporting: unhandled promise rejections and JS errors are reported to the error service with stack traces
+- App config / force-update: feature-flag-infused config reload works without restart; force-update endpoint returns 200 when triggered
+- Seed data: database seeds run cleanly; seed scripts are idempotent and versioned
+- Feature flags: toggle flags can be set via API; flag changes propagate to running services within 5s
+- Performance budgets: LCP < 2.5s, CLS < 0.1, FID < 100ms are monitored and reported; budgets fail CI when exceeded
 
 ## Out of scope
 
@@ -138,6 +143,11 @@ stateDiagram-v2
 - BOOTSTRAP_PROMPT.md master build prompt version-checked (§0, §10 gate files)
 - Design-token system implemented for web and mobile (the owner's restyle point)
 - Gateway + identity service skeletons return health endpoints (200 on /health/live, /health/ready)
+- Crash reporting: unhandled promise rejections and JS errors are reported to the error service with stack traces
+- App config / force-update: feature-flag-infused config reload works without restart; force-update endpoint returns 200 when triggered
+- Seed data: database seeds run cleanly; seed scripts are idempotent and versioned
+- Feature flags: toggle flags can be set via API; flag changes propagate to running services within 5s
+- Performance budgets: LCP < 2.5s, CLS < 0.1, FID < 100ms are monitored and reported; budgets fail CI when exceeded
 
 ## Risks & open decisions
 

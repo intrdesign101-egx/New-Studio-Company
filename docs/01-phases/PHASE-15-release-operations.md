@@ -18,6 +18,9 @@ Establish production release operations: staging/prod IaC (Docker + Kustomize), 
 - UAT + pilot: UAT test plan; pilot with limited customers/engineers; feedback loop; sign-off criteria
 - Cutover: cutover plan; data migration (if any); DNS cutover; post-cutover monitoring
 - Environment management: dev/staging/prod environment parity; environment variables and secrets (GitHub Environments / secret manager)
+- Container security: non-root containers; pinned image digests; no latest tags; no curl | sh in Dockerfiles/CI
+- CI checks: pnpm format:check, lint, typecheck, build pass on release operations code
+- Gate: all release operations tests pass in CI
 
 ## Out of scope
 

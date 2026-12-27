@@ -15,6 +15,8 @@ Build the quotes service (templates, versions, approvals) and contracts service 
 - Customer Activation: ownership verification before linking user to contract; once linked, user gains access to contract-specific data; activation status viewable by customer
 - Contract↔project↔units linkage: units linked to contracts by stable Room ID (not name); each unit belongs to exactly one project; each project belongs to one contract
 - Event publishing for contract status changes (via outbox/RabbitMQ)
+- Gate: all quotations/contract tests pass in CI
+- Customer Activation flow: ownership verification → link user to contract tested end-to-end
 
 ## Out of scope
 
@@ -173,6 +175,15 @@ stateDiagram-v2
 - erp-web quotes/contract UI compiles; unit selection by room_id works; e-signature start flow works
 - Gate: all quotations/contract tests pass in CI
 
+## Risks & open decisions
+
+| #   | Risk                                                                                                                                 | Mitigation                                                                                                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Contract data: ensure national ID is only collected where requirement needs it, field-level encrypted, never logged, never in events | Default: do not collect national ID in registration; if required, AES-256-GCM encryption with key manager; masked in UI/API; dedicated permission; audited |
+| 2   | Quotation numbering: format and sequence across services                                                                             | Define format in packages/contracts; tested; atomic sequence via Redis or DB sequence with locking                                                         |
+| 3   | Open question: e-signature adapter interface                                                                                         | Define adapter interface per ADR-0017; implement concrete adapter in later phase; keep interface decoupled from business logic                             |
+| 4   | Open question: quotation validity periods                                                                                            | Define in packages/contracts; tested; default: 30 days unless otherwise specified                                                                          |
+
 ## Definition of done
 
 - Quotes/service typechecks/builds green; contracts/service typechecks/builds green; e-signature adapter interface exists
@@ -186,15 +197,6 @@ stateDiagram-v2
   5.5 Build erp-web quotes/contract UI
   5.6 Build mobile quote/contract views and activation
   5.7 Write quotations/contract test suite
-
-## Risks & open decisions
-
-| #   | Risk                                                                                                                                 | Mitigation                                                                                                                                                 |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Contract data: ensure national ID is only collected where requirement needs it, field-level encrypted, never logged, never in events | Default: do not collect national ID in registration; if required, AES-256-GCM encryption with key manager; masked in UI/API; dedicated permission; audited |
-| 2   | Quotation numbering: format and sequence across services                                                                             | Define format in packages/contracts; tested; atomic sequence via Redis or DB sequence with locking                                                         |
-| 3   | Open question: e-signature adapter interface                                                                                         | Define adapter interface per ADR-0017; implement concrete adapter in later phase; keep interface decoupled from business logic                             |
-| 4   | Open question: quotation validity periods                                                                                            | Define in packages/contracts; tested; default: 30 days unless otherwise specified                                                                          |
 
 ## Step breakdown
 

@@ -16,6 +16,10 @@ Build the project service (project creation from approved contract, properties, 
 - Change orders: create, review, approve/reject; link to project/room/stage; cost impact tracking
 - 3D node mapping: stable Room ID (never name) ↔ glTF node mapping; read-only reference; each room has exactly one Room ID
 - Event publishing for project milestones (via outbox/RabbitMQ)
+- erp-web project UI: creation wizard, property/unit management, stage template, schedule, budget, tasks, change orders, 3D mapping compiles
+- Approvals engine: stage approval flow works with Engineering Manager sign-off; progress % = approved stages only; completion notifications only after approval
+- PDF rendering: site report and drawing PDF generation renders correctly; template is configurable; Arabic text layout are correct
+- Gate: all projects tests pass in CI
 
 ## Out of scope
 
@@ -219,6 +223,8 @@ erDiagram
 - Change orders: create → submit → manager approve/reject → cost impact tracked
 - 3D node mapping: Room ID ↔ glTF node mapping; read-only; does not convey ownership
 - erp-web project UI compiles: creation wizard, property/unit management, stage template, schedule, budget, tasks, change orders, 3D mapping
+- Approvals engine: stage approval flow works with Engineering Manager sign-off; progress % = approved stages only; completion notifications only after approval
+- PDF rendering: site report and drawing PDF generation renders correctly; template is configurable; Arabic text layout are correct
 - Gate: all projects tests pass in CI
 
 ## Risks & open decisions
