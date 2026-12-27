@@ -2,7 +2,7 @@
 
 ## Status
 
-COMPLETED
+In progress
 
 ## Goal
 

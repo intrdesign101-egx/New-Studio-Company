@@ -32,6 +32,11 @@ Build the org service (employees, departments, managers, skills, project assignm
 - ENGINEER_APP.md: §21 (Profile & Settings — showing assignment data from org service)
 - BOOTSTRAP_PROMPT.md: §0.3 (security rules — role-based access), §7 Step E gate
 
+## Depends on
+
+- P00 (Foundation): Mono-repo structure, shared packages, Docker Compose stack, CI/CD pipeline, and foundational ADRs established in PHASE-00 provide the foundation for org service setup.
+- P01 (Identity Access Tenancy): User repo patterns and authentication/authorization from PHASE-01 are required before org service can enforce tenancy on employee data.
+
 ## Layer impact (L1–L5)
 
 - L1 UI: erp-web org chart view, employee directory; mobile apps: profile view showing assignment data (ENG §21). No business rules. Talks to gateway via api-client.

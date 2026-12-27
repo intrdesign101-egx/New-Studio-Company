@@ -38,6 +38,10 @@ Establish the identity and access management system, authentication flows, autho
 - ENGINEER_APP.md: §1 (Login & Account Security), §21 (Profile & Settings)
 - BOOTSTRAP_PROMPT.md: §0.3 (security rules — authN/authZ, JWT, passwords)
 
+## Depends on
+
+- P00 (Foundation): Mono-repo structure and shared packages established in PHASE-00 provide the foundation for identity/access setup.
+
 ## Layer impact (L1–L5)
 
 - L1 UI: erp-web login/register pages; customer/app login; engineer/app login; locale selector (AR/EN); RTL layout; authN/authZ UI; correlation id display
@@ -45,6 +49,21 @@ Establish the identity and access management system, authentication flows, autho
 - L3 business: authentication use cases (login, register, refresh token, revoke); authorization use cases (role checks, tenancy validation, ownership verification); token rotation + reuse detection; national ID field encryption/decryption
 - L4 data: user repos (PostgreSQL: users, sessions, refresh_tokens, national_ids); role repos; tenancy validation; correlation id logging
 - L5 db: users table (id: UUIDv7, name, email, phone (+20, normalised Arabic-Indic), national_id (encrypted), password_hash (Argon2id), role (enum), email_verified, phone_verified, created_at, updated_at); sessions table (id, user_id, token_version, revoked, created_at, updated_at, device_fingerprint); refresh_tokens table (id, user_id, token_hash, expires_at, revoked, created_at, updated_at); national_ids table (id, user_id, encrypted_value, key_manager_version, created_at, updated_at); roles table (id, name, permissions JSONB); tenancy table (id, tenant_id, name, created_at, updated_at) — tenants immutable, users assigned at onboarding
+
+## Backend deliverables
+
+- auth service: NestJS on Fastify, Drizzle ORM, Zod validation
+  - POST /auth/register → register new user (body: { name, emailOrPhone, password }); authz: public (no auth required)
+  - POST /auth/login → login with credentials (body: { emailOrPhone, password }); authz: public
+  - POST /auth/refresh → refresh token rotation + reuse detection (body: { refreshToken }); authz: public
+  - POST /auth/revoke → revoke all user sessions (body: { refreshToken }); authz: user
+  - GET /auth/me → get current user profile (no body); authz: user (JWT required)
+  - GET /auth/roles → list all roles with permissions (no body); authz: super-admin
+  - PUT /auth/password → change password (body: { currentPassword, newPassword }); authz: user
+  - GET /auth/national-id-status → check national ID collection status (no body); authz: user
+  - PUT /auth/national-id → set/clear national ID consent (body: { consent: boolean }); authz: user
+  - GET /auth/health/live → 200
+  - GET /auth/health/ready → 200 (depends on Redis)
 
 ## Data model (Mermaid stateDiagram-v2)
 
@@ -127,15 +146,11 @@ stateDiagram-v2
 
 ## Acceptance criteria
 
-- Login/register flows work (web + mobile) with JWT issuance
-- Asymmetric JWT (EdDSA/RS256) verified via JWKS; token rotation + reuse detection works
-- Argon2id password hashing operational
-- National ID field-level encryption/decryption; masking in UI/API; never logged
-- RBAC enforced on every endpoint; role-based access control tests pass
-- Correlation id present on every request; problem+json errors RFC 9457 compliant
-- Users cannot choose tenantId/customerId or link themselves to contracts/units
-- RTL layout with logical CSS properties; Arabic-Indic digits normalised
-- AuthZ tests for every endpoint including negative cases
+- Register flow works without nationalId in the request body; user is created with auto-assigned role.
+- Login → JWT issuance → token verification → refresh → revoke flow tested in CI.
+- RBAC enforcement on all endpoints, including negative cases (other customer's resource, unassigned engineer, wrong tenant, expired/rotated token).
+- National ID: default "do not collect"; encryption/decryption works; masking; audit logging.
+- Gate: all authN/authZ tests pass in CI.
 
 ## Definition of done
 

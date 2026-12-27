@@ -30,6 +30,13 @@ Build the quotes service (templates, versions, approvals) and contracts service 
 - ENGINEER_APP.md: §5 (Assigned Units), §6 (Unit Details), §8 (Finishing Stages — linked to approved contracts)
 - BOOTSTRAP_PROMPT.md: §0.3 (security rules — resource ownership), §7 Step E gate
 
+## Depends on
+
+- P00 (Foundation): Mono-repo structure, shared packages, Docker Compose stack, CI/CD pipeline, and foundational ADRs established in PHASE-00 provide the foundation for quotes/contracts service setup.
+- P01 (Identity Access Tenancy): User authentication and RBAC from PHASE-01 are required before quotes/contracts can enforce tenancy on customer data and enforce ownership verification.
+- P03 (HR & Organization): Employee data from PHASE-03 is needed for contract owner verification and for linking users to contracts via employee records.
+- P04 (CRM & Sales): Lead and customer data from PHASE-04 are required before contracts can be created from leads and linked to pipeline stages.
+
 ## Layer impact (L1–L5)
 
 - L1 UI: erp-web: quotes list/detail with versioning, contract creation UI with unit selection, contract view with linked units, e-signature start flow, Customer Activation dashboard; mobile apps: quote view, contract details, unit browsing, e-signature initiation (mobile-optimized), activation status view

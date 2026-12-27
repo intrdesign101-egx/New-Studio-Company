@@ -33,6 +33,21 @@ Build the stage state machine (Assigned→In Progress→Blocked→Submitted→Ch
 - ENGINEER_APP.md: §8 (8 Finishing Stages: Assigned/In Progress/Blocked/Submitted/Changes Requested/Approved/Rejected), §9 (Task Management), §10 (Checklists), §11 (Photo & Media Capture), §12 (Site Reports: 7 types), §13 (Measurements & Quality Inspection), §14 (Stage Submission), §15 (Issues & Rework), §16 (Purchase Requests), §17 (Drawings & Technical Documents), §18 (Notifications & Alerts), §19 (Connectivity & Sync Status), §20 (Work History), §21 (Profile & Settings)
 - BOOTSTRAP_PROMPT.md: §0.3 (security rules — stage approval, progress %), §7 Step E gate
 
+## Depends on
+
+- P00 (Foundation): Mono-repo structure, shared packages, Docker Compose stack, CI/CD pipeline, and foundational ADRs established in PHASE-00 provide the foundation for engineering quality service setup.
+- P03 (HR & Organization): Employee data from PHASE-03 (engineers, project assignments) is needed for issue assignment and rework tracking.
+- P06 (Projects, Properties & Units): Project and unit data from PHASE-06 is needed for stage creation, issue/project linkage, and task assignments.
+
+## Layer impact (L1–L5)
+
+- Progress % = approved stages only: Edge case where all stages are blocked/submitted/rejected → progress should show 0% (not undefined). Must handle consistently across all API responses and UI displays.
+- Stage reopen formal procedure: The reopen cycle requires eng_manager_approval + documented reason + audit log entry. Missing any of these three components should block the reopen action.
+- 7 site-report types: Each type has different required fields (Zod schemas); adding a new type requires Zod schema update + API endpoint + UI update + test coverage. Risk of inconsistent field requirements across types.
+- Photo/video capture: Resumable upload with retry (no offline queue) means if network fails during upload, the upload stops and must be restarted. Risk of incomplete uploads if engineer loses connectivity mid-upload.
+- Issues rework tracking: Each issue can have multiple rework tasks; risk of orphan rework tasks if issue is closed without resolving associated rework. Must ensure cascade delete or proper cleanup.
+- Stage progress % calculation: approved_count ÷ total_count × 100; edge case of total_count = 0 (no stages created) → must return 0% or handle gracefully without division by zero.
+
 ## Layer impact (L1–L5)
 
 - L1 UI: erp-web: stage progress dashboard (approved stages only), stage state transition UI, checklists manager, 7 site-report types submission forms, measurements input, photo upload with versioning, submission review/approve/reject/reopen interface, issues & rework list, drawings gallery with versions, progress % display (approved only); mobile apps: stage progress view, stage state transitions, checklist viewing, site report submission (photo included), measurements view, issue submission, drawing view

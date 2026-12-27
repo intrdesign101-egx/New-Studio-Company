@@ -32,6 +32,22 @@ Establish the procurement and supplier management system for Neo-Studio Platform
 - ENGINEER_APP.md: §16 (Purchase Requests: Draft/Submitted/Under Review/Approved/Rejected/Purchased/Delivered or Closed), §17 (Drawings & Technical Documents — linked to POs)
 - BOOTSTRAP_PROMPT.md: §0.3 (security rules — procurement data isolation), §7 Step E gate
 
+## Depends on
+
+- P00 (Foundation): Mono-repo structure, shared packages, Docker Compose stack, CI/CD pipeline, and foundational ADRs established in PHASE-00 provide the foundation for procurement service setup.
+- P01 (Identity Access Tenancy): User authentication and RBAC from PHASE-01 are required before procurement can enforce tenancy on purchase request/order data.
+- P03 (HR & Organization): Employee data from PHASE-03 (engineers, project assignments) is needed for purchase request creation and requester assignment.
+- P06 (Projects, Properties & Units): Project and unit data from PHASE-06 is required for purchase request/create linkage to specific projects/units and for change order integration.
+
+## Layer impact (L1–L5)
+
+- Project-based purchasing only (no inventory/warehouse): Risk of duplicated purchases across projects if there's no centralized tracking of what materials have been ordered per unit/type. Must rely on server-side ownership and project linkage.
+- Approval threshold logic: Engineering Manager approval required above certain amount; the threshold must be configured carefully and communicated to all engineers. Ambiguous thresholds could cause approval delays.
+- Supplier data ownership: Each supplier is owned by a project/organization; risk of supplier data leakage between projects if server-side ownership checks are not enforced on every endpoint.
+- Change order integration: Linked to existing projects/change orders; cost impact tracking must be precise. Risk of cost overruns if change order cost_impact rounding is not handled per ADR-0013.
+- E.164 phone validation (+20): Arabic-Indic digits accepted on input and normalised; risk of inconsistent phone format if normalization is not applied uniformly across all endpoints.
+- Currency handling: total_amount with currency; must handle conversion and rounding per ADR-0013 (integer minor units or numeric(19,4)); floating-point errors must be avoided.
+
 ## Layer impact (L1–L5)
 
 - L1 UI: erp-web: purchase request creation form; supplier selector; line items; status tracker; purchase order list; change order integration; procurement analytics dashboard; supplier performance chart; spend per project; filter by project/unit

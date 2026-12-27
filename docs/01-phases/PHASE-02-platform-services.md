@@ -30,6 +30,18 @@ Establish the core platform services that support all three applications (ERP we
 - ENGINEER_APP.md: §18 (Notifications & Alerts), §19 (Connectivity & Sync Status)
 - BOOTSTRAP_PROMPT.md: §0.3 (security rules — rate limiting, correlation id), §7 Step E gate
 
+## Depends on
+
+- P00 (Foundation): Mono-repo structure, shared packages, Docker Compose stack, CI/CD pipeline, and foundational ADRs established in PHASE-00 provide the platform for all services.
+- P01 (Identity Access Tenancy): JWT setup, Argon2id password hashing, RBAC port definitions, and user repo patterns from PHASE-01 are required before platform services can authenticate requests and enforce tenancy.
+
+## Risks & open decisions
+
+- Gateway as single entry point: DDoS protection and rate limiting configuration must balance security with legitimate traffic; misconfigured rate limits could block legitimate users.
+- RabbitMQ transactional outbox: Message loss on consumer failure is a risk; idempotent consumer implementation must be thorough.
+- Redis rate limiting: Distributed rate limiting across multiple service instances requires consistent hashing; cache stampede possible on popular endpoints.
+- S3-compatible storage: Bucket naming conflicts in multi-tenant environment; access control must be strictly per-resource, not per-bucket.
+
 ## Layer impact (L1–L5)
 
 - L1 UI: erp-web: notification center; media gallery; rate limit error UI; gateway redirect pages; RabbitMQ status (dev only); Redis cache invalidation UI
@@ -117,6 +129,25 @@ stateDiagram-v2
 - Media service: upload to S3-compatible; version chain; access controlled by authz; metadata stored
 - RabbitMQ: topic exchanges configured; outbox consumers running; dead-letter queue monitored
 - Redis: rate limiting operational; cache TTLs; token blacklist works
+
+## Backend deliverables
+
+- gateway service: NestJS on Fastify, Drizzle ORM, Zod validation
+  - GET /health/live → 200
+  - GET /health/ready → 200 (depends on Redis, RabbitMQ)
+  - GET /auth/me → current user session (authz: user); correlation id injected on every request
+
+- notification service: RabbitMQ + transactional outbox pattern
+  - Consumes from outbox table; idempotent message processing
+  - Publishes to topic exchanges per notification type
+  - Dead-letter queue handling for persistent failures
+  - Notification preferences per user (user-owned; cannot subscribe to another tenant's notifications)
+
+- media service: S3-compatible storage (MinIO)
+  - File upload with versioning
+  - Access controlled by submission ownership (signed URLs only)
+  - Image/video processing metadata stored alongside
+  - CDN integration preview URLs
 
 ## Definition of done
 

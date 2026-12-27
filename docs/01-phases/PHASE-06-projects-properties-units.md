@@ -31,6 +31,22 @@ Build the project service (project creation from approved contract, properties, 
 - ENGINEER_APP.md: §4 (My Assigned Projects), §5 (Assigned Units), §6 (Unit Details), §7 (Finishing Stages — state machine), §8 (Task Management), §9 (Checklists & Technical Requirements), §10 (Photo & Media Capture), §11 (Site Reports), §12 (Measurements & Quality Inspection), §13 (Stage Submission), §14 (Issues & Rework), §15 (Purchase Requests), §16 (Drawings & Technical Documents), §17 (Notifications & Alerts), §18 (Connectivity & Sync Status), §19 (Work History), §20 (Profile & Settings), §21 (Help & Support)
 - BOOTSTRAP_PROMPT.md: §0.3 (security rules — resource ownership), §7 Step E gate
 
+## Depends on
+
+- P00 (Foundation): Mono-repo structure, shared packages, Docker Compose stack, CI/CD pipeline, and foundational ADRs established in PHASE-00 provide the foundation for project service setup.
+- P01 (Identity Access Tenancy): User authentication and RBAC from PHASE-01 are required before project service can enforce tenancy on project/unit data and track engineer assignments.
+- P03 (HR & Organization): Employee data from PHASE-03 (employees, departments, project assignments) is needed for project creation from contracts and for engineer assignment validation.
+- P04 (CRM & Sales): Lead and customer data from PHASE-04 are required before projects can be created from approved contracts.
+
+## Layer impact (L1–L5)
+
+- Stable Room ID immutability: Once set, Room ID cannot be changed; any change requires formal reopen procedure. Risk of data inconsistency if PATCH attempts to change room_id without going through reopen procedure.
+- Unit area calculations: Area is numeric; floating-point precision issues must be handled per ADR-0013 (numeric(19,4) or integer minor units).
+- Stage template configurability: Pre-defined stage sets ("Finishing Stages", "Electrical", "Plumbing", etc.) can be overridden; but overriding stages must not break the stage progression logic (Assigned→In Progress→Blocked→Submitted→Changes Requested→Approved→Rejected).
+- Change order cost impact: cost_impact is numeric; must handle rounding per ADR-0013 and ensure total cost never exceeds budget by more than configured tolerance.
+- 3D node mapping uniqueness: Each room has exactly one Room ID ↔ glTF node mapping; duplicate mappings must be prevented at DB level.
+- Event publishing reliability: Milestone events published via outbox/RabbitMQ must be idempotent; consumer must handle duplicate events gracefully.
+
 ## Layer impact (L1–L5)
 
 - L1 UI: erp-web: project creation wizard (from contract), property/unit/room management, stage template configurator, schedule view, budget tracker, task assignments, change orders list, 3D viewer integration; mobile apps: project view (read-only), unit details with room list, task list, stage progress view, 3D node mapping reference
