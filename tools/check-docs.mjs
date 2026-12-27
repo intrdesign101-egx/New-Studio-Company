@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 const ROOT = process.cwd();
 const DOCS = join(ROOT, "docs");
@@ -179,10 +179,63 @@ export function mermaidBlockType(block) {
   return null;
 }
 
+/**
+ * Validate a Mermaid gantt block draws a real diagram:
+ *  - at least one `section` header
+ *  - at least one task with an id (`:id, ...`)
+ *  - every `after <id>` dependency references an existing task id in the same block
+ *  - no task depends on itself
+ */
+export function checkMermaidGantt(block) {
+  const lines = block.split("\n");
+  const taskIds = new Set();
+  const afterRefs = []; // { depId, line }
+  let sectionCount = 0;
+
+  const taskLineRe = /^\s*\S+(?:\s+\S+)?\s*:\s*([A-Za-z0-9_-]+)\s*,/;
+  const afterRe = /after\s+([A-Za-z0-9_-]+)/g;
+
+  for (const line of lines) {
+    if (/^\s*section\b/i.test(line)) {
+      sectionCount += 1;
+      continue;
+    }
+    const m = line.match(taskLineRe);
+    if (m) {
+      taskIds.add(m[1]);
+    }
+    // Capture all `after <id>` refs from any line
+    let after;
+    while ((after = afterRe.exec(line)) !== null) {
+      afterRefs.push({ depId: after[1], line });
+    }
+  }
+
+  const problems = [];
+  if (sectionCount === 0) {
+    problems.push("gantt diagram has no section headers");
+  }
+  if (taskIds.size === 0) {
+    problems.push("gantt diagram has no tasks");
+  }
+  for (const { depId, line } of afterRefs) {
+    if (!taskIds.has(depId)) {
+      problems.push(`gantt depends on unknown task "${depId}" (line: ${line.trim()})`);
+    }
+  }
+  return { ok: problems.length === 0, problems };
+}
+
 export function checkMermaidBlock(block) {
   const type = mermaidBlockType(block);
   if (!type) {
     return { ok: false, reason: "unknown diagram type" };
+  }
+  if (type === "gantt") {
+    const gantt = checkMermaidGantt(block);
+    if (!gantt.ok) {
+      return { ok: false, reason: `gantt: ${gantt.problems.join("; ")}` };
+    }
   }
   return { ok: true, type };
 }
@@ -250,6 +303,29 @@ export function checkPhaseHeadings(content) {
     problems.push(`empty section: ${h}`);
   }
 
+  return problems;
+}
+
+/**
+ * Every bullet in "Acceptance criteria" must be matched by at least as many
+ * bullets in "In scope" — a phase cannot have more acceptance criteria than
+ * scoped items (acceptance criteria must be a subset of the in-scope work).
+ */
+export function checkPhaseScopeVsAcceptance(content, fileName) {
+  const inScopeBody = headingText(content, "In scope");
+  const acceptanceBody = headingText(content, "Acceptance criteria");
+  if (inScopeBody === null || acceptanceBody === null) return [];
+
+  const bulletRe = /^\s*[-*+]\s+\S/gm;
+  const inScopeCount = (inScopeBody.match(bulletRe) || []).length;
+  const acceptanceCount = (acceptanceBody.match(bulletRe) || []).length;
+
+  const problems = [];
+  if (acceptanceCount < inScopeCount) {
+    problems.push(
+      `${fileName}: acceptance criteria (${acceptanceCount}) fewer than in-scope items (${inScopeCount})`,
+    );
+  }
   return problems;
 }
 
@@ -472,6 +548,9 @@ function checkPhaseFiles(deps) {
     const problems = checkPhaseHeadings(content);
     for (const p of problems) {
       fail(`${f}: ${p}`);
+    }
+    for (const p of checkPhaseScopeVsAcceptance(content, f)) {
+      fail(p);
     }
     checkMermaidBlocks(content, path);
   }

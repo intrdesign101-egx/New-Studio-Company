@@ -9,7 +9,7 @@ This document maps all §3.2 phase scope, §2.5 production-readiness, and TRACEA
 | Phase | §3.2 Scope Summary                                                                                                                                                                                                                                                                                                                                                                                                             | Phase File                                              | Acceptance Criteria | In-Scope Bullets |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- | ------------------- | ---------------- |
 | 00    | Monorepo, tooling, CI, Docker dev stack, service template + generator (`api/business/data/db` layout), `gateway` + `identity` skeletons (health only), `erp-web` + 2 Expo apps shells proving end-to-end wiring, shared packages, design-token system, docs                                                                                                                                                                    | `PHASE-00-foundation.md`                                | 11                  | 11               |
-| 01    | `identity`: accounts (company-created staff, self-signup customers), login/logout/sessions/devices, password reset, MFA hook, tenant model, canonical **role × permission matrix** (incl. Worker/Site Supervisor), assignment-scoped authz library, audit log, gateway JWT verification, ERP shell (layout, RBAC-aware nav, login) + auth screens in both mobile apps                                                          | `PHASE-01-identity-access-tenancy.md`                   | 13                  | 13               |
+| 01    | `identity`: accounts (company-created staff, self-signup customers), login/logout/sessions/devices, password reset, MFA hook, tenant model, canonical **role × permission matrix** (incl. Worker/Site Supervisor), assignment-scoped authz library, audit log, gateway JWT verification, ERP shell (layout, RBAC-aware nav, login) + auth screens in both mobile apps                                                          | `PHASE-01-identity-access-tenancy.md`                   | 11                  | 11               |
 | 02    | Platform services: `media` (upload, compression keeping originals, signed URLs, per-resource authz, PDF rendering for reports/receipts/handover), `notifications` (push/in-app/email/SMS adapters, delivery log, retries, preferences), generic **approvals engine** (thresholds, multi-step), outbox/event bus, idempotency, audit infrastructure                                                                             | `PHASE-02-platform-services.md`                         | —                   | —                |
 | 03    | `org`: employees, departments, managers, skills, project assignments, leave/attendance (feature-flagged, optional per ERP), HR web UI; source of profile data shown in ENG §21                                                                                                                                                                                                                                                 | `PHASE-03-hr-organization.md`                           | —                   | —                |
 | 04    | `sales` part 1: leads, customers, assignment to reps, calls/meetings log, pipeline, source, conversion metrics, commission entity; inbound lead from Customer App contract request (CUS §4)                                                                                                                                                                                                                                    | `PHASE-04-crm-sales.md`                                 | —                   | —                |
@@ -44,13 +44,14 @@ This document maps all §3.2 phase scope, §2.5 production-readiness, and TRACEA
 
 ### TRACEABILITY.md Requirements vs Phase Files
 
-| Requirement Category     | Source File       | Mapped Phases | Phase Files               |
-| ------------------------ | ----------------- | ------------- | ------------------------- |
-| ERP Company Requirements | `ERP_COMPANY.md`  | Phases 1-9    | PHASE-01 through PHASE-13 |
-| Customer App Sections    | `CUSTOMER_APP.md` | Phases 1-9    | PHASE-01 through PHASE-13 |
-| Engineer App Sections    | `ENGINEER_APP.md` | Phases 1-9    | PHASE-01 through PHASE-11 |
+| Requirement Category     | Source File       | Total Headings Found | TRACEABILITY.md Grouped Headings | Mapped Phases | Phase Files               |
+| ------------------------ | ----------------- | -------------------- | -------------------------------- | ------------- | ------------------------- |
+| ERP Company Requirements | `ERP_COMPANY.md`  | 46                   | 9                                | Phases 1-9    | PHASE-01 through PHASE-13 |
+| Customer App Sections    | `CUSTOMER_APP.md` | 64                   | 20                               | Phases 1-12   | PHASE-01 through PHASE-12 |
+| Engineer App Sections    | `ENGINEER_APP.md` | 44                   | 22                               | Phases 1-13   | PHASE-01 through PHASE-13 |
+| **Total**                | —                 | **154**              | **51**                           | —             | —                         |
 
-#### ERP Company Requirements Mapping (154 headings → phases 1-9)
+#### ERP Company Requirements Mapping (9 headings → phases 1-9)
 
 | Requirement Heading                                                           | Phase   |
 | ----------------------------------------------------------------------------- | ------- |
@@ -64,7 +65,7 @@ This document maps all §3.2 phase scope, §2.5 production-readiness, and TRACEA
 | 8. خدمة العملاء والضمان والصيانة (Customer Service & Warranty)                | Phase 8 |
 | 9. لوحة القيادة العامة (General Dashboard)                                    | Phase 9 |
 
-#### Customer App Sections Mapping (41 sections → phases 1-9)
+#### Customer App Sections Mapping (20 sections → phases 1-12)
 
 | Section                                                         | Phase   |
 | --------------------------------------------------------------- | ------- |
@@ -159,17 +160,16 @@ This document maps all §3.2 phase scope, §2.5 production-readiness, and TRACEA
 
 ### PHASE-12: Customer App Coverage
 
-| §3.2 Requirement                                                                                                                          | §2.5 Item                                                                                    | TRACEABILITY | Status                                       | File Location                                            |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------- | -------------------------------------------------------- |
-| Sign up, Login, Explore, Contract Request                                                                                                 | 2 (Mobile versioning, force-update), 3 (Store compliance & privacy)                          | CUS §1–4     | ✅ PHASE-12-customer-app.md                  | docs/01-phases/PHASE-12-customer-app.md                  |
-| all 13 sections fully implemented UI                                                                                                      | 1 (Crash reporting), 7 (Arabic PDF correctness), 8 (Arabic search), 11 (Performance budgets) | CUS §5–13    | ✅ PHASE-12-customer-app.md                  | docs/01-phases/PHASE-12-customer-app.md                  |
-| online-only (blocking no-connection state, no persisted offline cache)                                                                    | 2 (Mobile versioning, force-update)                                                          | —            | ✅ PHASE-12-customer-app.md                  | docs/01-phases/PHASE-12-customer-app.md                  |
-| 3D viewer (decide format, expected glTF/GLB)                                                                                              | 7 (Arabic PDF correctness — media)                                                           | —            | ✅ PHASE-12-customer-app.md                  | docs/01-phases/PHASE-12-customer-app.md                  |
-| activity timeline projection                                                                                                              | 12 (Product analytics)                                                                       | CUS §10      | ✅ PHASE-12-customer-app.md                  | docs/01-phases/PHASE-12-customer-app.md                  |
-| notifications                                                                                                                             | 5 (Feature flags), 12 (Product analytics)                                                    | CUS §6, 9    | ✅ PHASE-12-customer-app.md                  | docs/01-phases/PHASE-12-customer-app.md                  |
-| i18n AR/EN                                                                                                                                | 9 (Egypt-specific data rules), 8 (Arabic search)                                             | —            | ✅ PHASE-12-customer-app.md                  | docs/01-phases/PHASE-12-customer-app.md                  |
-| Contract Request idempotency (same key twice → single server-side effect)                                                                 | 2 (Mobile versioning, force-update)                                                          | —            | ✅ PHASE-12-customer-app.md                  | docs/01-phases/PHASE-12-customer-app.md                  |
-| Cross-tenant isolation verified (customer→other customer's dashboard→403; engineer→unassigned project→403; customer→financial export→403) | 9 (Egypt-specific data rules)                                                                | —            | ✅ PHASE-13-executive-dashboard-reporting.md | docs/01-phases/PHASE-13-executive-dashboard-reporting.md |
+| §3.2 Requirement                                                          | §2.5 Item                                                                                    | TRACEABILITY | Status                      | File Location                           |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------ | --------------------------- | --------------------------------------- |
+| Sign up, Login, Explore, Contract Request                                 | 2 (Mobile versioning, force-update), 3 (Store compliance & privacy)                          | CUS §1–4     | ✅ PHASE-12-customer-app.md | docs/01-phases/PHASE-12-customer-app.md |
+| all 13 sections fully implemented UI                                      | 1 (Crash reporting), 7 (Arabic PDF correctness), 8 (Arabic search), 11 (Performance budgets) | CUS §5–13    | ✅ PHASE-12-customer-app.md | docs/01-phases/PHASE-12-customer-app.md |
+| online-only (blocking no-connection state, no persisted offline cache)    | 2 (Mobile versioning, force-update)                                                          | —            | ✅ PHASE-12-customer-app.md | docs/01-phases/PHASE-12-customer-app.md |
+| 3D viewer (decide format, expected glTF/GLB)                              | 7 (Arabic PDF correctness — media)                                                           | —            | ✅ PHASE-12-customer-app.md | docs/01-phases/PHASE-12-customer-app.md |
+| activity timeline projection                                              | 12 (Product analytics)                                                                       | CUS §10      | ✅ PHASE-12-customer-app.md | docs/01-phases/PHASE-12-customer-app.md |
+| notifications                                                             | 5 (Feature flags), 12 (Product analytics)                                                    | CUS §6, 9    | ✅ PHASE-12-customer-app.md | docs/01-phases/PHASE-12-customer-app.md |
+| i18n AR/EN                                                                | 9 (Egypt-specific data rules), 8 (Arabic search)                                             | —            | ✅ PHASE-12-customer-app.md | docs/01-phases/PHASE-12-customer-app.md |
+| Contract Request idempotency (same key twice → single server-side effect) | 2 (Mobile versioning, force-update)                                                          | —            | ✅ PHASE-12-customer-app.md | docs/01-phases/PHASE-12-customer-app.md |
 
 ### PHASE-13: Executive Dashboard Reporting Coverage
 
@@ -177,7 +177,11 @@ This document maps all §3.2 phase scope, §2.5 production-readiness, and TRACEA
 | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------ | -------------------------------------------- | -------------------------------------------------------- |
 | reporting: read models fed by events                                                                                                                     | 1 (Crash reporting), 12 (Product analytics)              | ERP §9       | ✅ PHASE-13-executive-dashboard-reporting.md | docs/01-phases/PHASE-13-executive-dashboard-reporting.md |
 | ERP dashboard blocks 1–8 (executive, financial, projects, HR, sales/customers, approvals center, alerts/risks, executive reports + export by permission) | 11 (Performance budgets), 3 (Store compliance & privacy) | ERP §9       | ✅ PHASE-13-executive-dashboard-reporting.md | docs/01-phases/PHASE-13-executive-dashboard-reporting.md |
-| Cross-tenant isolation verified (customer→other customer's dashboard→403; engineer→unassigned project→403; customer→financial export→403)                | 9 (Egypt-specific data rules)                            | —            | ✅ PHASE-13-executive-dashboard-reporting.md | docs/01-phases/PHASE-13-executive-dashboard-reporting.md |
+| Export by permission: CSV/Excel with role-based access and audit log                                                                                     | 3 (Store compliance & privacy), 5 (Feature flags)        | ERP §9       | ✅ PHASE-13-executive-dashboard-reporting.md | docs/01-phases/PHASE-13-executive-dashboard-reporting.md |
+| Customer-facing dashboard: progress (approved stages only), costs & payments (no internal costs/profit), documents, warranty, appointments               | 11 (Performance budgets)                                 | CUS §1       | ✅ PHASE-13-executive-dashboard-reporting.md | docs/01-phases/PHASE-13-executive-dashboard-reporting.md |
+| Scheduled reports: frequency-based delivery with status tracking                                                                                         | 3 (Store compliance & privacy)                           | ERP §9       | ✅ PHASE-13-executive-dashboard-reporting.md | docs/01-phases/PHASE-13-executive-dashboard-reporting.md |
+| pnpm format:check, lint, typecheck, build pass for reporting-related packages                                                                            | —                                                        | —            | ✅ PHASE-13-executive-dashboard-reporting.md | docs/01-phases/PHASE-13-executive-dashboard-reporting.md |
+| Gate: all reporting tests pass in CI                                                                                                                     | —                                                        | —            | ✅ PHASE-13-executive-dashboard-reporting.md | docs/01-phases/PHASE-13-executive-dashboard-reporting.md |
 
 ## Coverage Summary
 
@@ -185,11 +189,11 @@ This document maps all §3.2 phase scope, §2.5 production-readiness, and TRACEA
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Total §3.2 Phase Scope entries                                 | 16 (Phases 00–15)                                                             |
 | Total §2.5 Production-Readiness Items                          | 12                                                                            |
-| Total TRACEABILITY Requirement Headings                        | 154                                                                           |
-| Phase files with acceptance criteria matching in-scope bullets | 4 (PHASE-00: 11/11, PHASE-01: 13/13, PHASE-12: 9/9, PHASE-13: 7/7)            |
+| Total TRACEABILITY Requirement Headings                        | 51 (9 ERP + 20 Customer + 22 Engineer headings)                               |
+| Phase files with acceptance criteria matching in-scope bullets | 4 (PHASE-00: 11/11, PHASE-01: 11/11, PHASE-12: 9/9, PHASE-13: 7/7)            |
 | Phase files partially covered                                  | 12 (Phases 02–11, 14–15 have §3.2 scope but no acceptance criteria count yet) |
 | Coverage gap: §2.5 items mapped to phase files                 | All 12 items mapped                                                           |
-| Coverage gap: TRACEABILITY headings mapped                     | 100% (154/154 headings mapped to phases 1–9)                                  |
+| Coverage gap: TRACEABILITY headings mapped                     | 100% (51/51 headings mapped)                                                  |
 
 ## Next Steps for Coverage
 

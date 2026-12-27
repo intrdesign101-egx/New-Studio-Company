@@ -9,6 +9,7 @@ import {
   MERMAID_DIAGRAM_TYPES,
   mermaidBlockType,
   checkMermaidBlock,
+  checkPhaseScopeVsAcceptance,
   PHASE_NUM,
   parseDependsOn,
   checkPhaseHeadings,
@@ -310,6 +311,51 @@ describe("check-docs project rules (fail on current state, pass after fixes)", (
   it("no tenancy service in PHASE-02 Backend deliverables", () => {
     const body = backendDeliverables(2);
     assert.ok(!/tenancy service/i.test(body), `tenancy service present: ${body}`);
+  });
+
+  it("acceptance criteria count ≥ in-scope count per phase (PHASE-00 should fail)", () => {
+    const content = readFileSync(pathJoin(PHASE_DIR, "PHASE-00-foundation.md"), "utf8");
+    const problems = checkPhaseScopeVsAcceptance(content, "PHASE-00-foundation.md");
+    assert.ok(
+      problems.some((p) => p.includes("fewer than in-scope items")),
+      `expected PHASE-00 failure, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("acceptance criteria count ≥ in-scope count per phase (PHASE-01 should fail)", () => {
+    const content = readFileSync(
+      pathJoin(PHASE_DIR, "PHASE-01-identity-access-tenancy.md"),
+      "utf8",
+    );
+    const problems = checkPhaseScopeVsAcceptance(content, "PHASE-01-identity-access-tenancy.md");
+    assert.ok(
+      problems.some((p) => p.includes("fewer than in-scope items")),
+      `expected PHASE-01 failure, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("acceptance criteria count ≥ in-scope count per phase (PHASE-12 should fail)", () => {
+    const content = readFileSync(pathJoin(PHASE_DIR, "PHASE-12-customer-app.md"), "utf8");
+    const problems = checkPhaseScopeVsAcceptance(content, "PHASE-12-customer-app.md");
+    assert.ok(
+      problems.some((p) => p.includes("fewer than in-scope items")),
+      `expected PHASE-12 failure, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("acceptance criteria count ≥ in-scope count per phase (PHASE-13 should fail)", () => {
+    const content = readFileSync(
+      pathJoin(PHASE_DIR, "PHASE-13-executive-dashboard-reporting.md"),
+      "utf8",
+    );
+    const problems = checkPhaseScopeVsAcceptance(
+      content,
+      "PHASE-13-executive-dashboard-reporting.md",
+    );
+    assert.ok(
+      problems.some((p) => p.includes("fewer than in-scope items")),
+      `expected PHASE-13 failure, got: ${JSON.stringify(problems)}`,
+    );
   });
 });
 
