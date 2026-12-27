@@ -162,6 +162,16 @@ stateDiagram-v2
 - Per-tenant data isolation is verified: users can only access their own tenant's data; cross-tenant access returns 403.
 - MFA hook enrollment works; fallback codes are invalidated on use (linking point for TOTP integration, not full TOTP implementation).
 
+## Risks & open decisions
+
+| #   | Risk                                                             | Mitigation                                                                                                                                           |
+| --- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | National ID collection expands beyond explicit requirements      | Default: do not collect; collect only where explicit requirement needs it; field-level encryption from day 1; dedicated permission audited quarterly |
+| 2   | JWT key rotation causes token invalidation across services       | JWKS with automatic rotation; reuse detection; short-lived access tokens; refresh-token rotation policy                                              |
+| 3   | RBAC rules become too permissive over time                       | Enforce least-privilege from day 1; quarterly review of role permissions; authZ tests for every endpoint including negative cases                    |
+| 4   | Open question: National ID — which endpoints truly need it       | Document per-endpoint necessity in ADRs; default: mask in UI/API; never log; never in events/analytics                                               |
+| 5   | Open question: Cookie vs. token-based auth for different clients | Web: httpOnly+Secure+SameSite cookies; Mobile: expo-secure-store; consistent authN/authZ across both                                                 |
+
 ## Definition of done
 
 - AuthN flow: register → login → JWT issuance → token verification → refresh → revoke (tested in CI)
@@ -188,8 +198,6 @@ stateDiagram-v2
 1.5 Build erp-web auth UI (login, register, profile)
 1.6 Build mobile auth UI (login, register, profile)
 1.7 Write authN/authZ test suite
-
-## Risks & open decisions
 
 | #   | Risk                                                             | Mitigation                                                                                                                                           |
 | --- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
