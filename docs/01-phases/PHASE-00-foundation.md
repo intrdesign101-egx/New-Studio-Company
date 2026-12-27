@@ -19,6 +19,8 @@ Establish the mono-repo structure, shared packages, infrastructure baseline, and
 - OpenAPI/Zod contracts in packages/contracts
 - CI/CD pipeline foundation (GitHub Actions workflows)
 - BOOTSTRAP_PROMPT.md master build prompt
+- Gateway + identity service skeletons (health endpoints only)
+- Design-token system for web and mobile (the owner's restyle point)
 
 ## Out of scope
 
@@ -97,12 +99,12 @@ stateDiagram-v2
 
 ## Web deliverables
 
-- erp-web: Foundational setup page; package health checks; layer verification dashboard; API client code generation; contract validation; CI status display; environment configuration dashboard
+- erp-web: Shell proving end-to-end wiring — home calls gateway `/health` through `packages/api-client`, renders the result localized (Arabic default, RTL), and shows a clear error state when the gateway is down; package health checks; CI status display
 
 ## Mobile deliverables
 
-- customer-mobile: Foundational onboarding; account setup (Registered/Contract Pending/Contracted/Suspended/Deactivated); profile configuration
-- engineer-mobile: Foundational onboarding; account setup; profile and settings
+- customer-mobile: Shell proving end-to-end wiring — home calls gateway `/health` through `packages/api-client`, renders localized (Arabic default, RTL), blocking "no connection" state when offline (online-only, no persisted offline cache)
+- engineer-mobile: Shell proving end-to-end wiring — home calls gateway `/health` through `packages/api-client`, renders localized (Arabic default, RTL), blocking "no connection" state when offline (online-only, no persisted offline cache)
 
 ## Security & authorization rules
 
