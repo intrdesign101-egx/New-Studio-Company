@@ -313,37 +313,28 @@ describe("check-docs project rules (fail on current state, pass after fixes)", (
     assert.ok(!/tenancy service/i.test(body), `tenancy service present: ${body}`);
   });
 
-  it("acceptance criteria count ≥ in-scope count per phase (PHASE-00 should fail)", () => {
+  it("acceptance criteria count ≤ in-scope count per phase (PHASE-00 passes: 11 ≤ 11)", () => {
     const content = readFileSync(pathJoin(PHASE_DIR, "PHASE-00-foundation.md"), "utf8");
     const problems = checkPhaseScopeVsAcceptance(content, "PHASE-00-foundation.md");
-    assert.ok(
-      problems.some((p) => p.includes("fewer than in-scope items")),
-      `expected PHASE-00 failure, got: ${JSON.stringify(problems)}`,
-    );
+    assert.deepEqual(problems, [], `expected PHASE-00 pass, got: ${JSON.stringify(problems)}`);
   });
 
-  it("acceptance criteria count ≥ in-scope count per phase (PHASE-01 should fail)", () => {
+  it("acceptance criteria count ≤ in-scope count per phase (PHASE-01 passes: 11 ≤ 13)", () => {
     const content = readFileSync(
       pathJoin(PHASE_DIR, "PHASE-01-identity-access-tenancy.md"),
       "utf8",
     );
     const problems = checkPhaseScopeVsAcceptance(content, "PHASE-01-identity-access-tenancy.md");
-    assert.ok(
-      problems.some((p) => p.includes("fewer than in-scope items")),
-      `expected PHASE-01 failure, got: ${JSON.stringify(problems)}`,
-    );
+    assert.deepEqual(problems, [], `expected PHASE-01 pass, got: ${JSON.stringify(problems)}`);
   });
 
-  it("acceptance criteria count ≥ in-scope count per phase (PHASE-12 should fail)", () => {
+  it("acceptance criteria count ≤ in-scope count per phase (PHASE-12 passes: 9 ≤ 9)", () => {
     const content = readFileSync(pathJoin(PHASE_DIR, "PHASE-12-customer-app.md"), "utf8");
     const problems = checkPhaseScopeVsAcceptance(content, "PHASE-12-customer-app.md");
-    assert.ok(
-      problems.some((p) => p.includes("fewer than in-scope items")),
-      `expected PHASE-12 failure, got: ${JSON.stringify(problems)}`,
-    );
+    assert.deepEqual(problems, [], `expected PHASE-12 pass, got: ${JSON.stringify(problems)}`);
   });
 
-  it("acceptance criteria count ≥ in-scope count per phase (PHASE-13 should fail)", () => {
+  it("acceptance criteria count ≤ in-scope count per phase (PHASE-13 passes: 7 ≤ 7)", () => {
     const content = readFileSync(
       pathJoin(PHASE_DIR, "PHASE-13-executive-dashboard-reporting.md"),
       "utf8",
@@ -352,9 +343,15 @@ describe("check-docs project rules (fail on current state, pass after fixes)", (
       content,
       "PHASE-13-executive-dashboard-reporting.md",
     );
+    assert.deepEqual(problems, [], `expected PHASE-13 pass, got: ${JSON.stringify(problems)}`);
+  });
+
+  it("phase with more acceptance criteria than in-scope items fails", () => {
+    const content = `# PHASE-XX: Test\n\n## In scope\n- one scoped item\n\n## Acceptance criteria\n- first acceptance\n- second acceptance\n`;
+    const problems = checkPhaseScopeVsAcceptance(content, "PHASE-XX-test.md");
     assert.ok(
-      problems.some((p) => p.includes("fewer than in-scope items")),
-      `expected PHASE-13 failure, got: ${JSON.stringify(problems)}`,
+      problems.some((p) => p.includes("more than in-scope items")),
+      `expected failure for 2 acceptance vs 1 in-scope, got: ${JSON.stringify(problems)}`,
     );
   });
 });

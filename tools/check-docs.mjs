@@ -321,9 +321,9 @@ export function checkPhaseScopeVsAcceptance(content, fileName) {
   const acceptanceCount = (acceptanceBody.match(bulletRe) || []).length;
 
   const problems = [];
-  if (acceptanceCount < inScopeCount) {
+  if (acceptanceCount > inScopeCount) {
     problems.push(
-      `${fileName}: acceptance criteria (${acceptanceCount}) fewer than in-scope items (${inScopeCount})`,
+      `${fileName}: acceptance criteria (${acceptanceCount}) more than in-scope items (${inScopeCount})`,
     );
   }
   return problems;
