@@ -51,6 +51,7 @@ Build the quotes service (templates, versions, approvals) and contracts service 
   - GET /health/live → 200
   - GET /health/ready → 200 (depends on Redis)
   - POST /quotes → create quote from template (body: { template_id, customer_id, project_id, unit_ids [], custom_fields }); returns quote_id; authz: sales rep + Engineering Manager approval
+  - POST /quotes → generate quote from opportunity (body: { opportunity_id, valid_days, notes }); authz: authentication + RBAC
   - GET /quotes → list quotes (query: customer_id, project_id, status, version; authz: owner + assigned rep + manager)
   - GET /quotes/:id → return quote (authz: owner + assigned rep + manager; version history)
   - PATCH /quotes/:id → update quote version (body: { version_number, status: draft/approved/sent/signed/closed, total_amount, approved_by, approved_at }); authz: rep for draft; manager for approval

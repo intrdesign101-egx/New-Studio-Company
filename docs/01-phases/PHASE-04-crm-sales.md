@@ -49,16 +49,14 @@ Build the CRM & Sales service (leads, opportunities, commissions, customer pipel
 - crm service: NestJS on Fastify, Drizzle ORM, Zod validation
   - GET /health/live → 200
   - GET /health/ready → 200 (depends on Redis)
-  - POST /leads → create lead (body: { name, email, phone, source, estimated_value, notes }); authz: public
+  - POST /leads → create lead (body: { name, email, phone, source, estimated_value, notes }); authz: authentication + RBAC
   - GET /leads → list leads (query: status, source, account_id); authz-dependent
   - GET /leads/:id → get lead (authz-dependent)
   - PATCH /leads/:id → update lead (authz-dependent)
-  - POST /opportunities → create opportunity from lead (body: { lead_id, probability, estimated_close_date, notes }); authz: public
+  - POST /opportunities → create opportunity from lead (body: { lead_id, probability, estimated_close_date, notes }); authz: authentication + RBAC
   - GET /opportunities → list opportunities (query: status, account_id); authz-dependent
   - GET /opportunities/:id → get opportunity (authz-dependent)
   - PATCH /opportunities/:id → update opportunity (authz-dependent)
-  - POST /quotes → generate quote (body: { opportunity_id, valid_days, notes }); authz: public
-  - GET /quotes/:id → get quote (authz-dependent)
   - POST /commissions → calculate commission (body: { employee_id, quote_id, rate, period }); authz: super-admin
   - GET /reps → list sales reps (query: department, status); authz-dependent
   - GET /reps/:id → get rep profile (authz-dependent)
