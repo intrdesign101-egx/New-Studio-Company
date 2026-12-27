@@ -308,9 +308,11 @@ export function checkPhaseHeadings(content) {
 }
 
 /**
- * Every bullet in "Acceptance criteria" must be matched by at least as many
- * bullets in "In scope" — a phase cannot have more acceptance criteria than
- * scoped items (acceptance criteria must be a subset of the in-scope work).
+ * Every bullet in "In scope" must have at least one acceptance criterion.
+ * A phase cannot have fewer acceptance criteria than in-scope items
+ * (each in-scope bullet needs ≥1 acceptance criterion).
+ * Having more acceptance criteria than in-scope items is allowed,
+ * as long as each in-scope bullet is covered (per BOOTSTRAP_PROMPT.md §7).
  */
 export function checkPhaseScopeVsAcceptance(content, fileName) {
   const inScopeBody = headingText(content, "In scope");
@@ -328,11 +330,8 @@ export function checkPhaseScopeVsAcceptance(content, fileName) {
       `${fileName}: acceptance criteria (${acceptanceCount}) fewer than in-scope items (${inScopeCount}) — every in-scope bullet needs ≥1 acceptance criterion`,
     );
   }
-  if (acceptanceCount > inScopeCount) {
-    problems.push(
-      `${fileName}: acceptance criteria (${acceptanceCount}) more than in-scope items (${inScopeCount})`,
-    );
-  }
+  // Having more acceptance criteria than in-scope items is allowed;
+  // only the "fewer than" case is a failure.
   return problems;
 }
 

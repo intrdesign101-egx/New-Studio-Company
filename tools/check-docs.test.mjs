@@ -352,12 +352,15 @@ describe("check-docs project rules (fail on current state, pass after fixes)", (
     assert.deepEqual(problems, [], `expected PHASE-13 pass, got: ${JSON.stringify(problems)}`);
   });
 
-  it("phase with more acceptance criteria than in-scope items fails", () => {
+  it("phase with more acceptance criteria than in-scope items passes (allowed per §7)", () => {
+    // Per BOOTSTRAP_PROMPT.md §7, more acceptance criteria than in-scope items is allowed
+    // as long as each in-scope bullet has ≥1 acceptance criterion.
     const content = `# PHASE-XX: Test\n\n## In scope\n- one scoped item\n\n## Acceptance criteria\n- first acceptance\n- second acceptance\n`;
     const problems = checkPhaseScopeVsAcceptance(content, "PHASE-XX-test.md");
-    assert.ok(
-      problems.some((p) => p.includes("more than in-scope items")),
-      `expected failure for 2 acceptance vs 1 in-scope, got: ${JSON.stringify(problems)}`,
+    assert.deepEqual(
+      problems,
+      [],
+      `expected pass for 2 acceptance vs 1 in-scope, got: ${JSON.stringify(problems)}`,
     );
   });
 
