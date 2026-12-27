@@ -41,15 +41,6 @@ Establish the procurement and supplier management system for Neo-Studio Platform
 
 ## Layer impact (L1–L5)
 
-- Project-based purchasing only (no inventory/warehouse): Risk of duplicated purchases across projects if there's no centralized tracking of what materials have been ordered per unit/type. Must rely on server-side ownership and project linkage.
-- Approval threshold logic: Engineering Manager approval required above certain amount; the threshold must be configured carefully and communicated to all engineers. Ambiguous thresholds could cause approval delays.
-- Supplier data ownership: Each supplier is owned by a project/organization; risk of supplier data leakage between projects if server-side ownership checks are not enforced on every endpoint.
-- Change order integration: Linked to existing projects/change orders; cost impact tracking must be precise. Risk of cost overruns if change order cost_impact rounding is not handled per ADR-0013.
-- E.164 phone validation (+20): Arabic-Indic digits accepted on input and normalised; risk of inconsistent phone format if normalization is not applied uniformly across all endpoints.
-- Currency handling: total_amount with currency; must handle conversion and rounding per ADR-0013 (integer minor units or numeric(19,4)); floating-point errors must be avoided.
-
-## Layer impact (L1–L5)
-
 - L1 UI: erp-web: purchase request creation form; supplier selector; line items; status tracker; purchase order list; change order integration; procurement analytics dashboard; supplier performance chart; spend per project; filter by project/unit
   - engineer-mobile: my purchase requests; submit new request; view own requests status; can submit change orders linked to own units
   - customer-mobile: read-only view of purchase requests linked to own contract; cannot submit or modify
@@ -57,6 +48,24 @@ Establish the procurement and supplier management system for Neo-Studio Platform
 - L3 business: procurement use cases (purchase request lifecycle; purchase order creation; supplier management); approval workflow; project linkage. Pure TS: no framework/IO/ORM imports. Depends only on its own ports/.
 - L4 data: procurement repos (PostgreSQL: purchase_requests, purchase_orders, suppliers, procurement_activities); change order adapters; supplier performance tracking. Implements business/ports. Parameterised SQL only.
 - L5 db: purchase_requests table (id, project_id, unit_id, title, description, status: enum [Draft/Submitted/Under Review/Approved/Rejected/Purchased/Delivered/Closed], requester_engineer_id, approver_id, created_at, updated_at); purchase_orders table (id, purchase_request_id, supplier_id, title, description, total_amount, currency, status: enum [Draft/Submitted/Approved/Rejected/Purchased/Delivered/Closed], line_items JSONB, vendor_details JSONB, created_at, updated_at); suppliers table (id, name, contact_name, contact_email, contact_phone (+20, normalised), country, performance_rating, contract_terms JSONB, created_at, updated_at); procurement_activities table (id, purchase_request_id or purchase_order_id, type: enum [request/po/change_order], title, description, logged_at, created_at, updated_at)
+
+## Backend deliverables
+
+- procurement service: NestJS on Fastify, Drizzle ORM, Zod validation
+  - GET /health/live → 200
+  - GET /health/ready → 200 (depends on Redis)
+  - POST /purchase-requests → create purchase request (body: { project_id, unit_id, title, description }); authz: assigned engineer + project/unit owner
+  - GET /purchase-requests → list purchase requests (query: project_id, unit_id, status; authz-dependent)
+  - GET /purchase-requests/:id → return purchase request (authz: requester + project/unit owner + manager)
+  - PATCH /purchase-requests/:id → update purchase request status (body: { status: draft/submitted/under_review/approved/rejected/purchased/delivered/closed }); authz: manager + eng manager; engineer can submit
+  - POST /purchase-orders → create purchase order from approved request (body: { purchase_request_id, supplier_id, title, description, total_amount, currency, line_items, vendor_details }); authz: manager + eng manager; purchase request must be approved
+  - GET /purchase-orders → list purchase orders (query: purchase_request_id, supplier_id, status; authz-dependent)
+  - GET /purchase-orders/:id → return purchase order (authz: requester + project/unit owner + manager)
+  - POST /suppliers → create supplier (body: { name, contact_name, contact_email, contact_phone, country, performance_rating, contract_terms }); authz: manager + eng manager
+  - GET /suppliers → list suppliers (query: name, country, performance_rating; authz-dependent)
+  - GET /suppliers/:id → return supplier (authz: manager + eng manager)
+  - PATCH /suppliers/:id → update supplier (body: { contact_name, contact_email, contact_phone, country, performance_rating, contract_terms }); authz: manager + eng manager
+  - Event publishing: on purchase request created → event "pr_created"; on status change → event "pr_status_changed"; on PO created → event "po_created"; on PO status change → event "po_status_changed"
 
 ## Data model (Mermaid stateDiagram-v2)
 
@@ -141,6 +150,15 @@ stateDiagram-v2
 - pnpm format:check, lint, typecheck, build pass for procurement-related packages
 - Gate: all procurement tests pass in CI
 
+## Risks & open decisions
+
+| #   | Risk                                                                          | Mitigation                                                                                                    |
+| --- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1   | Purchase request: ensure no national ID collected unless requirement needs it | Default: do not collect; if required, AES-256-GCM encryption; masked in UI/API; dedicated permission; audited |
+| 2   | Purchase order amounts: rounding and currency conversion                      | Define rules in packages/contracts per ADR-0013; tested; integer minor units or numeric(19,4)                 |
+| 3   | Open question: supplier onboarding flow                                       | Define per ADR; default: manual review for first-time suppliers; automated after approval                     |
+| 4   | Open question: purchase order approval limits                                 | Financial limits defined in packages/contracts; tested; workflow for overrides                                |
+
 ## Definition of done
 
 - Procurement service typechecks/builds green (TS strict, no errors)
@@ -150,13 +168,6 @@ stateDiagram-v2
 - Approval workflow: all transitions + thresholds + audit entries
 - Cross-tenant data access tests pass
 - Gate: all procurement tests pass in CI
-- Step breakdown completed and verified:
-  8.1 Build purchase request use case (8-stage lifecycle)
-  8.2 Implement purchase order creation from approved request
-  8.3 Build supplier management registry
-  8.4 Implement approval workflow (thresholds + audit)
-  8.5 Build erp-web procurement UI (requests, POs, suppliers, analytics, approval workflow)
-  8.6 Write procurement test suite
 
 ## Step breakdown
 

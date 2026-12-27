@@ -203,3 +203,13 @@ erDiagram
 3.5 Create erp-web org UI components
 3.6 Build mobile profile page showing org data
 3.7 Write org service test suite
+
+## Risks & open decisions
+
+| #   | Risk                                                                    | Mitigation                                                                                                           |
+| --- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 1   | Feature-flagged leave/attendance: flag state drift between environments | Sync flags via CI config; audit log when flag toggled; manual verification per environment                           |
+| 2   | Employee data isolation: tenancy boundary violations across services    | Enforce tenancy at DB level (per-service role); server-side ownership checks on every endpoint; audit log per access |
+| 3   | Org chart hierarchy becomes deep/wide: query performance issues         | Materialized path or adjacency list with depth limit; index manager_id; periodic denormalization                     |
+| 4   | Open question: Leave/attendance feature-flag default state              | Document in ADR; default: disabled in early stages; enable when org size justifies overhead                          |
+| 5   | Open question: Engineer profile data scope in ENG §21                   | Profile shows assignment data only; no salary or internal costs; UI masking for non-engineers                        |

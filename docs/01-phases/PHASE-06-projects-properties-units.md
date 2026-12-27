@@ -37,15 +37,7 @@ Build the project service (project creation from approved contract, properties, 
 - P01 (Identity Access Tenancy): User authentication and RBAC from PHASE-01 are required before project service can enforce tenancy on project/unit data and track engineer assignments.
 - P03 (HR & Organization): Employee data from PHASE-03 (employees, departments, project assignments) is needed for project creation from contracts and for engineer assignment validation.
 - P04 (CRM & Sales): Lead and customer data from PHASE-04 are required before projects can be created from approved contracts.
-
-## Layer impact (L1–L5)
-
-- Stable Room ID immutability: Once set, Room ID cannot be changed; any change requires formal reopen procedure. Risk of data inconsistency if PATCH attempts to change room_id without going through reopen procedure.
-- Unit area calculations: Area is numeric; floating-point precision issues must be handled per ADR-0013 (numeric(19,4) or integer minor units).
-- Stage template configurability: Pre-defined stage sets ("Finishing Stages", "Electrical", "Plumbing", etc.) can be overridden; but overriding stages must not break the stage progression logic (Assigned→In Progress→Blocked→Submitted→Changes Requested→Approved→Rejected).
-- Change order cost impact: cost_impact is numeric; must handle rounding per ADR-0013 and ensure total cost never exceeds budget by more than configured tolerance.
-- 3D node mapping uniqueness: Each room has exactly one Room ID ↔ glTF node mapping; duplicate mappings must be prevented at DB level.
-- Event publishing reliability: Milestone events published via outbox/RabbitMQ must be idempotent; consumer must handle duplicate events gracefully.
+- P05 (Quotations & Contracts): Approved contracts are required before projects can be created; contract linkage and unit mapping depend on contract data from P05.
 
 ## Layer impact (L1–L5)
 
@@ -228,6 +220,15 @@ erDiagram
 - 3D node mapping: Room ID ↔ glTF node mapping; read-only; does not convey ownership
 - erp-web project UI compiles: creation wizard, property/unit management, stage template, schedule, budget, tasks, change orders, 3D mapping
 - Gate: all projects tests pass in CI
+
+## Risks & open decisions
+
+| #   | Risk                                                                                                                                | Mitigation                                                                                                                                                     |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Project data: ensure national ID is only collected where requirement needs it, field-level encrypted, never logged, never in events | Default: do not collect national ID in project creation; if required, AES-256-GCM encryption with key manager; masked in UI/API; dedicated permission; audited |
+| 2   | Stable Room ID vs. name: mapping confusion over time                                                                                | Room ID is stable UUID; never change by name; UI shows both but API uses Room ID only; migration script if rename ever needed                                  |
+| 3   | Open question: 3D node mapping maintenance                                                                                          | 3D load failure must not block basic unit data; fallback UI without 3D; Room ID ↔ node mapping versioned                                                       |
+| 4   | Open question: change order cost approval limits                                                                                    | Define financial limits in packages/contracts; tested; workflow for approvals beyond limits in Phase 9                                                         |
 
 ## Definition of done
 

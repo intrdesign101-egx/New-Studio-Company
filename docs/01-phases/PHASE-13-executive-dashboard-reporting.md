@@ -32,6 +32,15 @@ Build the reporting and dashboard system: read models for executive and project 
 - ENGINEER_APP.md: §2 (Engineer Dashboard — workload, tasks)
 - BOOTSTRAP_PROMPT.md: §0.3 (security rules — dashboard data isolation), §7 Step E gate
 
+## Depends on
+
+- P00 (foundation: project structure, monorepo, workspace layout)
+- P01 (identity/access/tenancy: users, roles, authN/authZ)
+- P06 (projects/properties/units: project data for dashboards)
+- P08 (procurement: spend data for procurement dashboard block)
+- P09 (finance/accounting: P&L, cash flow data for financial dashboard block)
+- P10 (support/warranty/maintenance: ticket/SLA data for support dashboard block)
+
 ## Layer impact (L1–L5)
 
 - L1 UI: erp-web: dashboard blocks 1–8; export UI (CSV/Excel); date range picker; period comparison; filter controls; scheduled reports UI; customer dashboard (via customer app screens)
@@ -41,6 +50,29 @@ Build the reporting and dashboard system: read models for executive and project 
 - L3 business: reporting use cases (dashboard data aggregation, export generation, scheduled report delivery). Pure TS: no framework/IO/ORM imports. Depends only on its own ports/.
 - L4 data: reporting repos (read models: project_dashboard_read, financial_dashboard_read, procurement_dashboard_read, engineer_dashboard_read, support_dashboard_read, contract_dashboard_read, quality_dashboard_read); export generation (CSV/Excel); scheduled report storage.
 - L5 db: read model tables (denormalized, event-updated); export_jobs table (id, user_id FK, export_type, status, file_url, created_at, completed_at); scheduled_reports table (id, user_id FK, report_type, frequency, next_run, last_run, created_at, updated_at)
+
+## Backend deliverables
+
+- reporting service (via gateway): NestJS on Fastify, Drizzle ORM, Zod validation
+  - GET /health/live → 200
+  - GET /health/ready → 200 (depends on Redis/Postgres/RabbitMQ)
+  - GET /reporting/dashboard/project-overview → return project overview & progress (query: project_id, date_range; authz: project owner/team/admin)
+  - GET /reporting/dashboard/financial-summary → return P&L, cash flow (query: period, date_range; authz: finance/admin roles only)
+  - GET /reporting/dashboard/procurement-spend → return procurement spend by project (query: project_id; authz: project owner/team/admin)
+  - GET /reporting/dashboard/engineer-workload → return engineer workload & assignments (query: engineer_id; authz: engineer self or admin)
+  - GET /reporting/dashboard/support-sla → return support tickets & SLA metrics (query: date_range; authz: support/admin roles)
+  - GET /reporting/dashboard/warranty-maintenance → return warranty & maintenance metrics (query: date_range; authz: support/admin roles)
+  - GET /reporting/dashboard/contract-status → return contract status & activations (query: customer_id; authz: own customer/admin)
+  - GET /reporting/dashboard/stage-quality → return stage completion & quality metrics (query: project_id; authz: project owner/team/admin)
+  - GET /reporting/exports → list own exports (query: status; authz: own user)
+  - POST /reporting/exports → create export job (body: { export_type, filters, idempotency_key }); idempotency key prevents duplicates; authz: role-based export permission
+  - GET /reporting/exports/:id → return export job + signed URL (authz: own export job)
+  - GET /reporting/scheduled-reports → list own scheduled reports (query: report_type; authz: own user)
+  - POST /reporting/scheduled-reports → create scheduled report (body: { report_type, frequency, idempotency_key }); authz: own user
+  - PATCH /reporting/scheduled-reports/:id → update scheduled report (body: { frequency, next_run }); authz: own user
+  - DELETE /reporting/scheduled-reports/:id → delete scheduled report; authz: own user
+  - GET /reporting/customer-dashboard → return customer-facing dashboard (query: customer_id; authz: own customer only; progress approved stages only; no internal costs/profit)
+  - POST /reporting/read-models/refresh → trigger read model refresh (internal/engineer-manager auth only)
 
 ## Data model (Mermaid ER diagram)
 
@@ -166,6 +198,16 @@ erDiagram
 - pnpm format:check, lint, typecheck, build pass for reporting-related packages
 - Gate: all reporting tests pass in CI
 
+## Risks & open decisions
+
+| #   | Risk                                                                               | Mitigation                                                                                                                                                                              |
+| --- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Dashboard data isolation: customer sees only own data; engineer sees only assigned | Server-side ownership checks on every dashboard endpoint; tenancy enforced at DB level; no client-chosen tenantId/customerId; UI hiding is not enough — permissions enforced in backend |
+| 2   | Export functionality: ensure no internal costs/profit leaked in exports            | Export filtered per user role/tenancy; data masking in export; audit log on every export; correlation id on each export request                                                         |
+| 3   | Scheduled reports: data freshness and frequency                                    | Define per ADR; tested; scheduler runs per configured frequency; missed run audited; eng-manager notified on failure                                                                    |
+| 4   | Open question: customer-facing vs engineer-facing data scope                       | Define per endpoint; customer sees only contract/unit/ticket data; engineer sees only assigned projects/units; no cross-tenant data                                                     |
+| 5   | Open question: dashboard refresh frequency                                         | Define per ADR-0017; tested; default: real-time for engineer, scheduled for customer                                                                                                    |
+
 ## Definition of done
 
 - Reporting service typechecks/builds green (TS strict, no errors)
@@ -175,17 +217,6 @@ erDiagram
 - Engineer dashboard verified (workload; tasks; stage progress)
 - Scheduled reports verified (frequency; delivery; failure handling)
 - Gate: all reporting tests pass in CI
-- Step breakdown completed and verified:
-  13.1 Build reporting service with read models
-  13.2 Implement ERP dashboard blocks 1–8
-  13.3 Build export functionality (CSV/Excel) by permission
-  13.4 Build customer-facing dashboard data
-  13.5 Build engineer-facing dashboard data
-  13.6 Implement scheduled reports with delivery tracking
-  13.7 Build erp-web dashboard UI (blocks 1–8, export, filters, scheduled reports)
-  13.8 Build customer-mobile dashboard screens
-  13.9 Build engineer-mobile dashboard screens
-  13.10 Write reporting test suite
 
 ## Step breakdown
 

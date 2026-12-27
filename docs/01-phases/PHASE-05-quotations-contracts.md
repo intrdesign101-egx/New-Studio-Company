@@ -186,6 +186,15 @@ stateDiagram-v2
   5.6 Build mobile quote/contract views and activation
   5.7 Write quotations/contract test suite
 
+## Risks & open decisions
+
+| #   | Risk                                                                                                                                 | Mitigation                                                                                                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Contract data: ensure national ID is only collected where requirement needs it, field-level encrypted, never logged, never in events | Default: do not collect national ID in registration; if required, AES-256-GCM encryption with key manager; masked in UI/API; dedicated permission; audited |
+| 2   | Quotation numbering: format and sequence across services                                                                             | Define format in packages/contracts; tested; atomic sequence via Redis or DB sequence with locking                                                         |
+| 3   | Open question: e-signature adapter interface                                                                                         | Define adapter interface per ADR-0017; implement concrete adapter in later phase; keep interface decoupled from business logic                             |
+| 4   | Open question: quotation validity periods                                                                                            | Define in packages/contracts; tested; default: 30 days unless otherwise specified                                                                          |
+
 ## Step breakdown
 
 5.1 Build quotes service (templates, versions, approvals)

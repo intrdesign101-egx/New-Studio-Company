@@ -32,6 +32,13 @@ Build the Engineer mobile app (Expo 58 / React Native 0.89 / expo-router 58.1.2 
 - ERP_COMPANY.md: (engineer-facing requirements)
 - BOOTSTRAP_PROMPT.md: §0.3 (security rules — engineer authZ), §7 Step E gate
 
+## Depends on
+
+- P00 (Foundation): Mono-repo structure, shared packages, Docker Compose stack, CI/CD pipeline, and foundational ADRs established in PHASE-00 provide the foundation for engineer-mobile app setup.
+- P01 (Identity Access Tenancy): User authentication and RBAC from PHASE-01 are required before engineer app can enforce assigned-projects/units tenancy on every endpoint.
+- P06 (Projects, Properties & Units): Project and unit data from PHASE-06 is required for engineer assignment, units management, and stage creation linkage.
+- P07 (Engineering Quality): Stage state machine, site reports, measurements, issues & rework, and drawings from PHASE-07 are consumed by the engineer app screens.
+
 ## Layer impact (L1–L5)
 
 - L1 UI: engineer-mobile: all 22 screens; NativeWind 4.2.7 styling; RTL layout; NativeWind design tokens; expo-router navigation; online-only status bar; idempotency-key handling on all writes; resumable upload UI; progress indicators
@@ -39,6 +46,36 @@ Build the Engineer mobile app (Expo 58 / React Native 0.89 / expo-router 58.1.2 
 - L3 business: engineer app use cases (stage state machine transitions, purchase request creation, site report submission, issue creation, drawing upload, appointment check-in/out). Pure TS: no framework/IO/ORM imports. Depends only on its own ports/.
 - L4 data: engineer app repos (PostgreSQL: engineer_assignments, engineer_tasks, stage_submissions, site_reports, photos, drawings, purchase_requests, issues, appointments, work_history); Redis for online status; RabbitMQ outbox for engineer events.
 - L5 db: engineer_assignments table (id, engineer_id FK, project_id FK, unit_id FK, assigned_at, status); engineer_tasks table (id, assignment_id FK, title, status: enum [todo/in_progress/done], due_date, completed_at); stage_submissions table (id, stage_id FK, engineer_id FK, status: enum [submitted/changes_requested/approved/rejected], submitted_at, reviewed_at); site_reports table (id, stage_id FK, report_type: enum [daily/work_progress/material_usage/quality_inspection/delay/observation/technical], status, submitted_at); photos table (id, submission_id FK, upload_status: enum [pending/uploading/uploaded/failed], chunk_index, total_chunks, url); drawings table (id, stage_id FK, version_number, url, uploaded_at); purchase_requests table (id, engineer_id FK, project_id FK, status: enum [draft/submitted/under_review/approved/rejected/purchased/delivered/closed], created_at); issues table (id, stage_id FK, status: enum [open/in_progress/resolved/closed], assigned_engineer_id FK); appointments table (id, engineer_id FK, scheduled_date, status: enum [scheduled/in_progress/completed/cancelled]); work_history table (id, engineer_id FK, action, target_id, target_type, timestamp)
+
+## Backend deliverables
+
+- engineer-mobile API (via gateway): NestJS on Fastify, Drizzle ORM, Zod validation
+  - GET /health/live → 200
+  - GET /health/ready → 200 (depends on Redis/Postgres/RabbitMQ)
+  - POST /engineer/login → engineer login (body: { email, password }); returns access token + refresh token (httpOnly cookie); auth: password via Argon2id
+  - POST /engineer/refresh → refresh token rotation + reuse detection; httpOnly cookie
+  - POST /engineer/logout → invalidate refresh token; httpOnly cookie clear
+  - GET /engineer/assignments → list assigned projects/units (authz: engineer owns assignments only)
+  - GET /engineer/assignments/:id → return assignment (authz: assigned engineer only)
+  - GET /engineer/tasks → list own tasks (query: status, assignment_id; authz: assigned engineer)
+  - GET /engineer/tasks/:id → return task (authz: assigned engineer)
+  - PATCH /engineer/tasks/:id → update task status (body: { status: todo/in_progress/done }); authz: assigned engineer
+  - GET /engineer/stages → list stages for own assignments (query: project_id, unit_id, stage_name; authz: assigned engineer)
+  - PATCH /engineer/stages/:id → transition stage (body: { to_stage, reason? }); authz: assigned engineer; state machine guards
+  - POST /engineer/stage-submissions → create submission (body: { stage_id, idempotency_key }); idempotency key prevents duplicates; authz: assigned engineer
+  - GET /engineer/stage-submissions → list own submissions (query: stage_id, status; authz: assigned engineer)
+  - POST /engineer/purchase-requests → create purchase request (body: { project_id, total_amount, currency, idempotency_key }); authz: assigned engineer for own project
+  - GET /engineer/purchase-requests → list own purchase requests (query: status; authz: assigned engineer)
+  - POST /engineer/site-reports → create site report (body: { stage_id, report_type, content, idempotency_key }); authz: assigned engineer for stage
+  - GET /engineer/site-reports → list own site reports (query: stage_id, status; authz: assigned engineer)
+  - POST /engineer/issues → create issue (body: { stage_id, description }); authz: assigned engineer
+  - GET /engineer/issues → list own issues (query: stage_id, status; authz: assigned engineer)
+  - POST /engineer/drawings → upload drawing version (body: { stage_id, version_number, file }); authz: assigned engineer
+  - GET /engineer/drawings → list drawings for own stages (query: stage_id; authz: assigned engineer)
+  - POST /engineer/appointments → schedule/check-in appointment (body: { scheduled_date, unit_id }); authz: assigned engineer
+  - GET /engineer/appointments → list own appointments (query: status, date; authz: assigned engineer)
+  - POST /engineer/work-history → record work history entry (body: { action, target_id, target_type }); authz: assigned engineer
+  - GET /engineer/online-status → return online status indicator (authz: assigned engineer)
 
 ## Data model (Mermaid ER diagram)
 
@@ -221,6 +258,17 @@ erDiagram
 - pnpm format:check, lint, typecheck, build pass for engineer-mobile
 - Gate: all engineer app tests pass in CI
 
+## Risks & open decisions
+
+| #   | Risk                                                                   | Mitigation                                                                                                          |
+| --- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 1   | Engineer sees only assigned projects/units: tenancy boundary violation | Server-side ownership checks on every endpoint; tenancy enforced at DB level per-service role; audit log per access |
+| 2   | Workers only their tasks: scope creep on task visibility               | Define per ADR-0017; L3 business enforces task-per-worker; no global task list for engineers                        |
+| 3   | Customer sees no internal costs/profit: UI leak risk                   | Never expose internal costs/profit in UI; server-side checks on every endpoint; UI masking for non-visible fields   |
+| 4   | 3D load failure must not block basic unit data                         | Fallback UI without 3D; Room ID ↔ node mapping versioned; 3D failure treated as non-blocking                        |
+| 5   | Open question: Purchase Requests not accounting expense                | Expense recognised on invoice/accrual; Purchase Request is not accounting expense; tested per ADR-0013              |
+| 6   | Open question: idempotency key scope per endpoint                      | Define per-endpoint in packages/contracts; tested; replay prevention with token reuse detection                     |
+
 ## Definition of done
 
 - Engineer mobile app typechecks/builds green (TS strict, no errors)
@@ -230,19 +278,6 @@ erDiagram
 - Resumable photo upload verified (chunked upload, retry, no duplicate on retry)
 - Arabic RTL layout verified; E.164 phone validation; Arabic-Indic digit normalization
 - Gate: all engineer app tests pass in CI
-- Step breakdown completed and verified:
-  11.1 Scaffold engineer-mobile (Expo 58, expo-router, NativeWind)
-  11.2 Implement Login & Account Security (§1)
-  11.3 Implement Engineer Dashboard + My Work Today (§2–3)
-  11.4 Implement Assigned Projects/Units/Rooms (§4–7)
-  11.5 Implement Finishing Stages state machine (§8)
-  11.6 Implement Task Management + Checklists (§9–10)
-  11.7 Implement Photo & Media Capture (§11: resumable upload)
-  11.8 Implement Site Reports (§12: 7 types)
-  11.9 Implement Measurements + Stage Submission + Issues (§13–15)
-  11.10 Implement Purchase Requests + Drawings + Notifications (§16–18)
-  11.11 Implement Connectivity status + Work History + Profile + Help (§19–22)
-  11.12 Write engineer app test suite (Vitest + E2E)
 
 ## Step breakdown
 

@@ -36,6 +36,10 @@ Establish the mono-repo structure, shared packages, infrastructure baseline, and
 - BOOTSTRAP_PROMPT.md: §0 (role, version policy, verification model), §10 (gate files)
 - docs/00-requirements/GAPS_AND_OPEN_DECISIONS.md
 
+## Depends on
+
+None — this is the foundational phase; all other phases depend on it.
+
 ## Layer impact (L1–L5)
 
 - L1 UI: Foundational UI shell structure; package exports; i18n routing setup
@@ -128,6 +132,17 @@ stateDiagram-v2
 - OpenAPI contracts validated; typecheck passes with strict TypeScript 7.1.2
 - JWKS configured; asymmetric JWT signing/validation works
 - Argon2id password hashing operational
+
+## Risks & open decisions
+
+| #   | Risk                                                      | Mitigation                                                                                                   |
+| --- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 1   | Mono-repo structure complexity as more packages are added | Enforce five-layer rules early via dependency-cruiser; document package boundaries in ADRs                   |
+| 2   | Docker Compose stack conflicts between services           | Use dedicated Docker networks; pin image versions; no `latest` tags                                          |
+| 3   | CI pipeline growth slowing feedback loops                 | Time-box spikes; parallelize jobs; use caching strategically                                                 |
+| 4   | Foundational ADRs become outdated as stack evolves        | Schedule ADR review per phase gate; treat ADRs as living documents                                           |
+| 5   | Open question: National ID collection scope               | Default: do not collect; collect only where explicit requirement needs it; field-level encryption from day 1 |
+| 6   | Open question: Initial CI job naming convention           | Document convention in BOOTSTRAP_PROMPT.md §0.10; enforce via CI config                                      |
 
 ## Definition of done
 

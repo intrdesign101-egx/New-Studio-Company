@@ -41,15 +41,6 @@ Build the stage state machine (Assigned→In Progress→Blocked→Submitted→Ch
 
 ## Layer impact (L1–L5)
 
-- Progress % = approved stages only: Edge case where all stages are blocked/submitted/rejected → progress should show 0% (not undefined). Must handle consistently across all API responses and UI displays.
-- Stage reopen formal procedure: The reopen cycle requires eng_manager_approval + documented reason + audit log entry. Missing any of these three components should block the reopen action.
-- 7 site-report types: Each type has different required fields (Zod schemas); adding a new type requires Zod schema update + API endpoint + UI update + test coverage. Risk of inconsistent field requirements across types.
-- Photo/video capture: Resumable upload with retry (no offline queue) means if network fails during upload, the upload stops and must be restarted. Risk of incomplete uploads if engineer loses connectivity mid-upload.
-- Issues rework tracking: Each issue can have multiple rework tasks; risk of orphan rework tasks if issue is closed without resolving associated rework. Must ensure cascade delete or proper cleanup.
-- Stage progress % calculation: approved_count ÷ total_count × 100; edge case of total_count = 0 (no stages created) → must return 0% or handle gracefully without division by zero.
-
-## Layer impact (L1–L5)
-
 - L1 UI: erp-web: stage progress dashboard (approved stages only), stage state transition UI, checklists manager, 7 site-report types submission forms, measurements input, photo upload with versioning, submission review/approve/reject/reopen interface, issues & rework list, drawings gallery with versions, progress % display (approved only); mobile apps: stage progress view, stage state transitions, checklist viewing, site report submission (photo included), measurements view, issue submission, drawing view
 - L2 API: stage management API endpoints (DTO mapping, Zod validation, problem+json, correlation id, authN/authZ middleware); no business logic.
 - L3 business: stage state machine use case (defined paths with reopen); checklists use cases; 7 site-report types use cases; measurements schema; photo/video capture repo; submission review/approve/reject/changes/reopen workflow; issues & rework tracking; drawings version control; progress calculation from approved stages only. Pure TS: no framework/IO/ORM imports. Depends only on its own ports/.
@@ -204,6 +195,15 @@ stateDiagram-v2
 - erp-web engineering-quality UI compiles; all 7 site-report forms work; stage state transitions work; progress % correct
 - Gate: all engineering-quality tests pass in CI
 
+## Risks & open decisions
+
+| #   | Risk                                                                                                         | Mitigation                                                                                                          |
+| --- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 1   | Stage state machine: ensure progress % = approved stages only; incomplete stages cannot be shown as complete | Server-side approval check before any stage-complete notification; approved stages immutable except formal reopen   |
+| 2   | Engineering quality metrics: data quality across services                                                    | Define metrics in packages/contracts; tested; no string-concatenate SQL for metric calculations                     |
+| 3   | Open question: 3D load failure impact on unit display                                                        | 3D load failure must not block basic unit data; fallback UI without 3D; room linked by stable Room ID never by name |
+| 4   | Open question: idempotency key scope per endpoint                                                            | Define per-endpoint in packages/contracts; tested; replay prevention with token reuse detection                     |
+
 ## Definition of done
 
 - Engineering-quality service typechecks/builds green (TS strict, no errors)
@@ -211,18 +211,6 @@ stateDiagram-v2
 - Stage state machine has reopen flow (tested in CI)
 - erp-web engineering-quality UI compiles (stage dashboard, checklists, 7 report forms, measurements, photo upload, submission workflow, issues, drawings, progress %)
 - Gate: all engineering-quality tests pass in CI
-- Step breakdown completed and verified:
-  7.1 Build stage state machine use case (with reopen cycle)
-  7.2 Implement 7 site-report types
-  7.3 Create typed measurements schema
-  7.4 Build photo/video capture repo with versioning
-  7.5 Implement submission review/approve/reject/changes/reopen workflow
-  7.6 Create issues & rework tracking
-  7.7 Implement drawings with version control
-  7.8 Build progress calculation from approved stages only
-  7.9 Build erp-web engineering-quality UI
-  7.10 Build mobile engineering-quality screens
-  7.11 Write engineering-quality test suite
 
 ## Step breakdown
 

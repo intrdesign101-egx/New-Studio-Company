@@ -32,6 +32,13 @@ Build the support service covering customer service tickets, SLA management, esc
 - ENGINEER_APP.md: §18 (Notifications & Alerts), §20 (Work History)
 - BOOTSTRAP_PROMPT.md: §0.3 (security rules — resource ownership), §7 Step E gate
 
+## Depends on
+
+- P00 (Foundation): Mono-repo structure, shared packages, Docker Compose stack, CI/CD pipeline, and foundational ADRs established in PHASE-00 provide the foundation for support service setup.
+- P01 (Identity Access Tenancy): User authentication and RBAC from PHASE-01 are required before support can enforce customer/resource ownership on every endpoint.
+- P03 (HR & Organization): Employee data from PHASE-03 (engineers, assignments) is needed for ticket assignment and engineer appointment linkage.
+- P06 (Projects, Properties & Units): Project and unit data from PHASE-06 is required for ticket/project/unit linkage, warranty per unit, and maintenance tasks per unit.
+
 ## Layer impact (L1–L5)
 
 - L1 UI: erp-web: ticket management dashboard; SLA tracking view; warranty claims management; maintenance scheduling calendar; appointments/visits scheduler; escalation queue; customer communication log
@@ -41,6 +48,36 @@ Build the support service covering customer service tickets, SLA management, esc
 - L3 business: support ticket use cases (create, assign, resolve, close, escalate); SLA use cases (tracking, breach detection, escalation); warranty use cases (claim validation, coverage check, expiry); maintenance use cases (schedule, work orders, history); appointment use cases (schedule, confirm, complete, cancel). Pure TS: no framework/IO/ORM imports. Depends only on its own ports/.
 - L4 data: support repos (PostgreSQL: tickets, ticket_messages, sla_rules, sla_breaches, warranties, warranty_claims, maintenance_tasks, maintenance_work_orders, appointments, appointment_notes); Redis cache for active tickets/appointments; RabbitMQ outbox for support events.
 - L5 db: tickets table (id, ticket_number, title, description, status: enum [new/assigned/in_progress/resolved/closed], priority: enum [low/medium/high/critical], customer_id FK, assigned_engineer_id FK, project_id FK, unit_id FK, sla_response_deadline, sla_resolution_deadline, resolved_at, closed_at, created_at, updated_at); sla_rules table (id, priority, response_hours, resolution_hours, created_at, updated_at); warranties table (id, unit_id FK, contract_id FK, warranty_type, coverage_start, coverage_end, coverage_details, status: enum [active/expired/claimed], created_at, updated_at); warranty_claims table (id, warranty_id FK, claim_number, description, status: enum [submitted/under_review/approved/rejected], claim_date, approved_date, created_at, updated_at); maintenance_tasks table (id, unit_id FK, task_type, frequency, next_due_date, status: enum [scheduled/overdue/completed], created_at, updated_at); maintenance_work_orders table (id, maintenance_task_id FK, status: enum [open/in_progress/completed/cancelled], assigned_engineer_id FK, scheduled_date, completed_date, created_at, updated_at); appointments table (id, appointment_number, appointment_type, scheduled_date, duration_minutes, status: enum [scheduled/in_progress/completed/cancelled/no_show], customer_id FK, engineer_id FK, unit_id FK, notes, created_at, updated_at)
+
+## Backend deliverables
+
+- support service: NestJS on Fastify, Drizzle ORM, Zod validation
+  - GET /health/live → 200
+  - GET /health/ready → 200 (depends on Redis/Postgres/RabbitMQ)
+  - POST /tickets → create ticket (body: { title, description, priority, customer_id?, project_id?, unit_id? }); SLA deadline auto-set per priority; authz: customer can create own; staff can create for any
+  - GET /tickets → list tickets (query: status, priority, customer_id, engineer_id, project_id, unit_id; authz-dependent)
+  - GET /tickets/:id → return ticket (authz: customer owns ticket + assigned engineer + manager; includes messages + SLA)
+  - PATCH /tickets/:id → update ticket status/assignment (body: { status?, assigned_engineer_id?, resolution_notes? }); authz: assigned engineer can resolve; manager can assign/escalate; customer cannot change status
+  - POST /tickets/:id/messages → add message (body: { sender_id, message }); authz: customer + assigned engineer + manager
+  - GET /sla-rules → list SLA rules per priority (authz: staff only)
+  - POST /sla-rules → create SLA rule (body: { priority, response_hours, resolution_hours }); authz: eng manager
+  - GET /sla-breaches → list SLA breaches (authz: staff only)
+  - POST /warranties → create warranty record (body: { unit_id, contract_id, warranty_type, coverage_start, coverage_end, coverage_details }); authz: staff only
+  - GET /warranties → list warranties (query: unit_id, contract_id, status; authz-dependent)
+  - GET /warranties/:id → return warranty (authz: customer owns unit/contract + staff)
+  - POST /warranty-claims → submit warranty claim (body: { warranty_id, description }); authz: customer owns warranty
+  - GET /warranty-claims → list claims (query: warranty_id, status; authz-dependent)
+  - PATCH /warranty-claims/:id → approve/reject claim (body: { status: approved/rejected }); authz: staff only
+  - POST /maintenance-tasks → create maintenance task (body: { unit_id, task_type, frequency, next_due_date }); authz: staff only
+  - GET /maintenance-tasks → list maintenance tasks (query: unit_id, status, next_due_date; authz-dependent)
+  - POST /maintenance-work-orders → create work order (body: { maintenance_task_id, assigned_engineer_id, scheduled_date }); authz: staff only
+  - GET /maintenance-work-orders → list work orders (query: task_id, engineer_id, status; authz-dependent)
+  - PATCH /maintenance-work-orders/:id → update work order status (body: { status: open/in_progress/completed/cancelled, completed_date? }); authz: assigned engineer + staff
+  - POST /appointments → schedule appointment (body: { appointment_type, scheduled_date, duration_minutes, customer_id?, engineer_id, unit_id, notes }); authz: customer + staff
+  - GET /appointments → list appointments (query: customer_id, engineer_id, unit_id, status, date; authz-dependent)
+  - GET /appointments/:id → return appointment (authz: customer owns + engineer assigned + staff)
+  - PATCH /appointments/:id → update appointment status (body: { status: scheduled/in_progress/completed/cancelled/no_show, notes? }); authz: customer + engineer + staff
+  - POST /events → publish support milestone events via RabbitMQ outbox (authz: system internal)
 
 ## Data model (Mermaid ER diagram)
 
@@ -220,6 +257,17 @@ erDiagram
 - pnpm format:check, lint, typecheck, build pass for support-related packages
 - Gate: all support tests pass in CI
 
+## Risks & open decisions
+
+| #   | Risk                                                              | Mitigation                                                                                           |
+| --- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 1   | Ticket lifecycle: ensure invalid transitions rejected server-side | Status transition validation in L3 business; tested; each transition has guard conditions            |
+| 2   | SLA breach escalation: missed escalations delay resolution        | Automated escalation via cron/RabbitMQ; audit log on each escalation; notify eng-manager immediately |
+| 3   | Warranty claim: ensure approved before notification               | Server-side approval check before any warranty notification; approved claims immutable               |
+| 4   | Appointment scheduling: conflict detection                        | Database-level unique constraint on time slots; L3 business validation before create; tested         |
+| 5   | Open question: engineer availability visibility                   | Define per ADR; default: engineer sees only assigned projects/units; no general calendar             |
+| 6   | Open question: maintenance task vs. work order distinction        | Define in packages/contracts; tested; workflow for each type; no overlap                             |
+
 ## Definition of done
 
 - Support service typechecks/builds green (TS strict, no errors)
@@ -229,17 +277,6 @@ erDiagram
 - Maintenance scheduling with work orders verified
 - Appointment scheduling verified (conflict detection; status flow)
 - Gate: all support tests pass in CI
-- Step breakdown completed and verified:
-  10.1 Build ticket lifecycle use case with status transitions
-  10.2 Implement SLA tracking and breach escalation
-  10.3 Build warranty management (claims, coverage, expiry)
-  10.4 Build maintenance scheduling (tasks, work orders, history)
-  10.5 Build appointments & visits scheduling
-  10.6 Implement event publishing for support milestones
-  10.7 Build erp-web support UI (tickets, SLA, warranty, maintenance, appointments)
-  10.8 Build customer-mobile support screens
-  10.9 Build engineer-mobile support screens
-  10.10 Write support test suite
 
 ## Step breakdown
 

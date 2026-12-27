@@ -205,3 +205,12 @@ erDiagram
 4.4 erp-web sales admin UI
 4.5 Customer portal for quotes/contracts
 4.6 Write CRM test suite
+
+## Risks & open decisions
+
+| #   | Risk                                                                                                                                 | Mitigation                                                                                                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Contract data: ensure national ID is only collected where requirement needs it, field-level encrypted, never logged, never in events | Default: do not collect national ID in registration; if required, AES-256-GCM encryption with key manager; masked in UI/API; dedicated permission; audited |
+| 2   | Pipeline probability fields: accuracy and consistency over time                                                                      | Define rounding rules in packages/contracts; tested per ADR-0013; integer minor units or numeric(19,4)                                                     |
+| 3   | Open question: e-signature adapter interface vs. actual provider integration                                                         | Define adapter interface in P05; implement concrete adapter in later phase; keep interface decoupled                                                       |
+| 4   | Open question: commission calculation rules                                                                                          | Define once in packages/contracts; tested; apply to all role types (super-admin, admin, manager, eng-manager, engineer, customer)                          |

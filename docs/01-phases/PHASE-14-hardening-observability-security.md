@@ -37,6 +37,23 @@ Complete security hardening, observability, load testing, backup/restore, and co
 - ENGINEER_APP.md: (security rules — engineer data isolation)
 - BOOTSTRAP_PROMPT.md: §0.3 (security rules), §7 Step E gate
 
+## Depends on
+
+- P00 (Foundation): Mono-repo structure, shared packages, Docker Compose stack, CI/CD pipeline, and foundational ADRs established in PHASE-00 provide the foundation for hardening setup.
+- P01 (Identity Access Tenancy): User authentication and RBAC from PHASE-01 are required before hardening can enforce security policies across all services.
+- P02 (Platform Services): Core platform services from PHASE-02 are hardened in this phase (rate limiting, security headers, observability).
+- P03 (HR & Organization): Employee and org data from PHASE-03 is subject to audit logging and PDPL compliance checks.
+- P04 (CRM & Sales): CRM data from PHASE-04 is subject to national ID masking, audit logging, and PDPL compliance.
+- P05 (Quotations & Contracts): Contract data from PHASE-05 is subject to audit logging and PDPL compliance.
+- P06 (Projects, Properties & Units): Project/unit data from PHASE-06 is subject to audit logging, rate limiting, and security headers.
+- P07 (Engineering Quality): Quality data from PHASE-07 is subject to audit logging and observability.
+- P08 (Procurement): Procurement data from PHASE-08 is subject to audit logging, rate limiting, and PDPL compliance.
+- P09 (Finance & Accounting): Finance data from PHASE-09 is subject to audit logging, PDPL compliance, and access controls.
+- P10 (Support, Warranty & Maintenance): Support data from PHASE-10 is subject to audit logging and rate limiting.
+- P11 (Engineer App): Engineer app API from PHASE-11 is hardened with rate limiting, security headers, and observability.
+- P12 (Customer App): Customer app API from PHASE-12 is hardened with rate limiting, security headers, and observability.
+- P13 (Executive Dashboard & Reporting): Reporting data from PHASE-13 is subject to audit logging, rate limiting, and PDPL compliance.
+
 ## Layer impact (L1–L5)
 
 - L1 UI: erp-web: security headers; rate limit error UI; health check page; observability dashboard links; accessibility compliance (WCAG AA); customer-mobile/engineer-mobile: security headers via gateway; rate limit handling; accessibility
@@ -44,6 +61,20 @@ Complete security hardening, observability, load testing, backup/restore, and co
 - L3 business: security use cases (consent management, data subject rights, PDPL compliance checks); audit trail verification
 - L4 data: audit log storage; metrics storage; health check endpoints; backup/restore adapters; rate limit counters in Redis
 - L5 db: audit_logs table; metrics storage; backup metadata; rate limit tracking
+
+## Backend deliverables
+
+- hardening service: NestJS on Fastify
+  - GET /health/live → 200
+  - GET /health/ready → 200 (depends on Redis, Postgres)
+  - GET /metrics → Prometheus metrics endpoint
+  - GET /health/:service → service health check
+  - POST /audit-logs/query → query audit log (authz: manager + auditors)
+  - POST /backup → trigger backup (authz: admin); returns job id
+  - GET /backup/:id → backup status (authz: admin)
+  - GET /rate-limits → rate limit status per endpoint (authz: admin)
+  - GET /security-headers → security header compliance report (authz: admin)
+  - Event publishing: on backup triggered → event "backup_started"; on backup completed → event "backup_completed"; on audit log accessed → event "audit_accessed"; on rate limit exceeded → event "rate_limit_exceeded"
 
 ## Data model (Mermaid ER diagram)
 
@@ -133,6 +164,14 @@ erDiagram
 - pnpm format:check, lint, typecheck, build pass
 - Gate: all hardening/security tests pass in CI
 
+## Risks & open decisions
+
+| #   | Risk                                                          | Mitigation                                                                                             |
+| --- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 1   | National ID must never be logged or in events/analytics       | Field-level encrypted (AES-256-GCM); masked in UI/API by default; dedicated permission; audited        |
+| 2   | PDPL compliance scope for data subject rights                 | Default: do not collect national ID unless explicit requirement; consent management; breach procedures |
+| 3   | Open question: container image digest pinning across services | Pin image digests; no latest tags; CI enforces                                                         |
+
 ## Definition of done
 
 - Threat model documented and reviewed
@@ -146,17 +185,6 @@ erDiagram
 - Accessibility WCAG 2.1 AA verified
 - Container security verified (non-root; pinned digests; no latest tags; no curl | sh)
 - Gate: all hardening/security tests pass in CI
-- Step breakdown completed and verified:
-  14.1 Threat model (STRIDE) for all services and endpoints
-  14.2 Pen-test checklist and remediation tracking
-  14.3 Rate limiting implementation (Redis-based, per endpoint/user/IP)
-  14.4 k6 load tests for critical endpoints
-  14.5 Backup/restore procedures (PostgreSQL PITR, Redis, RabbitMQ, S3)
-  14.6 Observability stack (logging, metrics, tracing, health, alerting)
-  14.7 Dependency scanning + secret scanning + SBOM
-  14.8 PDPL compliance review (data processing, consent, data subject rights)
-  14.9 Accessibility compliance (WCAG 2.1 AA; RTL; screen reader)
-  14.10 Container security verification (non-root; pinned digests; no latest; no curl|sh)
 
 ## Step breakdown
 

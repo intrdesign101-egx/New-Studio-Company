@@ -40,7 +40,7 @@ export const PHASE_HEADINGS = [
   "Step breakdown",
 ];
 
-const ADR_COUNT = 21;
+const ADR_COUNT = 22;
 export const ADR_DIR = join(DOCS, "04-adr");
 const ARCH_DIR = join(DOCS, "03-architecture");
 export const PHASE_DIR = join(DOCS, "01-phases");

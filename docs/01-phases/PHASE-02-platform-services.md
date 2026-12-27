@@ -35,13 +35,6 @@ Establish the core platform services that support all three applications (ERP we
 - P00 (Foundation): Mono-repo structure, shared packages, Docker Compose stack, CI/CD pipeline, and foundational ADRs established in PHASE-00 provide the platform for all services.
 - P01 (Identity Access Tenancy): JWT setup, Argon2id password hashing, RBAC port definitions, and user repo patterns from PHASE-01 are required before platform services can authenticate requests and enforce tenancy.
 
-## Risks & open decisions
-
-- Gateway as single entry point: DDoS protection and rate limiting configuration must balance security with legitimate traffic; misconfigured rate limits could block legitimate users.
-- RabbitMQ transactional outbox: Message loss on consumer failure is a risk; idempotent consumer implementation must be thorough.
-- Redis rate limiting: Distributed rate limiting across multiple service instances requires consistent hashing; cache stampede possible on popular endpoints.
-- S3-compatible storage: Bucket naming conflicts in multi-tenant environment; access control must be strictly per-resource, not per-bucket.
-
 ## Layer impact (L1–L5)
 
 - L1 UI: erp-web: notification center; media gallery; rate limit error UI; gateway redirect pages; RabbitMQ status (dev only); Redis cache invalidation UI
@@ -51,6 +44,25 @@ Establish the core platform services that support all three applications (ERP we
 - L3 business: gateway use cases (request validation, routing, idempotency, rate limiting); notification use cases (publish, consume, preference management); media use cases (upload, version, access control); RabbitMQ use cases (topic publishing, outbox processing, dead-letter handling); Redis use cases (rate limit, cache, blacklist)
 - L4 data: gateway repos (Redis cache, rate limit keys); notification repos (RabbitMQ outbox, message logs); media repos (S3-compatible storage, file metadata); RabbitMQ adapters; Redis adapters
 - L5 db: gateway config (rate limit rules per endpoint/IP); notification messages table (id, type, payload, status: pending/processed/failed, retries, created_at, processed_at, error); media files table (id, storage_key, version, content_type, size, width, height, uploader, created_at, updated_at); RabbitMQ config (exchanges, queues, dead-letter); Redis config (rate limit rules, cache TTLs)
+
+## Backend deliverables
+
+- gateway service: NestJS on Fastify, Drizzle ORM, Zod validation
+  - GET /health/live → 200
+  - GET /health/ready → 200 (depends on Redis, RabbitMQ)
+  - GET /auth/me → current user session (authz: user); correlation id injected on every request
+
+- notification service: RabbitMQ + transactional outbox pattern
+  - Consumes from outbox table; idempotent message processing
+  - Publishes to topic exchanges per notification type
+  - Dead-letter queue handling for persistent failures
+  - Notification preferences per user (user-owned; cannot subscribe to another tenant's notifications)
+
+- media service: S3-compatible storage (MinIO)
+  - File upload with versioning
+  - Access controlled by submission ownership (signed URLs only)
+  - Image/video processing metadata stored alongside
+  - CDN integration preview URLs
 
 ## Data model (Mermaid stateDiagram-v2)
 
@@ -128,26 +140,14 @@ stateDiagram-v2
 - Notification service: outbox pattern works; idempotent consumers; preference management operational
 - Media service: upload to S3-compatible; version chain; access controlled by authz; metadata stored
 - RabbitMQ: topic exchanges configured; outbox consumers running; dead-letter queue monitored
-- Redis: rate limiting operational; cache TTLs; token blacklist works
+- Redis: rate limiting; cache; token blacklist operational
 
-## Backend deliverables
+## Risks & open decisions
 
-- gateway service: NestJS on Fastify, Drizzle ORM, Zod validation
-  - GET /health/live → 200
-  - GET /health/ready → 200 (depends on Redis, RabbitMQ)
-  - GET /auth/me → current user session (authz: user); correlation id injected on every request
-
-- notification service: RabbitMQ + transactional outbox pattern
-  - Consumes from outbox table; idempotent message processing
-  - Publishes to topic exchanges per notification type
-  - Dead-letter queue handling for persistent failures
-  - Notification preferences per user (user-owned; cannot subscribe to another tenant's notifications)
-
-- media service: S3-compatible storage (MinIO)
-  - File upload with versioning
-  - Access controlled by submission ownership (signed URLs only)
-  - Image/video processing metadata stored alongside
-  - CDN integration preview URLs
+- Gateway as single entry point: DDoS protection and rate limiting configuration must balance security with legitimate traffic; misconfigured rate limits could block legitimate users.
+- RabbitMQ transactional outbox: Message loss on consumer failure is a risk; idempotent consumer implementation must be thorough.
+- Redis rate limiting: Distributed rate limiting across multiple service instances requires consistent hashing; cache stampede possible on popular endpoints.
+- S3-compatible storage: Bucket naming conflicts in multi-tenant environment; access control must be strictly per-resource, not per-bucket.
 
 ## Definition of done
 
@@ -157,15 +157,6 @@ stateDiagram-v2
 - RabbitMQ: exchanges + queues + dead-letter configured; health checks pass
 - Redis: rate limiting; cache; token blacklist operational
 - Gate: all platform services tests pass in CI
-- Step breakdown completed and verified:
-  2.1 Build gateway service foundation
-  2.2 Implement notification service (RabbitMQ + outbox)
-  2.3 Build media service (S3 storage + versioning)
-  2.4 Configure RabbitMQ infrastructure
-  2.5 Configure Redis cache and rate limits
-  2.6 Build erp-web platform UI (notifications, media, gateway status)
-  2.7 Build mobile platform UI (notifications, media view)
-  2.8 Write platform services test suite
 
 ## Step breakdown
 
