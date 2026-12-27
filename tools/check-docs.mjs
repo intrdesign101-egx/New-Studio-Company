@@ -312,6 +312,71 @@ export function findCycles(deps) {
   return cycles;
 }
 
+/* ------------------------------------------------------------------ */
+/* ROADMAP vs Depends-on alignment                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Parse a "| Phase | Depends on | ..." table row into { phase, dependsOn: number[] }.
+ */
+function parseRoadmapRow(row) {
+  const cells = row
+    .split("|")
+    .map((c) => c.trim())
+    .filter((c, i) => i > 0 && i < row.split("|").length - 1);
+  if (cells.length < 2) return null;
+  const phaseMatch = cells[0].match(/^P(\d{1,2})\b/);
+  if (!phaseMatch) return null;
+  const phase = Number(phaseMatch[1]);
+  const depends = [];
+  for (const m of cells[1].matchAll(new RegExp(PHASE_NUM.source, "gi"))) {
+    depends.push(Number(m[1]));
+  }
+  return { phase, depends };
+}
+
+/**
+ * Compare the ROADMAP "Depends on" table column against the Depends-on
+ * sections of every PHASE file. Reports mismatches (missing or extra deps,
+ * wrong phase numbers).
+ */
+export function checkRoadmapDependsOn(roadmapContent, deps) {
+  const problems = [];
+  const headerMatch = roadmapContent.match(/^\s*\| *Phase\s*\|/m);
+  if (!headerMatch) {
+    problems.push("ROADMAP: missing '| Phase | Depends on |' table header");
+    return problems;
+  }
+  const tableBody = roadmapContent.slice(headerMatch.index);
+  const rows = tableBody.split("\n");
+  const sepIdx = rows.findIndex((r) => /^\s*\|[-|:\s]*\|\s*$/.test(r));
+  if (sepIdx === -1) {
+    problems.push("ROADMAP: table separator row not found");
+    return problems;
+  }
+  for (let i = sepIdx + 1; i < rows.length; i++) {
+    const row = rows[i].trim();
+    if (!row.startsWith("|") || !row.endsWith("|")) break;
+    const parsed = parseRoadmapRow(row);
+    if (!parsed) continue;
+    const { phase, depends } = parsed;
+    const expected = deps.get(phase) ?? [];
+    const missing = expected.filter((d) => !depends.includes(d));
+    const extra = depends.filter((d) => !expected.includes(d));
+    if (missing.length > 0) {
+      problems.push(
+        `ROADMAP PHASE-${String(phase).padStart(2, "0")} Depends on missing: P${String(missing[0]).padStart(2, "0")}${missing.length > 1 ? " (+others)" : ""}`,
+      );
+    }
+    if (extra.length > 0) {
+      problems.push(
+        `ROADMAP PHASE-${String(phase).padStart(2, "0")} Depends on has extra: P${String(extra[0]).padStart(2, "0")}${extra.length > 1 ? " (+others)" : ""}`,
+      );
+    }
+  }
+  return problems;
+}
+
 export function findForwardDeps(deps) {
   const problems = [];
   for (const [n, refs] of deps.entries()) {
@@ -425,6 +490,15 @@ export function validate() {
     fail(
       `PHASE-${String(from).padStart(2, "0")} depends on later phase PHASE-${String(to).padStart(2, "0")} (forward dependency)`,
     );
+  }
+  const roadmapPath = join(DOCS, "02-roadmap", "ROADMAP.md");
+  const roadmapContent = readDoc("02-roadmap/ROADMAP.md");
+  if (roadmapContent === null) {
+    fail("Missing ROADMAP.md");
+  } else {
+    for (const p of checkRoadmapDependsOn(roadmapContent, deps)) {
+      fail(p);
+    }
   }
   if (errors.length > 0) {
     console.error("Doc validation failed:");

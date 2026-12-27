@@ -18,26 +18,26 @@ gantt
     P01 Identity, Access & Tenancy        :a2, after a1, 3w
 
     section Platform services
-    P02 Platform Services                 :a3, after a2, 2w
+    P02 Platform Services                 :a3, after a1, after a2, 2w
 
     section Core business
-    P03 HR & Organization                 :a4, after a2, 2w
-    P04 CRM & Sales                       :a5, after a2, 3w
-    P05 Quotations & Contracts            :a6, after a4, 3w
-    P06 Projects, Properties & Units      :a7, after a5, 3w
-    P07 Engineering & Quality             :a8, after a6, 3w
-    P08 Procurement                       :a9, after a4, 2w
-    P09 Finance & Accounting              :a10, after a8, 3w
-    P10 Support, Warranty & Appointments  :a11, after a9, 2w
+    P03 HR & Organization                 :a4, after a1, after a2, 2w
+    P04 CRM & Sales                       :a5, after a1, after a2, after a4, 3w
+    P05 Quotations & Contracts            :a6, after a1, after a2, after a4, after a5, 3w
+    P06 Projects, Properties & Units      :a7, after a1, after a2, after a4, after a5, after a6, 3w
+    P07 Engineering & Quality             :a8, after a1, after a4, after a7, 3w
+    P08 Procurement                       :a9, after a1, after a2, after a4, after a7, 2w
+    P09 Finance & Accounting              :a10, after a1, after a2, after a7, after a9, 3w
+    P10 Support, Warranty & Appointments  :a11, after a1, after a2, after a4, after a7, 2w
 
     section Mobile apps
-    P11 Engineer App                      :a12, after a1, 4w
-    P12 Customer App                      :a13, after a5, 4w
+    P11 Engineer App                      :a12, after a1, after a2, after a7, after a8, 4w
+    P12 Customer App                      :a13, after a1, after a2, after a6, after a7, 4w
 
     section Platform hardening
-    P13 Executive Dashboard & Reporting   :a14, after a10, 2w
-    P14 Hardening, Observability & Security :a15, after a13, 2w
-    P15 Release Operations                :a16, after a14, 2w
+    P13 Executive Dashboard & Reporting   :a14, after a1, after a2, after a7, after a9, after a10, after a11, 2w
+    P14 Hardening, Observability & Security :a15, after a1, after a2, after a3, after a4, after a5, after a6, after a7, after a8, after a9, after a10, after a11, after a12, after a13, after a14, 2w
+    P15 Release Operations                :a16, after a1, after a2, after a14, after a15, 2w
 
     section Milestones
     M1 Identity ready                     :milestone, m1, after a2, 0d
@@ -51,24 +51,24 @@ gantt
 
 ## Phase / depends-on / estimate table
 
-| Phase                                   | Depends on              | Estimate | Focus                                                          |
-| --------------------------------------- | ----------------------- | -------- | -------------------------------------------------------------- |
-| P00 Foundation                          | —                       | 2w       | Monorepo, CI/CD, Docker dev stack, security foundations        |
-| P01 Identity, Access & Tenancy          | P00                     | 3w       | Identity service, JWT, Argon2id, tenancy, RBAC                 |
-| P02 Platform Services                   | P01                     | 2w       | Gateway, notifications, media, RabbitMQ, Redis                 |
-| P03 HR & Organization                   | P01                     | 2w       | Org service, employees, departments                            |
-| P04 CRM & Sales                         | P01                     | 3w       | Leads, customers, pipeline, commission                         |
-| P05 Quotations & Contracts              | P03                     | 3w       | Quotes, contracts, e-signature adapter interface               |
-| P06 Projects, Properties & Units        | P05, P00, P01, P03, P04 | 3w       | Projects from approved contract, properties, units, rooms      |
-| P07 Engineering & Quality               | P06                     | 3w       | Stage state machine, site reports, measurements, submissions   |
-| P08 Procurement                         | P03                     | 2w       | Purchase requests, suppliers, purchase orders                  |
-| P09 Finance & Accounting                | P08                     | 3w       | Double-entry bookkeeping, journal entries, GL, AP/AR           |
-| P10 Support, Warranty & Appointments    | P09                     | 2w       | Support tickets, SLA, warranty, maintenance, appointments      |
-| P11 Engineer App                        | P01                     | 4w       | Engineer mobile app (online-only)                              |
-| P12 Customer App                        | P05                     | 4w       | Customer mobile app (online-only)                              |
-| P13 Executive Dashboard & Reporting     | P09                     | 2w       | Reporting service, ERP dashboard, exports                      |
-| P14 Hardening, Observability & Security | P12                     | 2w       | Threat model, rate limiting, k6, backup/restore, observability |
-| P15 Release Operations                  | P14                     | 2w       | IaC, release pipeline, store submissions, runbooks, go-live    |
+| Phase                                   | Depends on                                                           | Estimate | Focus                                                          |
+| --------------------------------------- | -------------------------------------------------------------------- | -------- | -------------------------------------------------------------- |
+| P00 Foundation                          | —                                                                    | 2w       | Monorepo, CI/CD, Docker dev stack, security foundations        |
+| P01 Identity, Access & Tenancy          | P00                                                                  | 3w       | Identity service, JWT, Argon2id, tenancy, RBAC                 |
+| P02 Platform Services                   | P00, P01                                                             | 2w       | Gateway, notifications, media, RabbitMQ, Redis                 |
+| P03 HR & Organization                   | P00, P01                                                             | 2w       | Org service, employees, departments                            |
+| P04 CRM & Sales                         | P00, P01, P03                                                        | 3w       | Leads, customers, pipeline, commission                         |
+| P05 Quotations & Contracts              | P00, P01, P03, P04                                                   | 3w       | Quotes, contracts, e-signature adapter interface               |
+| P06 Projects, Properties & Units        | P00, P01, P03, P04, P05                                              | 3w       | Projects from approved contract, properties, units, rooms      |
+| P07 Engineering & Quality               | P00, P03, P06                                                        | 3w       | Stage state machine, site reports, measurements, submissions   |
+| P08 Procurement                         | P00, P01, P03, P06                                                   | 2w       | Purchase requests, suppliers, purchase orders                  |
+| P09 Finance & Accounting                | P00, P01, P06, P08                                                   | 3w       | Double-entry bookkeeping, journal entries, GL, AP/AR           |
+| P10 Support, Warranty & Appointments    | P00, P01, P03, P06                                                   | 2w       | Support tickets, SLA, warranty, maintenance, appointments      |
+| P11 Engineer App                        | P00, P01, P06, P07                                                   | 4w       | Engineer mobile app (online-only)                              |
+| P12 Customer App                        | P00, P01, P05, P06                                                   | 4w       | Customer mobile app (online-only)                              |
+| P13 Executive Dashboard & Reporting     | P00, P01, P06, P08, P09, P10                                         | 2w       | Reporting service, ERP dashboard, exports                      |
+| P14 Hardening, Observability & Security | P00, P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13 | 2w       | Threat model, rate limiting, k6, backup/restore, observability |
+| P15 Release Operations                  | P00, P01, P13, P14                                                   | 2w       | IaC, release pipeline, store submissions, runbooks, go-live    |
 
 ## Milestones M1–M7
 
@@ -84,9 +84,16 @@ gantt
 
 ## Critical path
 
-P00 → P01 → P03 → P05 → P12 → P14 → P15
+The critical path (longest dependency chain, 27 weeks) is:
 
-The longest dependency chain runs through identity → HR/organisation → quotations/contracts → projects → engineering → support → reporting → hardening → release operations. P05 (contracts) → P06 (projects) → P07 (engineering) → P10 (support) → P12 (customer app) → P14 (hardening) → P15 (release operations). Delays on any link in this chain delay M7.
+P00 → P01 → P03 → P04 → P05 → P06 → P07 → P11 → P14 → P15
+
+Two equal-length chains tie at 27 weeks:
+
+- P00 → P01 → P03 → P04 → P05 → P06 → P08 → P09 → P13 → P14 → P15
+- P00 → P01 → P03 → P04 → P05 → P06 → P07 → P12 → P14 → P15
+
+All chains converge on P14 → P15. Delays on any link in any of these chains delay M7 (release ready).
 
 ## Parallelisation
 

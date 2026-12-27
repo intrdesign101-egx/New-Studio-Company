@@ -17,6 +17,7 @@ import {
   buildDependsOnGraph,
   findCycles,
   findForwardDeps,
+  checkRoadmapDependsOn,
 } from "./check-docs.mjs";
 import { readFileSync } from "node:fs";
 import { join as pathJoin } from "node:path";
@@ -309,5 +310,38 @@ describe("check-docs project rules (fail on current state, pass after fixes)", (
   it("no tenancy service in PHASE-02 Backend deliverables", () => {
     const body = backendDeliverables(2);
     assert.ok(!/tenancy service/i.test(body), `tenancy service present: ${body}`);
+  });
+});
+
+describe("check-docs ROADMAP Depends-on alignment", () => {
+  const deps = buildDependsOnGraph(findPhaseFiles());
+
+  it("checkRoadmapDependsOn passes on current ROADMAP (table matches phase Depends on)", () => {
+    const roadmap = readDoc("02-roadmap/ROADMAP.md");
+    const problems = checkRoadmapDependsOn(roadmap, deps);
+    assert.deepEqual(
+      problems,
+      [],
+      `expected no roadmap mismatches, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("checkRoadmapDependsOn reports missing deps (roadmap row omits a phase Depends-on entry)", () => {
+    // P05 depends on [0,1,3,4]; remove P04 (4) from its roadmap row -> should report missing.
+    const roadmap = `# Roadmap\n\n| Phase | Depends on | Estimate | Focus |\n| --- | --- | --- | --- |\n| P05 Quotations & Contracts | P00, P01, P03 | 3w | Quotes, contracts |\n`;
+    const problems = checkRoadmapDependsOn(roadmap, deps);
+    assert.ok(
+      problems.some((p) => p.includes("PHASE-05") && p.includes("missing")),
+      `expected missing-dep problem, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("checkRoadmapDependsOn reports extra deps (roadmap row adds a phase not in Depends on)", () => {
+    const roadmap = `# Roadmap\n\n| Phase | Depends on | Estimate | Focus |\n| --- | --- | --- | --- |\n| P05 Quotations & Contracts | P00, P01, P03, P04, P15 | 3w | Quotes, contracts |\n`;
+    const problems = checkRoadmapDependsOn(roadmap, deps);
+    assert.ok(
+      problems.some((p) => p.includes("PHASE-05") && p.includes("extra")),
+      `expected extra-dep problem, got: ${JSON.stringify(problems)}`,
+    );
   });
 });
