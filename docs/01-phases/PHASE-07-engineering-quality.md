@@ -19,8 +19,6 @@ Build the stage state machine (Assigned→In Progress→Blocked→Submitted→Ch
 - Drawings with version control: drawing upload with version number; version tree; linked to stage/submission; access controlled by authz
 - Progress calculation from approved stages only: count approved stages ÷ total stages × 100; excludes blocked/submitted/changes requested/rejected; visible to customer as approved-stage progress only
 - Checklists with mandatory-requirement gate: mandatory items must be marked before proceed
-- Approvals engine: stage approval flow works with Engineering Manager sign-off; progress % = approved stages only; completion notifications only after approval
-- PDF rendering: site report and drawing PDF generation renders correctly; template is configurable; Arabic text layout are correct
 
 ## Out of scope
 
@@ -196,8 +194,7 @@ stateDiagram-v2
 - Issues tracked with rework; rework has assignment + resolution; closure flow works
 - Drawings with version control: upload → version 1 → version 2; version tree; access control; cannot overwrite
 - Progress % = approved stages only (not all stages); customer sees approved-stage progress only
-- Approvals engine: stage approval flow works with Engineering Manager sign-off; progress % = approved stages only; completion notifications only after approval
-- PDF rendering: site report and drawing PDF generation renders correctly; template is configurable; Arabic text layout are correct
+- Gate: all engineering-quality tests pass in CI
 - Gate: all engineering-quality tests pass in CI
 
 ## Risks & open decisions

@@ -15,8 +15,6 @@ Build the CRM & Sales service (leads, opportunities, commissions, customer pipel
 - Sales rep assignment and territory management
 - Customer portal for viewing own contract data and quotes
 - Integration with project assignments from PHASE-06 for commission linking
-- Approvals engine: purchase request approval flow within financial limits; approvers can approve/reject; audit log entry created on each decision
-- PDF rendering: quote/contract PDF generation; configurable template; embedded fonts and Arabic text layout
 - erp-web sales UI components: lead/opportunity/quote views render and compile
 - CI gate: all CRM tests pass in CI
 
@@ -182,8 +180,6 @@ erDiagram
 - Commission calculated per ADR-0013 (integer minor units or numeric(19,4))
 - erp-web sales UI components render (lead/opportunity/quote views)
 - Mobile portal shows own contract/quote data only
-- Approvals engine: purchase request approval flow works within financial limits; approvers can approve/reject; audit log entry created on each decision
-- PDF rendering: quote/contract PDF generation renders correctly; template is configurable; embedded fonts and Arabic text layout are correct
 - Gate: all CRM tests pass in CI
 
 ## Risks & open decisions

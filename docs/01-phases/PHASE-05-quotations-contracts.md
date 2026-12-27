@@ -12,6 +12,7 @@ Build the quotes service (templates, versions, approvals) and contracts service 
 
 - Quotes service: template CRUD, versioning (each quote has version number; draft → approved → sent → signed → closed), approval workflow (requires Engineering Manager approval), e-signature adapter interface (provider undecided — contract-agnostic)
 - Contracts service: contract creation linking customer↔project↔units (by stable Room ID, never by name); change log on every modification; e-signature adapter interface (provider-agnostic contract model); contract status tracking (draft → under review → approved → signed → active → terminated)
+- PDF rendering: quotation and contract PDFs generated from approved templates; configurable template selection per document; embedded Arabic fonts with correct shaping/bidi, RTL tables and mixed Arabic/Latin runs; visual-regression and font-embedding assertions in CI
 - Customer Activation: ownership verification before linking user to contract; once linked, user gains access to contract-specific data; activation status viewable by customer
 - Contract↔project↔units linkage: units linked to contracts by stable Room ID (not name); each unit belongs to exactly one project; each project belongs to one contract
 - Event publishing for contract status changes (via outbox/RabbitMQ)
@@ -170,6 +171,7 @@ stateDiagram-v2
 - Quote created with template and versioning; status progresses draft→approved→sent→signed→closed
 - Contract created linking customer↔project↔units by stable Room ID (never by name); change log entries
 - E-signature adapter interface implemented (provider-agnostic contract model); mock adapter works; session_url generated
+- Quotation/contract PDFs generated with embedded Arabic fonts and configurable templates; shaping/bidi and RTL tables correct; visual-regression and font-embedding assertions pass in CI
 - Customer Activation: ownership verified before linking user to contract; once linked, user gains access to contract-specific data; cannot self-link without verification
 - Contract status changes publish events (via outbox/RabbitMQ) for downstream consumption
 - erp-web quotes/contract UI compiles; unit selection by room_id works; e-signature start flow works

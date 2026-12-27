@@ -15,8 +15,8 @@ Establish the core platform services that support all three applications (ERP we
 - Media service: S3-compatible storage (MinIO); file upload with versioning; image/video processing metadata; CDN integration preview; access controlled by authz
 - RabbitMQ infrastructure: topic exchanges; transactional outbox consumers; idempotent message processing; dead-letter queue
 - Redis cache: rate limiting; session cache; token blacklist; API response caching
-- Approvals engine: purchase request approval flow within financial limits; approvers can approve/reject; audit log entry created on each decision
-- PDF rendering: quote/contract PDF generation; configurable template; embedded fonts and Arabic text layout
+- Approvals engine: generic multi-step approval workflows with configurable financial thresholds (amount, document type, approver role); services register their own workflows (purchase requests being one of them); approve/reject/return for changes; audit log entry created on each decision
+- PDF rendering: reports, receipts/invoices and handover documents; configurable templates; embedded Arabic fonts with correct shaping/bidi, RTL tables and mixed Arabic/Latin runs; visual-regression tests and font-embedding assertion in CI
 
 ## Out of scope
 
@@ -143,8 +143,8 @@ stateDiagram-v2
 - Media service: upload to S3-compatible; version chain; access controlled by authz; metadata stored
 - RabbitMQ: topic exchanges configured; outbox consumers running; dead-letter queue monitored
 - Redis: rate limiting; cache; token blacklist operational
-- Approvals engine: purchase request approval flow works within financial limits; approvers can approve/reject; audit log entry created on each decision
-- PDF rendering: quote/contract PDF generation renders correctly; template is configurable; embedded fonts and Arabic text layout are correct
+- Approvals engine: generic multi-step workflow with configurable financial thresholds approves/rejects/returns per decision; any service can register a workflow; audit log entry exists on each decision
+- PDF rendering: reports, receipts/invoices and handover documents render with embedded Arabic fonts (shaping/bidi, RTL tables, mixed runs); template configurable; visual-regression and font-embedding assertions pass in CI
 
 ## Risks & open decisions
 
