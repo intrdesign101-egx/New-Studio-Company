@@ -26,18 +26,18 @@ gantt
     P05 Quotations & Contracts            :a6, after a1, after a2, after a4, after a5, 3w
     P06 Projects, Properties & Units      :a7, after a1, after a2, after a4, after a5, after a6, 3w
     P07 Engineering & Quality             :a8, after a1, after a4, after a7, 3w
-    P08 Procurement                       :a9, after a1, after a2, after a4, after a7, 2w
-    P09 Finance & Accounting              :a10, after a1, after a2, after a7, after a9, 3w
-    P10 Support, Warranty & Appointments  :a11, after a1, after a2, after a4, after a7, 2w
+    P08 Procurement                       :a9, after a1, after a4, after a7, 2w
+    P09 Finance & Accounting              :a10, after a1, after a7, after a9, 3w
+    P10 Support, Warranty & Appointments  :a11, after a1, after a4, after a7, 2w
 
     section Mobile apps
-    P11 Engineer App                      :a12, after a1, after a2, after a7, after a8, 4w
-    P12 Customer App                      :a13, after a1, after a2, after a6, after a7, 4w
+    P11 Engineer App                      :a12, after a1, after a7, after a8, 4w
+    P12 Customer App                      :a13, after a1, after a6, after a7, 4w
 
     section Platform hardening
-    P13 Executive Dashboard & Reporting   :a14, after a1, after a2, after a7, after a9, after a10, after a11, 2w
-    P14 Hardening, Observability & Security :a15, after a1, after a2, after a3, after a4, after a5, after a6, after a7, after a8, after a9, after a10, after a11, after a12, after a13, after a14, 2w
-    P15 Release Operations                :a16, after a1, after a2, after a14, after a15, 2w
+    P13 Executive Dashboard & Reporting   :a14, after a1, after a9, after a10, after a11, 2w
+    P14 Hardening, Observability & Security :a15, after a1, after a3, after a4, after a5, after a6, after a7, after a8, after a9, after a10, after a11, after a12, after a13, after a14, 2w
+    P15 Release Operations                :a16, after a1, after a14, after a15, 2w
 
     section Milestones
     M1 Identity ready                     :milestone, m1, after a2, 0d

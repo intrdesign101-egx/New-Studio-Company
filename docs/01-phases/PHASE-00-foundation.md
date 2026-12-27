@@ -134,6 +134,10 @@ stateDiagram-v2
 - OpenAPI contracts validated; typecheck passes with strict TypeScript 7.1.2
 - JWKS configured; asymmetric JWT signing/validation works
 - Argon2id password hashing operational
+- CLAUDE.md session protocol documented and operational (BOOTSTRAP_PROMPT.md §0)
+- BOOTSTRAP_PROMPT.md master build prompt version-checked (§0, §10 gate files)
+- Design-token system implemented for web and mobile (the owner's restyle point)
+- Gateway + identity service skeletons return health endpoints (200 on /health/live, /health/ready)
 
 ## Risks & open decisions
 

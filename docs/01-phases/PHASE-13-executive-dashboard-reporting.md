@@ -197,6 +197,7 @@ erDiagram
 - Scheduled reports: frequency-based delivery with status tracking
 - pnpm format:check, lint, typecheck, build pass for reporting-related packages
 - Gate: all reporting tests pass in CI
+- Cross-tenant isolation verified: customer → other customer's dashboard → 403; engineer → unassigned project data → 403; customer → financial export → 403
 
 ## Risks & open decisions
 

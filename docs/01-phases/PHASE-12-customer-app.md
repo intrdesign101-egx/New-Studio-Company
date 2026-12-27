@@ -206,6 +206,7 @@ erDiagram
 - Arabic RTL layout; E.164 phone (+20); Arabic-Indic digit normalization
 - pnpm format:check, lint, typecheck, build pass for customer-mobile
 - Gate: all customer app tests pass in CI
+- Contract Request idempotency: same idempotency key twice yields a single server-side effect (shown to fail when idempotency removed)
 
 ## Risks & open decisions
 

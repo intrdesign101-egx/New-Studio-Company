@@ -151,6 +151,12 @@ stateDiagram-v2
 - RBAC enforcement on all endpoints, including negative cases (other customer's resource, unassigned engineer, wrong tenant, expired/rotated token).
 - National ID: default "do not collect"; encryption/decryption works; masking; audit logging.
 - Gate: all authN/authZ tests pass in CI.
+- Registration rejects duplicate email/phone; E.164 (+20) phone validation enforced; Arabic-Indic digits normalised on input.
+- Correlation id present on every request; RFC 9457 problem+json errors contain no internal leakage.
+- Users cannot choose tenantId/customerId; role auto-assigned, cannot be raised by the user.
+- National ID never logged; never in events/analytics; dedicated permission required to view/mask.
+- Web auth uses httpOnly + Secure + SameSite cookies; mobile uses expo-secure-store; no sensitive data in AsyncStorage.
+- Containers run non-root; image digests pinned; no latest tags; no curl | sh in Dockerfiles/CI.
 
 ## Definition of done
 
