@@ -1,6 +1,9 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
+const ROOT = process.cwd();
+const DOCS = join(ROOT, "docs");
+
 const REQUIRED_ARCHITECTURE_DOCS = [
   "ARCHITECTURE.md",
   "LAYERS.md",
@@ -17,77 +20,421 @@ const REQUIRED_ARCHITECTURE_DOCS = [
   "NFR.md",
 ];
 
-const ADR_DIR = "docs/04-adr";
-const ARCH_DIR = "docs/03-architecture";
+// §3.1 headings, in the required order, for every PHASE-XX file.
+export const PHASE_HEADINGS = [
+  "Status",
+  "Goal",
+  "In scope",
+  "Out of scope",
+  "Requirement references",
+  "Depends on",
+  "Layer impact (L1–L5)",
+  "Backend deliverables",
+  "Data model",
+  "Web deliverables",
+  "Mobile deliverables",
+  "Security & authorization rules",
+  "Test plan",
+  "Acceptance criteria",
+  "Definition of done",
+  "Step breakdown",
+];
+
+const ADR_COUNT = 21;
+export const ADR_DIR = join(DOCS, "04-adr");
+const ARCH_DIR = join(DOCS, "03-architecture");
+export const PHASE_DIR = join(DOCS, "01-phases");
+
+export const PHASE_NUM = /P(?:HASE-)?(\d+)/i;
 
 let errors = [];
 
-// 1. Check Architecture Docs
-console.log("Checking architecture docs...");
-for (const doc of REQUIRED_ARCHITECTURE_DOCS) {
-  const path = join(ARCH_DIR, doc);
-  if (!existsSync(path)) {
-    errors.push(`Missing architecture doc: ${path}`);
-  } else {
-    const content = readFileSync(path, "utf8");
-    if (content.trim().length === 0) {
-      errors.push(`Empty architecture doc: ${path}`);
-    }
-    // Simple check for empty sections (e.g., ## Section followed by another ## or EOF)
-    if (/##.*?\n\s*\n(##|#|$)/.test(content)) {
-      // Allow some slack but flag if there's literally no content between headings
-    }
-  }
+function fail(msg) {
+  errors.push(msg);
 }
 
-// 2. Check ADRs (0001 to 0021 + 0022)
-console.log("Checking ADRs...");
-for (let i = 1; i <= 22; i++) {
-  const adrName = `ADR-${i.toString().padStart(4, "0")}.md`;
-  const path = join(ADR_DIR, adrName);
-  if (!existsSync(path)) {
-    errors.push(`Missing ADR: ${path}`);
-  } else {
-    const content = readFileSync(path, "utf8");
-    if (content.trim().length === 0) {
-      errors.push(`Empty ADR: ${path}`);
-    }
-  }
+/* ------------------------------------------------------------------ */
+/* Reading helpers                                                    */
+/* ------------------------------------------------------------------ */
+
+export function readDoc(rel) {
+  const path = join(DOCS, rel);
+  if (!existsSync(path)) return null;
+  return readFileSync(path, "utf8");
 }
 
-// 3. Mermaid parse check (simplified for now: check for matching ```mermaid ... ```)
-console.log("Checking Mermaid blocks...");
-const allDocs = [
-  ...REQUIRED_ARCHITECTURE_DOCS.map((d) => join(ARCH_DIR, d)),
-  ...readdirSync(ADR_DIR)
+export function listMd(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
     .filter((f) => f.endsWith(".md"))
-    .map((f) => join(ADR_DIR, f)),
+    .sort();
+}
+
+/* ------------------------------------------------------------------ */
+/* Section parsing                                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Parse a markdown file into a list of { level, title, start, end } sections
+ * covering ATX headings (# … ######). `end` is the line index (0-based) of the
+ * last line belonging to the section (exclusive of the next heading).
+ */
+export function parseSections(content) {
+  const lines = content.split("\n");
+  const sections = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^(#{1,6})\s+(.+)$/);
+    if (!m) continue;
+    sections.push({
+      level: m[1].length,
+      title: m[2].trim(),
+      start: i,
+      end: lines.length,
+    });
+  }
+  for (let i = 0; i < sections.length; i++) {
+    if (sections[i + 1]) sections[i].end = sections[i + 1].start;
+  }
+  return sections;
+}
+
+function normalizeHeading(title) {
+  // Strip a parenthetical suffix such as " (Mermaid stateDiagram-v2)" so that
+  // suffixed headings still satisfy their required template heading.
+  return title
+    .trim()
+    .toLowerCase()
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .trim();
+}
+
+export function headingText(content, name) {
+  const sections = parseSections(content);
+  const norm = normalizeHeading(name);
+  const found = sections.find((s) => normalizeHeading(s.title) === norm);
+  if (!found) return null;
+  return content
+    .split("\n")
+    .slice(found.start + 1, found.end)
+    .join("\n")
+    .trim();
+}
+
+export function sectionExists(content, name) {
+  const norm = normalizeHeading(name);
+  return parseSections(content).some((s) => normalizeHeading(s.title) === norm);
+}
+
+/* ------------------------------------------------------------------ */
+/* Empty-section detection                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A section is "empty" if it has no non-whitespace, non-heading, non-fence
+ * content between its heading and the next heading / EOF.
+ */
+export function sectionIsEmpty(content, name) {
+  const sections = parseSections(content);
+  const found = sections.find((s) => s.title.toLowerCase() === name.toLowerCase());
+  if (!found) return false; // missing section is reported separately
+  const body = content
+    .split("\n")
+    .slice(found.start + 1, found.end)
+    .join("\n");
+  // A section is empty only when it has no content of its own. A fenced code
+  // block counts as content, so an "empty" section hiding a code block is non-empty.
+  return body.trim().length === 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Mermaid validation                                                 */
+/* ------------------------------------------------------------------ */
+
+export const MERMAID_DIAGRAM_TYPES = [
+  "graph",
+  "digraph",
+  "flowchart",
+  "sequenceDiagram",
+  "stateDiagram",
+  "stateDiagram-v2",
+  "erDiagram",
+  "gantt",
+  "classDiagram",
+  "pie",
+  "gitgraph",
+  "journey",
+  "mindmap",
+  "timeline",
+  "block-beta",
+  "packet-beta",
+  "xyChart",
+  "requires",
 ];
 
-for (const doc of allDocs) {
-  if (!existsSync(doc)) continue;
-  const content = readFileSync(doc, "utf8");
-  const mermaidBlocks = content.match(/```mermaid[\s\S]*?```/g) || [];
-  for (const block of mermaidBlocks) {
-    // In a real CI we might use mermaid-cli, but for now we check basic structure
-    if (
-      !block.includes("graph") &&
-      !block.includes("sequenceDiagram") &&
-      !block.includes("stateDiagram") &&
-      !block.includes("erDiagram") &&
-      !block.includes("gantt") &&
-      !block.includes("classDiagram")
-    ) {
-      // errors.push(`Potential invalid Mermaid block in ${doc}`);
+export function mermaidBlockType(block) {
+  const firstLine = block.split("\n")[1] ?? block.split("\n")[0];
+  for (const type of MERMAID_DIAGRAM_TYPES) {
+    if (firstLine.trim().startsWith(type)) return type;
+  }
+  return null;
+}
+
+export function checkMermaidBlock(block) {
+  const type = mermaidBlockType(block);
+  if (!type) {
+    return { ok: false, reason: "unknown diagram type" };
+  }
+  return { ok: true, type };
+}
+
+function checkMermaidBlocks(content, doc) {
+  const blocks = content.match(/```mermaid[\s\S]*?```/g) || [];
+  for (const block of blocks) {
+    const res = checkMermaidBlock(block);
+    if (!res.ok) {
+      fail(`Mermaid block in ${doc} ${res.reason}`);
     }
   }
 }
 
-if (errors.length > 0) {
-  console.error("Doc validation failed:");
-  errors.forEach((e) => console.error(`- ${e}`));
-  process.exit(1);
+/* ------------------------------------------------------------------ */
+/* Phase dependency parsing                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Extract phase numbers referenced from a "Depends on" section body.
+ */
+export function parseDependsOn(body) {
+  const refs = [];
+  for (const m of body.matchAll(new RegExp(PHASE_NUM.source, "gi"))) {
+    refs.push(Number(m[1]));
+  }
+  return refs;
 }
 
-console.log("Doc validation passed!");
-process.exit(0);
+/* ------------------------------------------------------------------ */
+/* Phase file checks                                                  */
+/* ------------------------------------------------------------------ */
+
+export function checkPhaseHeadings(content) {
+  const problems = [];
+  const sections = parseSections(content);
+  const foundOrder = [];
+  for (const heading of PHASE_HEADINGS) {
+    if (sectionExists(content, heading)) foundOrder.push(heading);
+  }
+  for (const heading of PHASE_HEADINGS) {
+    if (!foundOrder.includes(heading)) {
+      problems.push(`missing required heading: ${heading}`);
+    }
+  }
+
+  const seen = new Set();
+  let prevIndex = -1;
+  let ordered = true;
+  for (const s of sections) {
+    const idx = PHASE_HEADINGS.findIndex((h) => h.toLowerCase() === s.title.toLowerCase());
+    if (idx === -1) continue; // non-template heading (e.g. a sub-heading)
+    if (seen.has(s.title.toLowerCase())) {
+      ordered = false;
+      break;
+    }
+    seen.add(s.title.toLowerCase());
+    if (idx < prevIndex) ordered = false;
+    prevIndex = idx;
+  }
+  if (!ordered) problems.push("headings are not in the §3.1 required order");
+
+  const empty = PHASE_HEADINGS.filter((h) => sectionIsEmpty(content, h));
+  for (const h of empty) {
+    problems.push(`empty section: ${h}`);
+  }
+
+  return problems;
+}
+
+export function findPhaseFiles() {
+  if (!existsSync(PHASE_DIR)) return [];
+  return listMd(PHASE_DIR).filter((f) => /^PHASE-\d{2}-/.test(f));
+}
+
+export function phaseNumber(fileName) {
+  const m = fileName.match(/^PHASE-(\d{2})-/);
+  return m ? Number(m[1]) : null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Dependency graph checks                                            */
+/* ------------------------------------------------------------------ */
+
+export function buildDependsOnGraph(phaseFiles, readFile = readFileSync) {
+  const deps = new Map();
+  const files = phaseFiles ?? findPhaseFiles();
+  for (const f of files) {
+    const path = join(PHASE_DIR, f);
+    const n = phaseNumber(f);
+    if (n === null) continue;
+    const content = readFile(path, "utf8");
+    const dependsBody = headingText(content, "Depends on");
+    const refs = dependsBody ? parseDependsOn(dependsBody) : [];
+    deps.set(n, refs);
+  }
+  return deps;
+}
+
+export function findCycles(deps) {
+  const WHITE = 0,
+    GRAY = 1,
+    BLACK = 2;
+  const color = new Map();
+  for (const n of deps.keys()) color.set(n, WHITE);
+  const cycles = [];
+
+  function dfs(n, stack) {
+    color.set(n, GRAY);
+    stack.push(n);
+    for (const dep of deps.get(n) ?? []) {
+      if (!deps.has(dep)) continue;
+      const c = color.get(dep);
+      if (c === GRAY) {
+        cycles.push([...stack, dep]);
+      } else if (c === WHITE) {
+        dfs(dep, stack);
+      }
+    }
+    stack.pop();
+    color.set(n, BLACK);
+  }
+
+  for (const n of deps.keys()) {
+    if (color.get(n) === WHITE) dfs(n, []);
+  }
+  return cycles;
+}
+
+export function findForwardDeps(deps) {
+  const problems = [];
+  for (const [n, refs] of deps.entries()) {
+    for (const dep of refs) {
+      if (!deps.has(dep)) continue;
+      if (dep > n) {
+        problems.push({ from: n, to: dep });
+      }
+    }
+  }
+  return problems;
+}
+
+/* ------------------------------------------------------------------ */
+/* CLI                                                                */
+/* ------------------------------------------------------------------ */
+
+function checkArchitectureDocs() {
+  console.log("Checking architecture docs...");
+  for (const doc of REQUIRED_ARCHITECTURE_DOCS) {
+    const path = join(ARCH_DIR, doc);
+    if (!existsSync(path)) {
+      fail(`Missing architecture doc: ${path}`);
+      continue;
+    }
+    const content = readFileSync(path, "utf8");
+    if (content.trim().length === 0) {
+      fail(`Empty architecture doc: ${path}`);
+    }
+    checkMermaidBlocks(content, path);
+  }
+}
+
+function checkAdrs() {
+  console.log("Checking ADRs...");
+  const expected = [];
+  for (let i = 1; i <= ADR_COUNT; i++) {
+    expected.push(`ADR-${String(i).padStart(4, "0")}.md`);
+  }
+  const actual = listMd(ADR_DIR).filter((f) => /^ADR-\d{4}\.md$/.test(f));
+
+  for (const name of expected) {
+    const path = join(ADR_DIR, name);
+    if (!existsSync(path)) {
+      fail(`Missing ADR: ${path}`);
+      continue;
+    }
+    const content = readFileSync(path, "utf8");
+    if (content.trim().length === 0) {
+      fail(`Empty ADR: ${path}`);
+    }
+    for (const section of ["Context", "Decision", "Alternatives", "Consequences"]) {
+      if (!sectionExists(content, section)) {
+        fail(`ADR ${name} missing section: ${section}`);
+      }
+    }
+    checkMermaidBlocks(content, path);
+  }
+
+  for (const name of actual) {
+    if (!expected.includes(name)) {
+      fail(
+        `Unexpected ADR file outside ADR-0001..ADR-${String(ADR_COUNT).padStart(4, "0")}: ${name}`,
+      );
+    }
+  }
+}
+
+function checkPhaseFiles(deps) {
+  console.log("Checking phase files...");
+  const phaseFiles = findPhaseFiles();
+  const phaseNums = [];
+  for (const f of phaseFiles) {
+    const m = f.match(/^PHASE-(\d{2})-/);
+    if (m) phaseNums.push(Number(m[1]));
+  }
+  phaseNums.sort((a, b) => a - b);
+
+  // Expect PHASE-00 .. PHASE-15.
+  for (let i = 0; i <= 15; i++) {
+    if (!phaseNums.includes(i)) {
+      fail(`Missing phase file: PHASE-${String(i).padStart(2, "0")}-*.md`);
+    }
+  }
+
+  for (const f of phaseFiles) {
+    const path = join(PHASE_DIR, f);
+    const content = readFileSync(path, "utf8");
+    if (content.trim().length === 0) {
+      fail(`Empty phase file: ${path}`);
+      continue;
+    }
+    const problems = checkPhaseHeadings(content);
+    for (const p of problems) {
+      fail(`${f}: ${p}`);
+    }
+    checkMermaidBlocks(content, path);
+  }
+}
+
+export function validate() {
+  errors = [];
+  checkArchitectureDocs();
+  checkAdrs();
+  const deps = buildDependsOnGraph();
+  checkPhaseFiles(deps);
+  for (const cycle of findCycles(deps)) {
+    fail(`Circular phase dependency: ${cycle.join(" → ")}`);
+  }
+  for (const { from, to } of findForwardDeps(deps)) {
+    fail(
+      `PHASE-${String(from).padStart(2, "0")} depends on later phase PHASE-${String(to).padStart(2, "0")} (forward dependency)`,
+    );
+  }
+  if (errors.length > 0) {
+    console.error("Doc validation failed:");
+    errors.forEach((e) => console.error(`- ${e}`));
+    process.exit(1);
+  }
+  console.log("Doc validation passed!");
+  process.exit(0);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  validate();
+}

@@ -1,0 +1,313 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import {
+  readDoc,
+  parseSections,
+  headingText,
+  sectionExists,
+  sectionIsEmpty,
+  MERMAID_DIAGRAM_TYPES,
+  mermaidBlockType,
+  checkMermaidBlock,
+  PHASE_NUM,
+  parseDependsOn,
+  checkPhaseHeadings,
+  findPhaseFiles,
+  phaseNumber,
+  buildDependsOnGraph,
+  findCycles,
+  findForwardDeps,
+} from "./check-docs.mjs";
+import { readFileSync } from "node:fs";
+import { join as pathJoin } from "node:path";
+
+const ROOT = process.cwd();
+const PHASE_DIR = pathJoin(ROOT, "docs", "01-phases");
+
+function readPhase(num) {
+  const files = findPhaseFiles();
+  const f = files.find((file) => phaseNumber(file) === num);
+  assert.ok(f, `PHASE-${String(num).padStart(2, "0")} file found`);
+  return readFileSync(pathJoin(PHASE_DIR, f), "utf8");
+}
+
+function backendDeliverables(num) {
+  return headingText(readPhase(num), "Backend deliverables");
+}
+
+function dependsOnBody(num) {
+  return headingText(readPhase(num), "Depends on");
+}
+
+function statusBody(num) {
+  return headingText(readPhase(num), "Status");
+}
+
+describe("check-docs section parsing", () => {
+  it("parseSections returns ATX heading sections with level/title/start/end", () => {
+    const content = "# Title\n\nbody\n\n## Sub\n\nsub body\n";
+    const sections = parseSections(content);
+    assert.equal(sections.length, 2);
+    assert.equal(sections[0].level, 1);
+    assert.equal(sections[0].title, "Title");
+    assert.equal(sections[1].level, 2);
+    assert.equal(sections[1].title, "Sub");
+  });
+
+  it("headingText returns body between heading and next heading", () => {
+    const content = "# Status\n\nPLANNED\n\n## Goal\n\ndo something\n";
+    assert.equal(headingText(content, "Status"), "PLANNED");
+    assert.equal(headingText(content, "Goal"), "do something");
+    assert.equal(headingText(content, "Missing"), null);
+  });
+
+  it("sectionExists reports presence of a heading", () => {
+    const content = "# Status\n\nPLANNED\n";
+    assert.equal(sectionExists(content, "Status"), true);
+    assert.equal(sectionExists(content, "Goal"), false);
+  });
+
+  it("sectionIsEmpty reports empty sections and false for missing ones", () => {
+    const content = "# Status\n\nPLANNED\n\n## Empty\n\n\n## Filled\n\ncontent\n";
+    assert.equal(sectionIsEmpty(content, "Status"), false);
+    assert.equal(sectionIsEmpty(content, "Empty"), true);
+    assert.equal(sectionIsEmpty(content, "Filled"), false);
+    assert.equal(sectionIsEmpty(content, "Missing"), false);
+  });
+
+  it("sectionIsEmpty treats a fenced block as non-empty content", () => {
+    const content = "# Empty\n\n```\ncode\n```\n";
+    assert.equal(sectionIsEmpty(content, "Empty"), false);
+  });
+});
+
+describe("check-docs mermaid validation", () => {
+  it("MERMAID_DIAGRAM_TYPES contains the supported diagram types", () => {
+    assert.ok(MERMAID_DIAGRAM_TYPES.includes("flowchart"));
+    assert.ok(MERMAID_DIAGRAM_TYPES.includes("sequenceDiagram"));
+    assert.ok(MERMAID_DIAGRAM_TYPES.includes("stateDiagram-v2"));
+    assert.ok(MERMAID_DIAGRAM_TYPES.includes("erDiagram"));
+    assert.ok(MERMAID_DIAGRAM_TYPES.includes("gantt"));
+  });
+
+  it("mermaidBlockType identifies the diagram type from a fenced block", () => {
+    const block = "```mermaid\ngraph TD\n  A --> B\n```";
+    assert.equal(mermaidBlockType(block), "graph");
+
+    const block2 = "```mermaid\nsequenceDiagram\n  A->>B: hello\n```";
+    assert.equal(mermaidBlockType(block2), "sequenceDiagram");
+
+    const block3 = "```\nnot mermaid\n```";
+    assert.equal(mermaidBlockType(block3), null);
+  });
+
+  it("checkMermaidBlock accepts known types and rejects unknown ones", () => {
+    assert.equal(checkMermaidBlock("```mermaid\ngraph TD\n```").ok, true);
+    assert.equal(checkMermaidBlock("```mermaid\nerDiagram\n```").ok, true);
+    assert.equal(checkMermaidBlock("```mermaid\nbogusDiagram\n```").ok, false);
+    assert.equal(checkMermaidBlock("```mermaid\nbogusDiagram\n```").reason, "unknown diagram type");
+  });
+});
+
+describe("check-docs dependency parsing", () => {
+  it("parseDependsOn extracts PHASE references from a Depends on body", () => {
+    const body = "- P00 (Foundation): base\n- P01 (Identity Access Tenancy): auth\n";
+    assert.deepEqual(parseDependsOn(body), [0, 1]);
+
+    const body2 = "- P05 (Quotations & Contracts): contracts\n";
+    assert.deepEqual(parseDependsOn(body2), [5]);
+
+    assert.deepEqual(parseDependsOn(""), []);
+    assert.deepEqual(parseDependsOn("no refs here"), []);
+  });
+
+  it("PHASE_NUM matches PHASE-NN references", () => {
+    assert.equal(PHASE_NUM.exec("P05")[1], "05");
+    assert.equal(PHASE_NUM.exec("PHASE-12")[1], "12");
+    assert.equal(PHASE_NUM.exec("p03")[1], "03");
+    // exec is not global; repeated calls start from the beginning each time.
+    assert.equal(PHASE_NUM.exec("P05")[1], "05");
+  });
+});
+
+describe("check-docs phase heading validation", () => {
+  it("checkPhaseHeadings passes on well-formed phase content", () => {
+    const content = [
+      "# PHASE-00: Foundation",
+      "",
+      "## Status",
+      "",
+      "In progress",
+      "",
+      "## Goal",
+      "",
+      "do the thing",
+      "",
+      "## In scope",
+      "",
+      "- item",
+      "",
+      "## Out of scope",
+      "",
+      "- none",
+      "",
+      "## Requirement references",
+      "",
+      "- ERP_COMPANY.md: §1",
+      "",
+      "## Depends on",
+      "",
+      "- none",
+      "",
+      "## Layer impact (L1–L5)",
+      "",
+      "- L1 UI: none",
+      "",
+      "## Backend deliverables",
+      "",
+      "- service: nothing",
+      "",
+      "## Data model",
+      "",
+      "- users table",
+      "",
+      "## Web deliverables",
+      "",
+      "- erp-web: page",
+      "",
+      "## Mobile deliverables",
+      "",
+      "- customer-mobile: screen",
+      "",
+      "## Security & authorization rules",
+      "",
+      "- server-side checks",
+      "",
+      "## Test plan",
+      "",
+      "- test it",
+      "",
+      "## Acceptance criteria",
+      "",
+      "- criterion met",
+      "",
+      "## Definition of done",
+      "",
+      "- done",
+      "",
+      "## Step breakdown",
+      "",
+      "0.1 step one",
+    ].join("\n");
+    assert.deepEqual(checkPhaseHeadings(content), []);
+  });
+
+  it("checkPhaseHeadings reports missing required headings", () => {
+    const content = "# PHASE-00\n\n## Status\n\nIn progress\n";
+    const problems = checkPhaseHeadings(content);
+    assert.ok(problems.some((p) => p.includes("missing required heading: Goal")));
+    assert.ok(problems.some((p) => p.includes("missing required heading: Step breakdown")));
+  });
+
+  it("checkPhaseHeadings reports headings out of §3.1 order (PHASE-01)", () => {
+    const content = [
+      "# PHASE-00",
+      "",
+      "## Status",
+      "",
+      "In progress",
+      "",
+      "## Step breakdown",
+      "",
+      "0.1 step one",
+      "",
+      "## Goal",
+      "",
+      "do the thing",
+    ].join("\n");
+    const problems = checkPhaseHeadings(content);
+    assert.ok(
+      problems.some((p) => p.includes("headings are not in the §3.1 required order")),
+      `expected out-of-order problem, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("checkPhaseHeadings reports empty sections (PHASE-01 Acceptance criteria)", () => {
+    const content = [
+      "# PHASE-00",
+      "",
+      "## Status",
+      "",
+      "In progress",
+      "",
+      "## Goal",
+      "",
+      "do the thing",
+      "",
+      "## Acceptance criteria",
+      "",
+      "",
+      "## Test plan",
+      "",
+      "- test it",
+    ].join("\n");
+    const problems = checkPhaseHeadings(content);
+    assert.ok(
+      problems.some((p) => p.includes("empty section: Acceptance criteria")),
+      `expected empty-section problem, got: ${JSON.stringify(problems)}`,
+    );
+  });
+});
+
+describe("check-docs dependency graph", () => {
+  it("buildDependsOnGraph builds a map of phase number -> deps", () => {
+    const deps = buildDependsOnGraph(findPhaseFiles());
+    assert.ok(deps.has(0));
+    assert.ok(deps.has(1));
+    assert.ok(deps.has(3));
+  });
+
+  it("findForwardDeps reports no forward dependencies after fixes", () => {
+    const deps = buildDependsOnGraph(findPhaseFiles());
+    const forward = findForwardDeps(deps);
+    assert.deepEqual(forward, [], `expected no forward deps, got: ${JSON.stringify(forward)}`);
+  });
+
+  it("findCycles returns no cycles on current phase graph", () => {
+    const deps = buildDependsOnGraph(findPhaseFiles());
+    assert.deepEqual(findCycles(deps), []);
+  });
+});
+
+describe("check-docs project rules (fail on current state, pass after fixes)", () => {
+  it("PHASE-00 Status is 'In progress' (not COMPLETED)", () => {
+    const status = statusBody(0);
+    assert.equal(status, "In progress", `got: ${JSON.stringify(status)}`);
+  });
+
+  it("no register endpoint mentions nationalId (PHASE-01)", () => {
+    const body = backendDeliverables(1);
+    assert.ok(!/nationalId/i.test(body), `register body mentions nationalId: ${body}`);
+  });
+
+  it("no invented platform-service endpoints (PHASE-02)", () => {
+    const body = backendDeliverables(2);
+    const invented = [
+      "/api/v1/request",
+      "/api/v1/rate-limit/status",
+      "/api/v1/notifications",
+      "/api/v1/media/upload",
+      "/api/v1/media/",
+      "/api/v1/rabbitmq",
+      "/api/v1/redis",
+    ];
+    for (const ep of invented) {
+      assert.ok(!body.includes(ep), `invented endpoint present: ${ep}`);
+    }
+  });
+
+  it("no tenancy service in PHASE-02 Backend deliverables", () => {
+    const body = backendDeliverables(2);
+    assert.ok(!/tenancy service/i.test(body), `tenancy service present: ${body}`);
+  });
+});
