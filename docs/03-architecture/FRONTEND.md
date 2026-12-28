@@ -9,7 +9,7 @@
 
 ## Architecture
 
-- Web (`apps/erp-web`): Next.js App Router, React 19, Tailwind, TanStack Query for data fetching. (assumption: TanStack Query is the chosen data-fetching library per §2.3.)
+- Web (`apps/erp-web`): Next.js App Router, React 19, Tailwind, TanStack Query for data fetching (§2.2).
 - Mobile (`apps/customer-mobile`, `apps/engineer-mobile`): Expo + Expo Router, NativeWind, TanStack Query.
 - L1 UI talks to the backend only through `packages/api-client` (gateway only); no direct service DB access, no business rules in screens.
 - i18n and RTL handled in `packages/i18n` (ar default, en); `dir="rtl"` driven by locale.
@@ -48,9 +48,10 @@
 
 - Driven by `dir="rtl"` attribute.
 - Use logical properties: `ms-4` (margin-start) instead of `ml-4`.
-- `justify-start` / `flex-row-reverse`.
+- On web, `dir="rtl"` reverses `flex-row` automatically; use logical properties, not `flex-row-reverse`.
+- On mobile, RTL is handled via React Native `I18nManager`, not `dir`.
 - Arabic (ar) default, English (en) secondary. Translations in `packages/i18n`.
-- Arabic-Indic digits accepted on input and normalised; Western digits policy per §2.5 #9.
+- Arabic-Indic digits accepted on input and normalised (§2.5 #9); display policy per §2.5 #7.
 
 ## Auth
 
@@ -66,7 +67,7 @@
 ## Accessibility
 
 - Keyboard accessibility, form validation messages in both languages (ar/en).
-- (assumption: WCAG 2.2 AA target; axe checks in Playwright per Phase 14.)
+- WCAG 2.1 AA; axe checks in Playwright per Phase 14.
 
 ## Mobile Specific
 
@@ -74,13 +75,13 @@
 - Camera/upload: photo capture and upload with retry (resumable), no offline queue.
 - Deep links: handled by Expo Router (assumption: scheme configured per app).
 - Push notifications: via Expo push (assumption: FCM/APNs providers undecided).
-- Force-update: blocking "update required" screen driven by `GET /v1/app-config` (`minSupportedVersion`); check on launch and resume.
+- Force-update: blocking "update required" screen (localized) driven by `GET /v1/app-config` (`minSupportedVersion`, `recommendedVersion`, `maintenanceMode`, store URLs); check on launch and resume.
 
 ## Product Analytics (Customer App only)
 
 - Google Analytics 4 via Firebase Analytics, Customer App only (§2.5 #12).
 - Collection off until user consents; consent withdrawable.
 - Never send PII (name, phone, email, national ID, internal ids, free text).
-- Typed event catalog in `packages/contracts`; test rejects unknown events/parameters.
+- Typed event catalog in `packages/contracts`; test rejects unknown events/parameters. Funnel events: sign-up, login, explore, contract request started/submitted/failed.
 - Behind a feature flag; not used in ERP web or Engineer App.
 - Firebase project/config files owner-provided, never committed, injected at build time.
