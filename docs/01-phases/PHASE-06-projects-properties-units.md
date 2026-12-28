@@ -83,11 +83,11 @@ Build the project service (project creation from approved contract, properties, 
 
 ```mermaid
 erDiagram
-    PROJECT ||--|{ PROPERTY : has properties
-    PROJECT ||--|{ UNIT : has units
-    UNIT ||--|{ ROOM : contains rooms
-    PROJECT ||--|{ TASK : has tasks
-    PROJECT ||--|{ CHANGE_ORDER : has change orders
+    PROJECT ||--|{ PROPERTY : "has properties"
+    PROJECT ||--|{ UNIT : "has units"
+    UNIT ||--|{ ROOM : "contains rooms"
+    PROJECT ||--|{ TASK : "has tasks"
+    PROJECT ||--|{ CHANGE_ORDER : "has change orders"
 
     PROJECT {
         int id PK

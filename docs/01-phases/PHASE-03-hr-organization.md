@@ -71,13 +71,13 @@ Build the org service (employees, departments, managers, skills, project assignm
 
 ```mermaid
 erDiagram
-    EMPLOYEE ||--|{ DEPARTMENT : belongs "to"
-    EMPLOYEE ||--|{ EMPLOYEE : manages
-    EMPLOYEE ||--|{ PROJECT_ASSIGNMENT : assigned "to"
-    EMPLOYEE ||--|{ LEAVE_REQUEST : requests
+    EMPLOYEE ||--|{ DEPARTMENT : "belongs to"
+    EMPLOYEE ||--|{ EMPLOYEE : "manages"
+    EMPLOYEE ||--|{ PROJECT_ASSIGNMENT : "assigned to"
+    EMPLOYEE ||--|{ LEAVE_REQUEST : "requests"
 
-    DEPARTMENT ||--|{ EMPLOYEE : has employees
-    DEPARTMENT "1" ||--o{ DEPARTMENT : parent department
+    DEPARTMENT ||--|{ EMPLOYEE : "has employees"
+    DEPARTMENT ||--o{ DEPARTMENT : "parent department"
 
     EMPLOYEE {
         int id PK
