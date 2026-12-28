@@ -84,11 +84,34 @@
 - AuthZ tests for every endpoint including negative cases (other customer's resource, unassigned engineer, wrong tenant, expired/rotated token).
 - Audit logs are themselves append-only and linked to source documents (journal entries, invoices, tickets, stage submissions).
 
+## PDPL Mapping and Retention
+
+Applicability of PDPL Law 151/2020 and all retention periods: verify with counsel.
+
+| Data type                    | Protection                                              | Retention                 | On account deletion                  |
+| ---------------------------- | ------------------------------------------------------- | ------------------------- | ------------------------------------ |
+| Personal data                | Purpose-limited and minimised                           | TBD (verify with counsel) | Erased or anonymised unless required |
+| National ID                  | AES-256-GCM, masked, dedicated permission, never logged | TBD (verify with counsel) | Erased or anonymised unless required |
+| Contracts                    | Ownership checks                                        | TBD (verify with counsel) | Retained where legally required      |
+| Invoices / financial records | Append-only                                             | TBD (verify with counsel) | Retained where legally required      |
+| Audit logs                   | Append-only                                             | TBD (verify with counsel) | Retained where legally required      |
+| Application logs / traces    | No PII, tokens or national IDs                          | TBD (verify with counsel) | Not applicable                       |
+| Backups                      | Restore tested in Phase 15                              | TBD (verify with counsel) | TBD (verify with counsel)            |
+| Soft-deleted files (media)   | Permission-checked access                               | TBD (verify with counsel) | TBD (verify with counsel)            |
+
+## Product Analytics (Customer App only)
+
+- Google Analytics 4 through Firebase Analytics; not used in ERP web or the Engineer App.
+- Collection is off until the user consents, and consent can be withdrawn.
+- No PII: no name, phone, email, national ID, internal ids of customers or contracts, or free text.
+- Typed event catalog in `packages/contracts`; a test rejects unknown events and parameters.
+- Behind a feature flag.
+- Firebase project and config files are owner-provided, never committed, injected at build time.
+- Declared in the store privacy labels / data-safety answers.
+
 ## Open Decisions & Assumptions
 
 - **90-day JWKS rotation**: assumed per ADR-0021; confirm rotation window and compromise-response procedure with infra/security owner.
 - **Rate-limit thresholds** (requests per minute per endpoint): unspecified — recorded as open decisions in `GAPS_AND_OPEN_DECISIONS.md`.
 - **Audit retention period**: unspecified — recorded as an open decision.
 - **PDPL legal review**: flagged "verify with counsel" — not a technical decision; requires external legal input.
-- **PDPL mapping + retention table**: نفس أنواع البيانات في NFR.md (بيانات شخصية، National ID، عقود، فواتير، audit-لوجز، ملفات تم deletion) — فترات الاحتفاظ TBD، "verify with counsel" وفق PDPL Law 151/2020. البيانات الشخصية تمحى عند حذف الحساب إلا ما تقتضيه المتطلبات القانونية. National ID مشفَّر المجال AES-256-GCM، مُخلَّى في الواجهة افتراضيًّا، وراء إذن مُخصَّص ومسجَّل، ولا يُُسجَّل أبدًا ولا يدخل events/analytics.
-- **Google Analytics (Customer App only)**: Google Analytics 4 عبر Firebase Analytics (البنود 12 من §2.5). الجمع يبدأ بعد موافقة المستخدم، ويمكن سحب الموافقة. لا تُرسَل PII (اسم، رقم هاتف +20، بريد إلكتروني، National ID، internal ids) أبدًا.catalog أحداث مُدرَج in `packages/contracts` مع اختبار يرفض الأحداث والمُعاملات الغير معروفة. خلف Feature flag. ملفات Firebase لا تُرفع إلى repo، تُدرَج وقت البناء. صفحات privacy labels in store ترد Reflect هذا التكوين.
