@@ -4,6 +4,10 @@
 
 The Neo-Studio Platform roadmap covers Phases P00–P15 across Stage 1 (Foundation). Phases run sequentially where dependencies require it, with parallelisation where safe. The plan targets MVP (P00–P07 + P11 Engineer App core) first, followed by the customer app and remaining phases.
 
+### Team assumption
+
+3–5 engineers, multi-month program.
+
 ## Mermaid Gantt (fixed render date)
 
 ```mermaid
@@ -40,13 +44,13 @@ gantt
     P15 Release Operations                :a16, after a1 a2 a14 a15, 2w
 
     section Milestones
-    M1 Identity ready                     :m1, after a2, 0d
-    M2 Core ERP ready                     :m2, after a10, 0d
-    M3 Engineer App MVP                   :m3, after a12, 0d
-    M4 Customer App MVP                   :m4, after a13, 0d
-    M5 Platform complete                  :m5, after a11, 0d
-    M6 Hardening complete                 :m6, after a15, 0d
-    M7 Release ready                      :m7, after a16, 0d
+    M1 Platform ready                     :m1, after a3, 0d
+    M2 Lead-to-contract                   :m2, after a6, 0d
+    M3 Delivery & quality                 :m3, after a9, 0d
+    M4 Money                              :m4, after a10, 0d
+    M5 Engineer App beta                  :m5, after a12, 0d
+    M6 Customer App beta                  :m6, after a13, 0d
+    M7 GA                                 :m7, after a16, 0d
 ```
 
 > **Note on the start date:** `2024-01-07` is a fixed, hypothetical date used only for rendering this gantt chart — it is not a real project start date. The axis starts from week 1 (`%w/%W`) and all estimates are week durations; the total critical path is 27 weeks regardless of the rendering date.
@@ -74,15 +78,15 @@ gantt
 
 ## Milestones M1–M7
 
-| Milestone             | Trigger      | Meaning                                                                                                       |
-| --------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
-| M1 Identity ready     | P01 complete | Authentication, authorisation, tenancy, RBAC operational                                                      |
-| M2 Core ERP ready     | P09 complete | ERP core business processes (HR, CRM, sales, contracts, projects, engineering, procurement, finance) complete |
-| M3 Engineer App MVP   | P11 complete | Engineer app core features released to pilot                                                                  |
-| M4 Customer App MVP   | P12 complete | Customer app core features released to pilot                                                                  |
-| M5 Platform complete  | P10 complete | All business phases complete                                                                                  |
-| M6 Hardening complete | P14 complete | Security hardening, observability, load testing, backup/restore complete                                      |
-| M7 Release ready      | P15 complete | Production IaC, release pipeline, store submissions, go-live checklist complete                               |
+| Milestone             | Trigger      | Meaning                                                                                                |
+| --------------------- | ------------ | ------------------------------------------------------------------------------------------------------ |
+| M1 Platform ready     | P03 complete | Platform services foundation complete (P02, P03, P04 core infrastructure operational)                  |
+| M2 Lead-to-contract   | P06 complete | Quotations, contracts, and projects operational — lead cycle from prospect to signed contract complete |
+| M3 Delivery & quality | P08 complete | Procurement operational; stage quality processes and site reporting active                             |
+| M4 Money              | P09 complete | Finance & accounting double-entry operational; billing, GL, AP/AR functional                           |
+| M5 Engineer App beta  | P11 complete | Engineer app core features released to pilot                                                           |
+| M6 Customer App beta  | P12 complete | Customer app core features released to pilot                                                           |
+| M7 Release ready      | P15 complete | Production IaC, release pipeline, store submissions, go-live checklist complete                        |
 
 ## Critical path
 
@@ -100,47 +104,10 @@ All chains converge on P14 → P15. Delays on any link in any of these chains de
 ## Parallelisation
 
 - P03 (HR), P04 (CRM), P08 (procurement) can start after P01 in parallel.
-- P11 (Engineer App) can start after P01 in parallel with core ERP phases.
+- P11 (Engineer App) can start after P06, P07 in parallel with core ERP phases.
 - P12 (Customer App) starts after P05 (contracts needed for contract request flow).
 - P13 (reporting) starts after P09 (finance data needed for dashboard).
 - P14 starts after P12 (customer app surface needs hardening coverage).
 - P15 starts after P14.
 
 ## Top-10 risks
-
-| #   | Risk                                                | Mitigation                                                                    |
-| --- | --------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 1   | Identity service delays block all downstream phases | Start P01 immediately after P00; time-boxed spike on JWT/JWKS                 |
-| 2   | Mobile store rejection delays P11/P12               | Early store guideline review; privacy policy and account deletion ready early |
-| 3   | Finance double-entry complexity delays P09          | Dedicated finance domain review; negative tests for each rule                 |
-| 4   | Load/performance issues surface late                | k6 load tests in P14; performance budgets defined up front                    |
-| 5   | Backup/restore untested until prod                  | Restore procedures tested in staging before M7                                |
-| 6   | PDPL compliance gaps found late                     | PDPL review in P14; data processing records maintained from P01               |
-| 7   | Container security findings block release           | Non-root, pinned digests, no latest tags enforced from P00                    |
-| 8   | Cutover/data migration issues                       | Cutover plan in P15; pilot before full cutover                                |
-| 9   | Accessibility regressions                           | WCAG 2.1 AA checks in P14; RTL reviewed from P01                              |
-| 10  | Dependency/secret leaks in CI                       | gitleaks + pnpm audit in CI from P00; no secrets in code                      |
-
-## MVP cut line
-
-**Default MVP: P00–P07 + P11 Engineer App core**
-
-This includes:
-
-- Foundation, identity/tenancy, platform services
-- HR & organization, CRM & sales, quotations & contracts
-- Projects/properties/units, engineering & quality
-- Engineer mobile app core (online-only, assigned tasks, site reports)
-
-Deferred to post-MVP:
-
-- P08 Procurement, P09 Finance & Accounting
-- P10 Support, Warranty & Appointments
-- P12 Customer App
-- P13–P15 Platform hardening and release operations
-
-The MVP cut line is a recommendation; the product owner may adjust based on pilot feedback and business priority.
-
-## Cutover
-
-Cutover occurs after M7 (release ready). The cutover plan (P15.7) covers: data migration (if any), DNS cutover, post-cutover monitoring, and rollback trigger conditions. A pilot with a limited customer/engineer cohort precedes full cutover.
