@@ -103,11 +103,43 @@ describe("check-docs mermaid validation", () => {
     assert.equal(mermaidBlockType(block3), null);
   });
 
-  it("checkMermaidBlock accepts known types and rejects unknown ones", () => {
-    assert.equal(checkMermaidBlock("```mermaid\ngraph TD\n```").ok, true);
-    assert.equal(checkMermaidBlock("```mermaid\nerDiagram\n```").ok, true);
-    assert.equal(checkMermaidBlock("```mermaid\nbogusDiagram\n```").ok, false);
-    assert.equal(checkMermaidBlock("```mermaid\nbogusDiagram\n```").reason, "unknown diagram type");
+  it("checkMermaidBlock accepts known types and rejects unknown ones", async () => {
+    assert.equal((await checkMermaidBlock("```mermaid\ngraph TD\n```")).ok, true);
+    assert.equal((await checkMermaidBlock("```mermaid\nerDiagram\n```")).ok, true);
+    assert.equal((await checkMermaidBlock("```mermaid\nbogusDiagram\n```")).ok, false);
+    assert.equal(
+      (await checkMermaidBlock("```mermaid\nbogusDiagram\n```")).reason,
+      "unknown diagram type",
+    );
+  });
+
+  it("checkMermaidBlock rejects a gantt with an invalid date (e.g. w1)", async () => {
+    const block =
+      "```mermaid\ngantt\n    dateFormat  YYYY-MM-DD\n    section S\n    P00 Foundation :a1, w1, 2w\n```";
+    const res = await checkMermaidBlock(block);
+    assert.equal(res.ok, false);
+    assert.ok(
+      res.reason.includes("Invalid date:w1"),
+      `expected Invalid date:w1, got: ${res.reason}`,
+    );
+  });
+
+  it("checkMermaidBlock rejects a gantt with multiple after refs", async () => {
+    const block =
+      "```mermaid\ngantt\n    dateFormat  YYYY-MM-DD\n    section S\n    P00 :a1, 2027-01-01, 2w\n    P01 :a2, after a1, after a1, 3w\n```";
+    const res = await checkMermaidBlock(block);
+    assert.equal(res.ok, false);
+    assert.ok(
+      res.reason.includes("Task has too many fields"),
+      `expected "Task has too many fields", got: ${res.reason}`,
+    );
+  });
+
+  it("checkMermaidBlock accepts a well-formed gantt with absolute dates and single after refs", async () => {
+    const block =
+      "```mermaid\ngantt\n    dateFormat  YYYY-MM-DD\n    section S\n    P00 :a1, 2027-01-01, 2w\n    P01 :a2, after a1, 3w\n```";
+    const res = await checkMermaidBlock(block);
+    assert.equal(res.ok, true, `expected OK, got: ${res.reason}`);
   });
 });
 

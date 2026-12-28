@@ -1,6 +1,13 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+let mermaid = null;
+try {
+  mermaid = await import("mermaid");
+} catch (e) {
+  mermaid = null;
+}
+
 const ROOT = process.cwd();
 const DOCS = join(ROOT, "docs");
 
@@ -186,14 +193,20 @@ export function mermaidBlockType(block) {
  *  - at least one task with an id (`:id, ...`)
  *  - every `after <id>` dependency references an existing task id in the same block
  *  - no task depends on itself
+ *  - uses mermaid.render() to surface date/syntax errors that structural
+ *    checks alone cannot detect (e.g. "Invalid date:w1", "Task has too many fields")
+ *    mermaid.parse() returns {} with no date errors — only render() catches them.
  */
-export function checkMermaidGantt(block) {
+export async function checkMermaidGantt(block) {
   const lines = block.split("\n");
   const taskIds = new Set();
   const afterRefs = []; // { depId, line }
   let sectionCount = 0;
 
-  const taskLineRe = /^\s*\S+(?:\s+\S+)?\s*:\s*([A-Za-z0-9_-]+)\s*,/;
+  // Task line: <task name> :<id>, ...  (task name can contain spaces/commas)
+  const taskLineRe = /^\s*([^:]+?)\s*:\s*([A-Za-z0-9_-]+)\s*,/;
+  // Milestone line: :milestone, <id>, ...
+  const milestoneRe = /:milestone,\s*([A-Za-z0-9_-]+)\s*,/;
   const afterRe = /after\s+([A-Za-z0-9_-]+)/g;
 
   for (const line of lines) {
@@ -203,7 +216,13 @@ export function checkMermaidGantt(block) {
     }
     const m = line.match(taskLineRe);
     if (m) {
-      taskIds.add(m[1]);
+      taskIds.add(m[2]);
+      continue;
+    }
+    const mm = line.match(milestoneRe);
+    if (mm) {
+      taskIds.add(mm[1]);
+      continue;
     }
     // Capture all `after <id>` refs from any line
     let after;
@@ -224,16 +243,56 @@ export function checkMermaidGantt(block) {
       problems.push(`gantt depends on unknown task "${depId}" (line: ${line.trim()})`);
     }
   }
+
+  // Use mermaid.render() to surface date/syntax errors that structural
+  // checks alone cannot detect (e.g. "Invalid date:w1", "Task has too many fields")
+  // mermaid.parse() returns {} with no date errors — only render() catches them.
+  if (mermaid) {
+    try {
+      // Strip the ```mermaid fence and closing ``` before rendering;
+      // mermaid.render() expects only the diagram source.
+      const diagramSource = block.replace(/^```mermaid\s*\n/, "").replace(/\n```\s*$/, "");
+      const result = await mermaid.render("__check_docs_gantt", diagramSource);
+      if (result.error) {
+        const dateProblem = result.error.match(/Invalid date:\s*(\S+)/);
+        if (dateProblem && !problems.some((p) => p.includes(dateProblem[1]))) {
+          problems.push(`gantt date error: ${result.error}`);
+        }
+        if (
+          result.error.includes("Task has too many fields") &&
+          !problems.some((p) => p.includes("too many fields"))
+        ) {
+          problems.push(`gantt syntax error: ${result.error}`);
+        }
+        if (
+          !result.error.includes("Invalid date:") &&
+          !result.error.includes("Task has too many fields") &&
+          !problems.some((p) => p.includes(result.error))
+        ) {
+          problems.push(`gantt render error: ${result.error}`);
+        }
+      }
+    } catch (e) {
+      const msg = e.message;
+      if (!msg) return;
+      if (msg.includes("too many fields") && !problems.some((p) => p.includes("too many fields"))) {
+        problems.push(`gantt syntax error: Task has too many fields`);
+      } else if (!problems.some((p) => p.includes(msg))) {
+        problems.push(`gantt render exception: ${msg}`);
+      }
+    }
+  }
+
   return { ok: problems.length === 0, problems };
 }
 
-export function checkMermaidBlock(block) {
+export async function checkMermaidBlock(block) {
   const type = mermaidBlockType(block);
   if (!type) {
     return { ok: false, reason: "unknown diagram type" };
   }
   if (type === "gantt") {
-    const gantt = checkMermaidGantt(block);
+    const gantt = await checkMermaidGantt(block);
     if (!gantt.ok) {
       return { ok: false, reason: `gantt: ${gantt.problems.join("; ")}` };
     }
@@ -241,10 +300,10 @@ export function checkMermaidBlock(block) {
   return { ok: true, type };
 }
 
-function checkMermaidBlocks(content, doc) {
+export async function checkMermaidBlocks(content, doc) {
   const blocks = content.match(/```mermaid[\s\S]*?```/g) || [];
   for (const block of blocks) {
-    const res = checkMermaidBlock(block);
+    const res = await checkMermaidBlock(block);
     if (!res.ok) {
       fail(`Mermaid block in ${doc} ${res.reason}`);
     }
@@ -476,7 +535,7 @@ export function findForwardDeps(deps) {
 /* CLI                                                                */
 /* ------------------------------------------------------------------ */
 
-function checkArchitectureDocs() {
+async function checkArchitectureDocs() {
   console.log("Checking architecture docs...");
   for (const doc of REQUIRED_ARCHITECTURE_DOCS) {
     const path = join(ARCH_DIR, doc);
@@ -488,11 +547,11 @@ function checkArchitectureDocs() {
     if (content.trim().length === 0) {
       fail(`Empty architecture doc: ${path}`);
     }
-    checkMermaidBlocks(content, path);
+    await checkMermaidBlocks(content, path);
   }
 }
 
-function checkAdrs() {
+async function checkAdrs() {
   console.log("Checking ADRs...");
   const expected = [];
   for (let i = 1; i <= ADR_COUNT; i++) {
@@ -515,7 +574,7 @@ function checkAdrs() {
         fail(`ADR ${name} missing section: ${section}`);
       }
     }
-    checkMermaidBlocks(content, path);
+    await checkMermaidBlocks(content, path);
   }
 
   for (const name of actual) {
@@ -527,7 +586,7 @@ function checkAdrs() {
   }
 }
 
-function checkPhaseFiles(deps) {
+export async function checkPhaseFiles(deps) {
   console.log("Checking phase files...");
   const phaseFiles = findPhaseFiles();
   const phaseNums = [];
@@ -558,16 +617,16 @@ function checkPhaseFiles(deps) {
     for (const p of checkPhaseScopeVsAcceptance(content, f)) {
       fail(p);
     }
-    checkMermaidBlocks(content, path);
+    await checkMermaidBlocks(content, path);
   }
 }
 
-export function validate() {
+export async function validate() {
   errors = [];
-  checkArchitectureDocs();
-  checkAdrs();
+  await checkArchitectureDocs();
+  await checkAdrs();
   const deps = buildDependsOnGraph();
-  checkPhaseFiles(deps);
+  await checkPhaseFiles(deps);
   for (const cycle of findCycles(deps)) {
     fail(`Circular phase dependency: ${cycle.join(" → ")}`);
   }
@@ -581,6 +640,7 @@ export function validate() {
   if (roadmapContent === null) {
     fail("Missing ROADMAP.md");
   } else {
+    await checkMermaidBlocks(roadmapContent, "02-roadmap/ROADMAP.md");
     for (const p of checkRoadmapDependsOn(roadmapContent, deps)) {
       fail(p);
     }
@@ -595,5 +655,8 @@ export function validate() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  validate();
+  validate().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
 }
