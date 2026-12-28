@@ -117,7 +117,7 @@ stateDiagram-v2
     [Inspection Scheduled] --> [Defects Noted]: Inspect
     [Defects Noted] --> [Defects Fixed]: Fix Defects
     [Defects Fixed] --> [Inspection Scheduled]: Re-inspect
-    "Defects Noted" --> Accepted: Customer Accepts
+    [Defects Noted] --> Accepted: Customer Accepts
     Accepted --> [Record Issued]: Issue Handover Record
 ```
 
