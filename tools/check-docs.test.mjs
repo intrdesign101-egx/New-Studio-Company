@@ -9,6 +9,7 @@ import {
   MERMAID_DIAGRAM_TYPES,
   mermaidBlockType,
   checkMermaidBlock,
+  checkMermaidGantt,
   checkPhaseScopeVsAcceptance,
   PHASE_NUM,
   parseDependsOn,
@@ -140,6 +141,41 @@ describe("check-docs mermaid validation", () => {
       "```mermaid\ngantt\n    dateFormat  YYYY-MM-DD\n    section S\n    P00 :a1, 2027-01-01, 2w\n    P01 :a2, after a1, 3w\n```";
     const res = await checkMermaidBlock(block);
     assert.equal(res.ok, true, `expected OK, got: ${res.reason}`);
+  });
+
+  it("checkMermaidGantt requires real mermaid render (silent null would miss date errors)", async () => {
+    // Structural checks alone cannot catch "Invalid date:w1" (w1 parses as an
+    // unrecognized field, not a date); only mermaid.render() surfaces it. If
+    // mermaid import failed and fell back to null, this block would wrongly pass.
+    const block =
+      "```mermaid\ngantt\n    dateFormat  YYYY-MM-DD\n    section S\n    P00 :a1, w1, 2w\n```";
+    const res = await checkMermaidGantt(block);
+    assert.equal(res.ok, false, `expected rejection, got: ${JSON.stringify(res.problems)}`);
+    assert.ok(
+      res.problems.some((p) => /Invalid date:w1/.test(p)),
+      `expected Invalid date:w1, got: ${JSON.stringify(res.problems)}`,
+    );
+  });
+
+  it("checkMermaidGantt rejects a task that starts before its dependency finishes", async () => {
+    // P00: 2024-01-07 + 2w -> finishes 2024-01-21.
+    // P01: after a1 but explicitly starts 2024-01-08 -> before P00 finishes.
+    const block =
+      "```mermaid\ngantt\n    dateFormat  YYYY-MM-DD\n    section S\n    P00 :a1, 2024-01-07, 2w\n    P01 :a2, after a1, 2024-01-08, 3w\n```";
+    const res = await checkMermaidGantt(block);
+    assert.equal(res.ok, false, `expected rejection, got: ${JSON.stringify(res.problems)}`);
+    assert.ok(
+      res.problems.some((p) => p.includes("dependency order violation")),
+      `expected dependency order violation, got: ${JSON.stringify(res.problems)}`,
+    );
+  });
+
+  it("checkMermaidGantt accepts after+duration tasks where start is implied by dependency finish", async () => {
+    // P00 finishes 2024-01-21; P01 (after a1, no explicit date) starts at 2024-01-21.
+    const block =
+      "```mermaid\ngantt\n    dateFormat  YYYY-MM-DD\n    section S\n    P00 :a1, 2024-01-07, 2w\n    P01 :a2, after a1, 3w\n```";
+    const res = await checkMermaidGantt(block);
+    assert.equal(res.ok, true, `expected OK, got: ${res.problems.join("; ")}`);
   });
 });
 

@@ -4,40 +4,40 @@
 
 The Neo-Studio Platform roadmap covers Phases P00–P15 across Stage 1 (Foundation). Phases run sequentially where dependencies require it, with parallelisation where safe. The plan targets MVP (P00–P07 + P11 Engineer App core) first, followed by the customer app and remaining phases.
 
-## Mermaid Gantt (relative weeks)
+## Mermaid Gantt (fixed render date)
 
 ```mermaid
 gantt
-    title Neo-Studio Platform — Stage 1 Foundation (relative weeks)
+    title Neo-Studio Platform — Stage 1 Foundation (fixed render date 2024-01-07)
     dateFormat  YYYY-MM-DD
     axisFormat %w/%W
     tickInterval 1week
 
     section Foundation
-    P00 Foundation                        :a1, 2027-01-01, 2w
+    P00 Foundation                        :a1, 2024-01-07, 2w
     P01 Identity, Access & Tenancy        :a2, after a1, 3w
 
     section Platform services
-    P02 Platform Services                 :a3, after a2, 2w
+    P02 Platform Services                 :a3, after a1 a2, 2w
 
     section Core business
-    P03 HR & Organization                 :a4, after a2, 2w
-    P04 CRM & Sales                       :a5, after a4, 3w
-    P05 Quotations & Contracts            :a6, after a5, 3w
-    P06 Projects, Properties & Units      :a7, after a6, 3w
-    P07 Engineering & Quality             :a8, after a7, 3w
-    P08 Procurement                       :a9, after a7, 2w
-    P09 Finance & Accounting              :a10, after a9, 3w
-    P10 Support, Warranty & Appointments  :a11, after a7, 2w
+    P03 HR & Organization                 :a4, after a1 a2, 2w
+    P04 CRM & Sales                       :a5, after a1 a2 a4, 3w
+    P05 Quotations & Contracts            :a6, after a1 a2 a4 a5, 3w
+    P06 Projects, Properties & Units      :a7, after a1 a2 a4 a5 a6, 3w
+    P07 Engineering & Quality             :a8, after a1 a4 a7, 3w
+    P08 Procurement                       :a9, after a1 a2 a4 a7, 2w
+    P09 Finance & Accounting              :a10, after a1 a2 a7 a9, 3w
+    P10 Support, Warranty & Appointments  :a11, after a1 a2 a4 a7, 2w
 
     section Mobile apps
-    P11 Engineer App                      :a12, after a8, 4w
-    P12 Customer App                      :a13, after a7, 4w
+    P11 Engineer App                      :a12, after a1 a2 a7 a8, 4w
+    P12 Customer App                      :a13, after a1 a2 a6 a7, 4w
 
     section Platform hardening
-    P13 Executive Dashboard & Reporting   :a14, after a11, 2w
-    P14 Hardening, Observability & Security :a15, after a14, 2w
-    P15 Release Operations                :a16, after a15, 2w
+    P13 Executive Dashboard & Reporting   :a14, after a1 a2 a7 a9 a10 a11, 2w
+    P14 Hardening, Observability & Security :a15, after a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14, 2w
+    P15 Release Operations                :a16, after a1 a2 a14 a15, 2w
 
     section Milestones
     M1 Identity ready                     :milestone, m1, after a2, 0d
@@ -48,6 +48,8 @@ gantt
     M6 Hardening complete                 :milestone, m6, after a15, 0d
     M7 Release ready                      :milestone, m7, after a16, 0d
 ```
+
+> **Note on the start date:** `2024-01-07` is a fixed, hypothetical date used only for rendering this gantt chart — it is not a real project start date. The axis starts from week 1 (`%w/%W`) and all estimates are week durations; the total critical path is 27 weeks regardless of the rendering date.
 
 ## Phase / depends-on / estimate table
 

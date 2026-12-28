@@ -1,11 +1,13 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-let mermaid = null;
+let mermaid;
 try {
   mermaid = await import("mermaid");
 } catch (e) {
-  mermaid = null;
+  throw new Error(
+    `check-docs: mermaid import failed — ${e.message}. mermaid must be installed as a dev dependency (pnpm add -D -w mermaid).`,
+  );
 }
 
 const ROOT = process.cwd();
@@ -187,12 +189,63 @@ export function mermaidBlockType(block) {
   return null;
 }
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * Format a Date as YYYY-MM-DD (UTC).
+ */
+function formatDate(d) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+
+/**
+ * Parse a gantt task/milestone line into { id, deps[], startDate (Date|null),
+ * durationDays (number|null), milestone }.
+ *
+ * Fields after `:id,` are comma-separated: an optional `YYYY-MM-DD` start, an
+ * optional `after <id> <id>...` dependency list (space-separated), and an
+ * optional duration (`2w`, `3w`, `0d`, …).
+ */
+function parseGanttTask(line) {
+  const taskLineRe = /^\s*([^:]+?)\s*:\s*([A-Za-z0-9_-]+)\s*,(.*)$/;
+  const m = line.match(taskLineRe);
+  if (!m) return null;
+  const id = m[2];
+  const rest = m[3];
+  const isMilestone = /^\s*:milestone\b/i.test(rest);
+  const fields = rest
+    .split(",")
+    .map((f) => f.trim())
+    .filter(Boolean);
+  const deps = [];
+  let startDate = null;
+  let durationDays = null;
+  for (const field of fields) {
+    if (/^after\b/i.test(field)) {
+      const ids = field.slice(5).trim().split(/\s+/).filter(Boolean);
+      deps.push(...ids);
+    } else if (/^\d{4}-\d{2}-\d{2}$/.test(field)) {
+      startDate = new Date(field + "T00:00:00Z");
+    } else {
+      const dur = field.match(/^(\d+)(w|d)$/);
+      if (dur) {
+        durationDays = Number(dur[1]) * (dur[2] === "w" ? 7 : 1);
+      }
+    }
+  }
+  if (isMilestone) durationDays = 0;
+  return { id, deps, startDate, durationDays, milestone: isMilestone };
+}
+
 /**
  * Validate a Mermaid gantt block draws a real diagram:
  *  - at least one `section` header
  *  - at least one task with an id (`:id, ...`)
  *  - every `after <id>` dependency references an existing task id in the same block
  *  - no task depends on itself
+ *  - dependency-order timing: no task starts before any of its `after` dependencies
+ *    finish, computed from task durations
  *  - uses mermaid.render() to surface date/syntax errors that structural
  *    checks alone cannot detect (e.g. "Invalid date:w1", "Task has too many fields")
  *    mermaid.parse() returns {} with no date errors — only render() catches them.
@@ -201,6 +254,7 @@ export async function checkMermaidGantt(block) {
   const lines = block.split("\n");
   const taskIds = new Set();
   const afterRefs = []; // { depId, line }
+  const tasks = []; // parsed { id, deps[], startDate, durationDays }
   let sectionCount = 0;
 
   // Task line: <task name> :<id>, ...  (task name can contain spaces/commas)
@@ -217,6 +271,8 @@ export async function checkMermaidGantt(block) {
     const m = line.match(taskLineRe);
     if (m) {
       taskIds.add(m[2]);
+      const parsed = parseGanttTask(line);
+      if (parsed) tasks.push(parsed);
       continue;
     }
     const mm = line.match(milestoneRe);
@@ -241,6 +297,53 @@ export async function checkMermaidGantt(block) {
   for (const { depId, line } of afterRefs) {
     if (!taskIds.has(depId)) {
       problems.push(`gantt depends on unknown task "${depId}" (line: ${line.trim()})`);
+    }
+  }
+
+  // ---- Dependency-order timing validation ----
+  // Resolve each task's start/finish. A task with an explicit date uses it;
+  // otherwise it starts at the max finish of its resolved dependencies.
+  const byId = new Map();
+  for (const t of tasks) byId.set(t.id, t);
+  const resolved = new Map(); // id -> { start: Date, finish: Date }
+  let progress = true;
+  while (progress) {
+    progress = false;
+    for (const t of tasks) {
+      if (resolved.has(t.id)) continue;
+      const depsResolved = t.deps.every((d) => resolved.has(d) || !byId.has(d));
+      if (!depsResolved) continue;
+      let start;
+      if (t.startDate) {
+        start = t.startDate;
+      } else {
+        let base = null;
+        for (const d of t.deps) {
+          const r = resolved.get(d);
+          if (r && (base === null || r.finish > base)) base = r.finish;
+        }
+        start = base ?? new Date(0);
+      }
+      const finish =
+        t.durationDays === null ? start : new Date(start.getTime() + t.durationDays * MS_PER_DAY);
+      resolved.set(t.id, { start, finish });
+      progress = true;
+    }
+  }
+
+  for (const t of tasks) {
+    const r = resolved.get(t.id);
+    if (!r) continue; // unresolved (cycle / missing dep) — reported elsewhere
+    for (const d of t.deps) {
+      const dr = resolved.get(d);
+      if (!dr) continue;
+      if (r.start < dr.finish) {
+        problems.push(
+          `gantt dependency order violation: "${t.id}" starts on ${formatDate(
+            r.start,
+          )} but dependency "${d}" finishes on ${formatDate(dr.finish)}`,
+        );
+      }
     }
   }
 
