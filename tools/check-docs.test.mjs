@@ -177,6 +177,73 @@ describe("check-docs mermaid validation", () => {
     const res = await checkMermaidGantt(block);
     assert.equal(res.ok, true, `expected OK, got: ${res.problems.join("; ")}`);
   });
+
+  it("checkMermaidBlock rejects erDiagram with UNIQUE key specifier (not PK/FK/UK)", async () => {
+    const block = "```mermaid\nerDiagram\n    CUSTOMER {\n        varchar email UNIQUE\n    }\n```";
+    const res = await checkMermaidBlock(block);
+    assert.equal(res.ok, false, `expected rejection, got: ${JSON.stringify(res)}`);
+  });
+
+  it("checkMermaidBlock rejects erDiagram with parens after field name (invalid attribute syntax)", async () => {
+    const block =
+      '```mermaid\nerDiagram\n    ENGINEER {\n        varchar phone E164 "+20"\n    }\n```';
+    const res = await checkMermaidBlock(block);
+    assert.equal(res.ok, false, `expected rejection, got: ${JSON.stringify(res)}`);
+  });
+
+  it("checkMermaidBlock rejects erDiagram relationship with missing right cardinality", async () => {
+    const block = "```mermaid\nerDiagram\n    CUSTOMER ||--{ OPPORTUNITY : creates\n```";
+    const res = await checkMermaidBlock(block);
+    assert.equal(res.ok, false, `expected rejection, got: ${JSON.stringify(res)}`);
+  });
+
+  it("checkMermaidBlock rejects erDiagram with unquoted reserved word in relationship label", async () => {
+    const block = '```mermaid\nerDiagram\n    DEPARTMENT "1" ||--o{ DEPARTMENT : assigned to\n```';
+    const res = await checkMermaidBlock(block);
+    assert.equal(res.ok, false, `expected rejection, got: ${JSON.stringify(res)}`);
+  });
+
+  it("checkMermaidBlock rejects graph TD with unquoted brackets/parens in label", async () => {
+    const block = "```mermaid\ngraph TD\n    Gateway[API Gateway — authN (JWKS)]\n```";
+    const res = await checkMermaidBlock(block);
+    assert.equal(res.ok, false, `expected rejection, got: ${JSON.stringify(res)}`);
+  });
+
+  it("checkMermaidBlock accepts a fixed erDiagram with quoted comment instead of parens", async () => {
+    const block =
+      '```mermaid\nerDiagram\n    ENGINEER {\n        varchar phone "E164 +20"\n    }\n```';
+    const res = await checkMermaidBlock(block);
+    assert.equal(res.ok, true, `expected OK, got: ${JSON.stringify(res)}`);
+  });
+
+  it("checkMermaidBlock accepts all mermaid blocks across docs (11 fixed diagrams)", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const docs = [
+      path.join(ROOT, "docs/01-phases/PHASE-03-hr-organization.md"),
+      path.join(ROOT, "docs/01-phases/PHASE-04-crm-sales.md"),
+      path.join(ROOT, "docs/01-phases/PHASE-06-projects-properties-units.md"),
+      path.join(ROOT, "docs/01-phases/PHASE-09-finance-accounting.md"),
+      path.join(ROOT, "docs/01-phases/PHASE-10-support-warranty-maintenance-appointments.md"),
+      path.join(ROOT, "docs/01-phases/PHASE-11-engineer-app.md"),
+      path.join(ROOT, "docs/01-phases/PHASE-12-customer-app.md"),
+      path.join(ROOT, "docs/01-phases/PHASE-13-executive-dashboard-reporting.md"),
+      path.join(ROOT, "docs/01-phases/PHASE-14-hardening-observability-security.md"),
+      path.join(ROOT, "docs/01-phases/PHASE-15-release-operations.md"),
+      path.join(ROOT, "docs/03-architecture/ARCHITECTURE.md"),
+    ];
+    let blockCount = 0;
+    for (const doc of docs) {
+      const content = fs.readFileSync(doc, "utf8");
+      const blocks = content.match(/```mermaid[\s\S]*?```/g) || [];
+      for (const block of blocks) {
+        blockCount += 1;
+        const res = await checkMermaidBlock(block);
+        assert.equal(res.ok, true, `${doc} block rejected: ${res.reason}`);
+      }
+    }
+    assert.equal(blockCount, 12, `expected 12 Mermaid blocks across docs, got ${blockCount}`);
+  });
 });
 
 describe("check-docs dependency parsing", () => {

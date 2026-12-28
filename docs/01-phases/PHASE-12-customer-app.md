@@ -90,11 +90,11 @@ erDiagram
 
     CUSTOMER {
         uuid id PK
-        varchar email UNIQUE
+        varchar email UK
         varchar password_hash
         varchar name
-        varchar phone E164 (+20)
-        varchar account_state (enum: registered/contract_pending/contracted/suspended/deactivated)
+        varchar phone "E164 +20"
+        varchar account_state "enum: registered/contract_pending/contracted/suspended/deactivated"
         uuid contract_id FK
         timestamp verified_at
         timestamp created_at
@@ -104,7 +104,7 @@ erDiagram
     CONTRACT_REQUEST {
         uuid id PK
         uuid customer_id FK
-        varchar status (enum: pending/approved/rejected)
+        varchar status "enum: pending/approved/rejected"
         timestamp requested_at
         timestamp approved_at
         uuid project_id FK
@@ -118,7 +118,7 @@ erDiagram
         uuid customer_id FK
         varchar title
         text description
-        varchar status (enum: new/assigned/in_progress/resolved/closed)
+        varchar status "enum: new/assigned/in_progress/resolved/closed"
         timestamp created_at
         timestamp updated_at
     }
@@ -127,7 +127,7 @@ erDiagram
         uuid id PK
         uuid customer_id FK
         datetime scheduled_date
-        varchar status (enum: scheduled/in_progress/completed/cancelled/no_show)
+        varchar status "enum: scheduled/in_progress/completed/cancelled/no_show"
         text notes
         timestamp created_at
         timestamp updated_at
@@ -136,9 +136,9 @@ erDiagram
     CUSTOMER_WARRANTY_CLAIM {
         uuid id PK
         uuid customer_id FK
-        varchar claim_number UNIQUE
+        varchar claim_number UK
         text description
-        varchar status (enum: submitted/under_review/approved/rejected)
+        varchar status "enum: submitted/under_review/approved/rejected"
         date claim_date
         timestamp created_at
         timestamp updated_at

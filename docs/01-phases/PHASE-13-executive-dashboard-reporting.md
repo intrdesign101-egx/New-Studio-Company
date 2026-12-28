@@ -136,7 +136,7 @@ erDiagram
         uuid id PK
         uuid user_id FK
         varchar export_type
-        varchar status (enum: pending/completed/failed)
+        varchar status "enum: pending/completed/failed"
         varchar file_url
         timestamp created_at
         timestamp completed_at
@@ -146,7 +146,7 @@ erDiagram
         uuid id PK
         uuid user_id FK
         varchar report_type
-        varchar frequency (enum: daily/weekly/monthly)
+        varchar frequency "enum: daily/weekly/monthly"
         datetime next_run
         timestamp last_run
         timestamp created_at

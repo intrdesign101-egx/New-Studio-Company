@@ -71,9 +71,9 @@ Build the org service (employees, departments, managers, skills, project assignm
 
 ```mermaid
 erDiagram
-    EMPLOYEE ||--|{ DEPARTMENT : belongs to
+    EMPLOYEE ||--|{ DEPARTMENT : belongs "to"
     EMPLOYEE ||--|{ EMPLOYEE : manages
-    EMPLOYEE ||--|{ PROJECT_ASSIGNMENT : assigned to
+    EMPLOYEE ||--|{ PROJECT_ASSIGNMENT : assigned "to"
     EMPLOYEE ||--|{ LEAVE_REQUEST : requests
 
     DEPARTMENT ||--|{ EMPLOYEE : has employees
@@ -84,7 +84,7 @@ erDiagram
         varchar name
         varchar email UK
         int department_id FK
-        int manager_id FK (self-reference)
+        int manager_id FK "self-reference"
         jsonb skills
         jsonb project_assignments
         varchar employment_status
@@ -95,7 +95,7 @@ erDiagram
     DEPARTMENT {
         int id PK
         varchar name
-        int parent_id FK (self-reference)
+        int parent_id FK "self-reference"
         timestamp created_at
         timestamp updated_at
     }

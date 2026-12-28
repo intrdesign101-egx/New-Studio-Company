@@ -45,7 +45,7 @@ graph TD
 
     subgraph Edge_Tier [Edge Tier]
         Cloudflare[Cloudflare — WAF, rate limiting, DNS]
-        Gateway[API Gateway — NestJS/Fastify: authN (JWKS), rate limit, routing/aggregation, CORS, security headers, /health]
+        Gateway["API Gateway — NestJS/Fastify: authN (JWKS), rate limit, routing/aggregation, CORS, security headers, /health"]
     end
 
     subgraph Service_Tier [Service Tier — L2/L3/L4]

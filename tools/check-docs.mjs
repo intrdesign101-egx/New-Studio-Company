@@ -399,6 +399,18 @@ export async function checkMermaidBlock(block) {
     if (!gantt.ok) {
       return { ok: false, reason: `gantt: ${gantt.problems.join("; ")}` };
     }
+    return { ok: true, type };
+  }
+  // Every non-gantt Mermaid block must pass mermaid.parse() syntax validation.
+  // mermaid.parse() throws on invalid attribute syntax, missing cardinalities,
+  // unquoted reserved words, invalid key specifiers, and bad graph labels.
+  if (mermaid) {
+    try {
+      const diagramSource = block.replace(/^```mermaid\s*\n/, "").replace(/\n```\s*$/, "");
+      await mermaid.parse(diagramSource);
+    } catch (e) {
+      return { ok: false, reason: `${type}: ${e.message.split("\n")[0]}` };
+    }
   }
   return { ok: true, type };
 }

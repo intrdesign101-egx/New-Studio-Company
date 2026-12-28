@@ -90,16 +90,16 @@ Establish the double-entry bookkeeping and financial accounting system for Neo-S
 erDiagram
     ACCOUNT ||--|{ JOURNAL_ENTRIES : debit
     ACCOUNT ||--|{ JOURNAL_ENTRIES : credit
-    ACCOUNT ||--|{ GENERAL_LEDGER
-    ACCOUNT ||--{ AP_INVOICES : vendor_id
-    ACCOUNT ||--{ AR_INVOICES : customer_id
+    ACCOUNT ||--|{ GENERAL_LEDGER : ledger
+    ACCOUNT ||--o{ AP_INVOICES : vendor_id
+    ACCOUNT ||--o{ AR_INVOICES : customer_id
 
     ACCOUNT {
         int id PK
         varchar code
         varchar name
-        varchar type (enum: asset/liability/equity/revenue/expense)
-        varchar parent_code FK (self-referencing)
+        varchar type "enum: asset/liability/equity/revenue/expense"
+        varchar parent_code FK "self-referencing"
         varchar project_code
         bool is_mandatory
         timestamp created_at
@@ -112,7 +112,7 @@ erDiagram
         int credit_account_id FK
         numeric amount
         varchar currency
-        varchar source_type (enum: PO/contract/invoice/stage_submission)
+        varchar source_type "enum: PO/contract/invoice/stage_submission"
         int source_id FK
         text description
         bool eng_manager_approval
@@ -142,7 +142,7 @@ erDiagram
         varchar currency
         numeric vat_rate
         numeric total_amount
-        varchar status (enum: pending/partial/paid)
+        varchar status "enum: pending/partial/paid"
         timestamp invoice_date
         timestamp due_date
         timestamp paid_at
@@ -158,7 +158,7 @@ erDiagram
         varchar currency
         numeric vat_rate
         numeric total_amount
-        varchar status (enum: pending/partial/paid)
+        varchar status "enum: pending/partial/paid"
         timestamp invoice_date
         timestamp due_date
         timestamp received_from
@@ -169,7 +169,7 @@ erDiagram
     TAX_RATES {
         int id PK
         numeric rate
-        varchar type (enum: VAT/withholding)
+        varchar type "enum: VAT/withholding"
         varchar description
         timestamp effective_from
         bool expired

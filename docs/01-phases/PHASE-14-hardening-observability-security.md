@@ -98,7 +98,7 @@ erDiagram
 
     RATE_LIMIT {
         uuid id PK
-        varchar identifier (IP/user/endpoint)
+        varchar identifier "IP/user/endpoint"
         int request_count
         datetime window_start
         timestamp created_at
@@ -108,7 +108,7 @@ erDiagram
     HEALTH_CHECK {
         uuid id PK
         varchar service_name
-        varchar status (enum: healthy/degraded/unhealthy)
+        varchar status "enum: healthy/degraded/unhealthy"
         text details
         timestamp checked_at
     }

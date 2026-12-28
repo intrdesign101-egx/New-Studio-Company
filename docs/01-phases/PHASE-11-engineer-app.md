@@ -99,11 +99,11 @@ erDiagram
 
     ENGINEER {
         uuid id PK
-        varchar email UNIQUE
+        varchar email UK
         varchar password_hash
         varchar name
-        varchar phone E164 (+20)
-        varchar role (enum: engineer/eng_manager)
+        varchar phone "E164 +20"
+        varchar role "enum: engineer/eng_manager"
         uuid department_id FK
         bool is_active
         timestamp created_at
@@ -116,7 +116,7 @@ erDiagram
         uuid project_id FK
         uuid unit_id FK
         timestamp assigned_at
-        varchar status (enum: active/completed/removed)
+        varchar status "enum: active/completed/removed"
     }
 
     ENGINEER_TASK {
@@ -124,7 +124,7 @@ erDiagram
         uuid assignment_id FK
         varchar title
         text description
-        varchar status (enum: todo/in_progress/done)
+        varchar status "enum: todo/in_progress/done"
         date due_date
         timestamp completed_at
         timestamp created_at
@@ -135,7 +135,7 @@ erDiagram
         uuid id PK
         uuid stage_id FK
         uuid engineer_id FK
-        varchar status (enum: submitted/changes_requested/approved/rejected)
+        varchar status "enum: submitted/changes_requested/approved/rejected"
         timestamp submitted_at
         timestamp reviewed_at
         text review_notes
@@ -147,9 +147,9 @@ erDiagram
         uuid id PK
         uuid stage_id FK
         uuid engineer_id FK
-        varchar report_type (enum: daily/work_progress/material_usage/quality_inspection/delay/observation/technical)
+        varchar report_type "enum: daily/work_progress/material_usage/quality_inspection/delay/observation/technical"
         text content
-        varchar status (enum: draft/submitted/approved/rejected)
+        varchar status "enum: draft/submitted/approved/rejected"
         timestamp submitted_at
         timestamp created_at
         timestamp updated_at
@@ -158,7 +158,7 @@ erDiagram
     PHOTO {
         uuid id PK
         uuid submission_id FK
-        varchar upload_status (enum: pending/uploading/uploaded/failed)
+        varchar upload_status "enum: pending/uploading/uploaded/failed"
         int chunk_index
         int total_chunks
         varchar url
@@ -169,7 +169,7 @@ erDiagram
         uuid id PK
         uuid engineer_id FK
         uuid project_id FK
-        varchar status (enum: draft/submitted/under_review/approved/rejected/purchased/delivered/closed)
+        varchar status "enum: draft/submitted/under_review/approved/rejected/purchased/delivered/closed"
         decimal total_amount
         varchar currency
         timestamp created_at
@@ -189,7 +189,7 @@ erDiagram
         uuid id PK
         uuid stage_id FK
         uuid assigned_engineer_id FK
-        varchar status (enum: open/in_progress/resolved/closed)
+        varchar status "enum: open/in_progress/resolved/closed"
         text description
         timestamp created_at
         timestamp updated_at
@@ -199,7 +199,7 @@ erDiagram
         uuid id PK
         uuid engineer_id FK
         datetime scheduled_date
-        varchar status (enum: scheduled/in_progress/completed/cancelled/no_show)
+        varchar status "enum: scheduled/in_progress/completed/cancelled/no_show"
         text notes
         timestamp created_at
         timestamp updated_at

@@ -81,8 +81,8 @@ erDiagram
 
     DEPLOYMENT {
         uuid id PK
-        varchar environment (enum: staging/prod)
-        varchar status (enum: pending/success/failed/rolled_back)
+        varchar environment "enum: staging/prod"
+        varchar status "enum: pending/success/failed/rolled_back"
         varchar commit_sha
         timestamp started_at
         timestamp finished_at
@@ -109,8 +109,8 @@ erDiagram
         uuid id PK
         varchar title
         text description
-        varchar severity (enum: low/medium/high/critical)
-        varchar status (enum: open/investigating/resolved/postmortem)
+        varchar severity "enum: low/medium/high/critical"
+        varchar status "enum: open/investigating/resolved/postmortem"
         timestamp created_at
         timestamp resolved_at
     }

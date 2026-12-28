@@ -114,7 +114,7 @@ erDiagram
     UNIT {
         int id PK
         int project_id FK
-        varchar room_id (stable, immutable, never name)
+        varchar room_id "stable, immutable, never name"
         varchar unit_number
         numeric area
         jsonb initial_rooms
@@ -125,7 +125,7 @@ erDiagram
     ROOM {
         int id PK
         int unit_id FK
-        varchar room_id (stable, immutable)
+        varchar room_id "stable, immutable"
         varchar name
         varchar gltf_node_id
         timestamp created_at
@@ -135,7 +135,7 @@ erDiagram
     TASK {
         int id PK
         int project_id FK
-        int engineer_id FK (assigned engineer)
+        int engineer_id FK "assigned engineer"
         varchar title
         text description
         varchar status
@@ -147,7 +147,7 @@ erDiagram
     CHANGE_ORDER {
         int id PK
         int project_id FK
-        int room_id FK (link to rooms table)
+        int room_id FK "link to rooms table"
         varchar title
         text description
         numeric cost_impact

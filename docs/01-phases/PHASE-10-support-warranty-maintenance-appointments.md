@@ -97,11 +97,11 @@ erDiagram
 
     TICKET {
         uuid id PK
-        varchar ticket_number UNIQUE
+        varchar ticket_number UK
         varchar title
         text description
-        varchar status (enum: new/assigned/in_progress/resolved/closed)
-        varchar priority (enum: low/medium/high/critical)
+        varchar status "enum: new/assigned/in_progress/resolved/closed"
+        varchar priority "enum: low/medium/high/critical"
         uuid customer_id FK
         uuid assigned_engineer_id FK
         uuid project_id FK
@@ -124,7 +124,7 @@ erDiagram
 
     SLA_RULE {
         uuid id PK
-        varchar priority (enum: low/medium/high/critical)
+        varchar priority "enum: low/medium/high/critical"
         int response_hours
         int resolution_hours
         timestamp created_at
@@ -139,7 +139,7 @@ erDiagram
         date coverage_start
         date coverage_end
         text coverage_details
-        varchar status (enum: active/expired/claimed)
+        varchar status "enum: active/expired/claimed"
         timestamp created_at
         timestamp updated_at
     }
@@ -147,9 +147,9 @@ erDiagram
     WARRANTY_CLAIM {
         uuid id PK
         uuid warranty_id FK
-        varchar claim_number UNIQUE
+        varchar claim_number UK
         text description
-        varchar status (enum: submitted/under_review/approved/rejected)
+        varchar status "enum: submitted/under_review/approved/rejected"
         date claim_date
         date approved_date
         timestamp created_at
@@ -162,7 +162,7 @@ erDiagram
         varchar task_type
         varchar frequency
         date next_due_date
-        varchar status (enum: scheduled/overdue/completed)
+        varchar status "enum: scheduled/overdue/completed"
         timestamp created_at
         timestamp updated_at
     }
@@ -171,7 +171,7 @@ erDiagram
         uuid id PK
         uuid maintenance_task_id FK
         uuid assigned_engineer_id FK
-        varchar status (enum: open/in_progress/completed/cancelled)
+        varchar status "enum: open/in_progress/completed/cancelled"
         date scheduled_date
         date completed_date
         timestamp created_at
@@ -180,11 +180,11 @@ erDiagram
 
     APPOINTMENT {
         uuid id PK
-        varchar appointment_number UNIQUE
+        varchar appointment_number UK
         varchar appointment_type
         datetime scheduled_date
         int duration_minutes
-        varchar status (enum: scheduled/in_progress/completed/cancelled/no_show)
+        varchar status "enum: scheduled/in_progress/completed/cancelled/no_show"
         uuid customer_id FK
         uuid engineer_id FK
         uuid unit_id FK

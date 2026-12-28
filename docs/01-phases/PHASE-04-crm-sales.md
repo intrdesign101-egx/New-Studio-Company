@@ -67,10 +67,10 @@ Build the CRM & Sales service (leads, opportunities, commissions, customer pipel
 
 ```mermaid
 erDiagram
-    CUSTOMER ||--{ LEAD : generates
-    CUSTOMER ||--{ OPPORTUNITY : creates
-    CUSTOMER ||--{ QUOTE : requests
-    CUSTOMER ||--{ COMMISSION : linked
+    CUSTOMER ||--o{ LEAD : generates
+    CUSTOMER ||--o{ OPPORTUNITY : creates
+    CUSTOMER ||--o{ QUOTE : requests
+    CUSTOMER ||--o{ COMMISSION : linked
 
     LEAD ||--|{ OPPORTUNITY : becomes
     OPPORTUNITY ||--|{ QUOTE : generates
