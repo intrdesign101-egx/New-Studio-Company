@@ -111,3 +111,40 @@ All chains converge on P14 → P15. Delays on any link in any of these chains de
 - P15 starts after P14.
 
 ## Top-10 risks
+
+| #   | Risk                                                | Mitigation                                                                    |
+| --- | --------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 1   | Identity service delays block all downstream phases | Start P01 immediately after P00; time-boxed spike on JWT/JWKS                 |
+| 2   | Mobile store rejection delays P11/P12               | Early store guideline review; privacy policy and account deletion ready early |
+| 3   | Finance double-entry complexity delays P09          | Dedicated finance domain review; negative tests for each rule                 |
+| 4   | Load/performance issues surface late                | k6 load tests in P14; performance budgets defined up front                    |
+| 5   | Backup/restore untested until prod                  | Restore procedures tested in staging before M7                                |
+| 6   | PDPL compliance gaps found late                     | PDPL review in P14; data processing records maintained from P01               |
+| 7   | Container security findings block release           | Non-root, pinned digests, no latest tags enforced from P00                    |
+| 8   | Cutover/data migration issues                       | Cutover plan in P15; pilot before full cutover                                |
+| 9   | Accessibility regressions                           | WCAG 2.1 AA checks in P14; RTL reviewed from P01                              |
+| 10  | Dependency/secret leaks in CI                       | gitleaks + pnpm audit in CI from P00; no secrets in code                      |
+
+## MVP cut line
+
+**Default MVP: P00–P07 + P11 Engineer App core**
+
+This includes:
+
+- Foundation, identity/tenancy, platform services
+- HR & organization, CRM & sales, quotations & contracts
+- Projects/properties/units, engineering & quality
+- Engineer mobile app core (online-only, assigned tasks, site reports)
+
+Deferred to post-MVP:
+
+- P08 Procurement, P09 Finance & Accounting
+- P10 Support, Warranty & Appointments
+- P12 Customer App
+- P13–P15 Platform hardening and release operations
+
+The MVP cut line is a recommendation; the product owner may adjust based on pilot feedback and business priority.
+
+## Cutover
+
+Cutover occurs after M7 (release ready). The cutover plan (P15.7) covers: data migration (if any), DNS cutover, post-cutover monitoring, and rollback trigger conditions. A pilot with a limited customer/engineer cohort precedes full cutover.
