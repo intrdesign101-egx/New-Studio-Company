@@ -11,26 +11,15 @@
 
 ```mermaid
 graph TD
-    UserClient[Customer App / Mobile] --> Gateway[API Gateway]
-    EngineerClient[Engineer App / Mobile] --> Gateway
-    ERPClient[Company ERP / Web] --> Gateway
+    Customer[Customer — Customer App] --> Platform[Neo-Studio Platform]
+    Engineer[Engineer — Engineer App] --> Platform
+    Employee[Employee — ERP Web] --> Platform
 
-    Gateway --> IdentityService[Identity Service]
-    Gateway --> OrgService[Org Service]
-    Gateway --> SalesService[Sales Service]
-    Gateway --> ProjectsService[Projects Service]
-    Gateway --> ProcurementService[Procurement Service]
-    Gateway --> FinanceService[Finance Service]
-    Gateway --> SupportService[Support Service]
-    Gateway --> ReportingService[Reporting Service]
-    Gateway --> MediaService[Media Service]
-
-    ProjectsService --> RabbitMQ((RabbitMQ))
-    SalesService --> RabbitMQ
-    FinanceService --> RabbitMQ
-    MediaService --> RabbitMQ
-
-    RabbitMQ --> NotificationsService[Notifications Service]
+    Platform -.-> |Email| Email[Email / SMTP]
+    Platform -.-> |E-invoice| ETA[ETA — Egyptian e-invoice]
+    Platform -.-> |SMS| SMS[SMS provider]
+    Platform -.-> |Push| Push[Push - FCM / APNs]
+    Platform -.-> |E-signature| ESign[E-signature provider]
 ```
 
 ## System Architecture (C4 Container Diagram)
@@ -138,18 +127,19 @@ graph TD
 
 ## Sync vs Async Rules
 
-**Synchronous (request/response) — REST via the gateway**
+**Synchronous (request/response) — REST via typed clients through the gateway**
 
 - All client→service traffic goes through the gateway. L1 (UI) talks only to the gateway, via `packages/api-client`; it never calls a service directly.
-- Every call carries a correlation id and a JWT. The gateway verifies the JWT via JWKS, rate-limits, and forwards the request to the target service.
+- Sync calls use typed REST clients through `packages/api-client`. Every call carries a correlation id and a JWT; the gateway verifies the JWT via JWKS, rate-limits, and forwards the request to the target service.
 - L2 performs Zod validation and DTO mapping; errors are returned as RFC 9457 problem+json with no internal leakage.
 - Sync calls are used for user-facing operations that need an immediate answer before the client shows success. Mobile apps never show success before server confirmation; they are online-only with a blocking "no connection" state.
+- Services may call each other synchronously via typed REST clients where a use case needs an immediate answer; cross-service state still flows through events where eventual consistency is acceptable.
 
 **Asynchronous (event-driven) — RabbitMQ + transactional outbox**
 
 - Cross-service integration is async by default. A service writes events to its local `outbox` table in the same database transaction as its business change, and an outbox relay publishes them to RabbitMQ.
 - Consumers are idempotent. Events carry the envelope `{ id, type, version, occurredAt, tenantId, actor, correlationId, payload }` (see `EVENTS.md`).
-- A service never calls another service synchronously from a use case — it publishes an event instead.
+- A service never calls another service's database; it reaches other services either via typed REST clients (sync) or via RabbitMQ events (async).
 - The gateway never touches a database. Services never read another service's database (one database per service, per ADR-0004).
 
 ## Failure Handling
