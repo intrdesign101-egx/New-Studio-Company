@@ -9,11 +9,11 @@
 
 ## Tools by Layer
 
-- Unit: Vitest (libs/web) per §2.3; Jest only where Nest/Expo tooling requires it (assumption).
-- Integration: Testcontainers / CI service containers for Postgres, Redis, RabbitMQ.
-- E2E: Playwright (web); component tests (mobile) (assumption: mobile e2e tooling not yet defined).
-- Contract: OpenAPI drift checks (planned, `api-contract.yml`, Phase 1).
-- Layer enforcement: `pnpm layers` (dependency-cruiser) in `monorepo-validation.yml`.
+- Unit: Vitest — Present (`packages/contracts`, `packages/service-kit`, `services/identity`); Jest only where Nest/Expo tooling requires it (planned).
+- Integration: Testcontainers / CI service containers for Postgres, Redis, RabbitMQ — Planned (no integration tests present yet).
+- E2E: Playwright (web) — Planned (`e2e.yml`, Step J); component tests (mobile) — Planned (assumption: tooling not yet defined).
+- Contract: OpenAPI drift checks — Planned (`api-contract.yml`, Phase 1).
+- Layer enforcement: `pnpm layers` (dependency-cruiser) — Present (`monorepo-validation.yml`).
 
 ## Coverage Gates
 
@@ -50,7 +50,9 @@
 
 ## Local-then-CI Model and Residual Risk (§0.4)
 
-- Claude runs all checks locally before push; CI is the independent final gate.
+- Claude runs all checks locally before push: prettier --check, eslint, tsc --noEmit, unit tests, integration tests, next build, expo-doctor, expo export, migrations, and (when available) docker compose stacks and Playwright e2e.
+- If something cannot run locally (e.g. no Docker daemon), mark it `NOT VERIFIED LOCALLY` and rely on CI; never claim "verified" without evidence.
+- CI is the independent final gate; results are recorded in CURRENT_STATUS.md (Verified/Not verified tables with run URL, commit SHA, result, date).
 - Residual risk: local vs CI environment drift. Mitigations: strict TypeScript, exhaustive tests in CI, integration tests against real service containers, Playwright e2e in CI, contract tests, staging smoke tests before production deploy, manual-approval production environment, automatic rollback on failed health checks.
 
 ## Prohibited
