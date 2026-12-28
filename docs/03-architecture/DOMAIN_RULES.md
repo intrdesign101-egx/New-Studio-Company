@@ -28,8 +28,8 @@ stateDiagram-v2
     InProgress --> Blocked
     Blocked --> InProgress
     InProgress --> Submitted
-    Submitted --> [Changes Requested]: EM Review
-    [Changes Requested] --> InProgress
+    Submitted --> ChangesRequested: EM Review
+    ChangesRequested --> InProgress
     Submitted --> Approved: EM Review
     Submitted --> Rejected: EM Review
     Approved --> Reopened: Formal Reopen
@@ -42,9 +42,9 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> Draft
     Draft --> Submitted: Submit
-    Submitted --> [Under Review]: Review
-    [Under Review] --> Approved: Approve
-    [Under Review] --> Rejected: Reject
+    Submitted --> UnderReview: Review
+    UnderReview --> Approved: Approve
+    UnderReview --> Rejected: Reject
     Approved --> Purchased: Purchase Order Placed
     Purchased --> Delivered: Delivered
     Purchased --> Closed: Closed
@@ -57,13 +57,13 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> Open
     Open --> Assigned: Assign
-    Assigned --> [In Progress]: Start Work
-    [In Progress] --> [Waiting for Customer]: Customer Reply Needed
-    [Waiting for Customer] --> [In Progress]: Customer Replied
-    [In Progress] --> Resolved: Resolve
+    Assigned --> InProgress: Start Work
+    InProgress --> WaitingForCustomer: Customer Reply Needed
+    WaitingForCustomer --> InProgress: Customer Replied
+    InProgress --> Resolved: Resolve
     Resolved --> Closed: Close
     Assigned --> Escalated: Escalate
-    Escalated --> [In Progress]: Reassigned
+    Escalated --> InProgress: Reassigned
 ```
 
 ## Appointment State Machine
@@ -85,14 +85,14 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-    [*] --> [Quote Created]
-    [Quote Created] --> [Quote Review]: Submit for Review
-    [Quote Review] --> Approved: Approve
-    [Quote Review] --> [Quote Created]: Return for Revision
-    Approved --> [Contract Created]: Create Contract
-    [Contract Created] --> [Contract Signing]: Send for Signing
-    [Contract Signing] --> [Contract Signed]: Sign
-    [Contract Signed] --> [Project Created]: Create Project
+    [*] --> QuoteCreated
+    QuoteCreated --> QuoteReview: Submit for Review
+    QuoteReview --> Approved: Approve
+    QuoteReview --> QuoteCreated: Return for Revision
+    Approved --> ContractCreated: Create Contract
+    ContractCreated --> ContractSigning: Send for Signing
+    ContractSigning --> ContractSigned: Sign
+    ContractSigned --> ProjectCreated: Create Project
 ```
 
 ## Account Activation State Machine
@@ -100,8 +100,8 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
     [*] --> Registered
-    Registered --> [Contract Pending]: Contract Review
-    [Contract Pending] --> Contracted: Contract Signed
+    Registered --> ContractPending: Contract Review
+    ContractPending --> Contracted: Contract Signed
     Contracted --> Suspended: Suspend
     Suspended --> Contracted: Reactivate
     Contracted --> Deactivated: Deactivate
@@ -112,13 +112,13 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-    [*] --> [Unit Ready]: Readiness Confirmed
-    [Unit Ready] --> [Inspection Scheduled]: Schedule Inspection
-    [Inspection Scheduled] --> [Defects Noted]: Inspect
-    [Defects Noted] --> [Defects Fixed]: Fix Defects
-    [Defects Fixed] --> [Inspection Scheduled]: Re-inspect
-    [Defects Noted] --> Accepted: Customer Accepts
-    Accepted --> [Record Issued]: Issue Handover Record
+    [*] --> UnitReady: Readiness Confirmed
+    UnitReady --> InspectionScheduled: Schedule Inspection
+    InspectionScheduled --> DefectsNoted: Inspect
+    DefectsNoted --> DefectsFixed: Fix Defects
+    DefectsFixed --> InspectionScheduled: Re-inspect
+    DefectsNoted --> Accepted: Customer Accepts
+    Accepted --> RecordIssued: Issue Handover Record
 ```
 
 ## Open Decisions
