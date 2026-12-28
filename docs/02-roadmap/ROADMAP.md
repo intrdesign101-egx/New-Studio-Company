@@ -6,7 +6,7 @@ The Neo-Studio Platform roadmap covers Phases P00–P15 across Stage 1 (Foundati
 
 ### Team assumption
 
-3–5 engineers, multi-month program.
+3–5 engineers, 16 phases, 3 apps, ~10 services, multi-month program.
 
 ## Mermaid Gantt (fixed render date)
 
@@ -46,9 +46,9 @@ gantt
     section Milestones
     M1 Platform ready                     :m1, after a3, 0d
     M2 Lead-to-contract                   :m2, after a6, 0d
-    M3 Delivery & quality                 :m3, after a9, 0d
+    M3 Delivery & quality                 :m3, after a7 a8 a9, 0d
     M4 Money                              :m4, after a10, 0d
-    M5 Engineer App beta                  :m5, after a12, 0d
+    M5 Engineer App beta                  :m5, after a11 a12, 0d
     M6 Customer App beta                  :m6, after a13, 0d
     M7 GA                                 :m7, after a16, 0d
 ```
@@ -78,15 +78,15 @@ gantt
 
 ## Milestones M1–M7
 
-| Milestone             | Trigger      | Meaning                                                                                                |
-| --------------------- | ------------ | ------------------------------------------------------------------------------------------------------ |
-| M1 Platform ready     | P03 complete | Platform services foundation complete (P02, P03, P04 core infrastructure operational)                  |
-| M2 Lead-to-contract   | P06 complete | Quotations, contracts, and projects operational — lead cycle from prospect to signed contract complete |
-| M3 Delivery & quality | P08 complete | Procurement operational; stage quality processes and site reporting active                             |
-| M4 Money              | P09 complete | Finance & accounting double-entry operational; billing, GL, AP/AR functional                           |
-| M5 Engineer App beta  | P11 complete | Engineer app core features released to pilot                                                           |
-| M6 Customer App beta  | P12 complete | Customer app core features released to pilot                                                           |
-| M7 Release ready      | P15 complete | Production IaC, release pipeline, store submissions, go-live checklist complete                        |
+| Milestone             | Trigger          | Meaning                                                                                                               |
+| --------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| M1 Platform ready     | P02 complete     | Foundation & platform complete (P0–P2: monorepo, CI/CD, identity & tenancy, platform services foundation operational) |
+| M2 Lead-to-contract   | P05 complete     | Core business complete (P3–P5: HR & organization, CRM & sales, quotations & contracts)                                |
+| M3 Delivery & quality | P06–P08 complete | Projects & delivery complete (P06–P08: projects/properties/units, engineering & quality, procurement)                 |
+| M4 Money              | P09 complete     | Finance & accounting double-entry operational; billing, GL, AP/AR functional                                          |
+| M5 Engineer App beta  | P10–P11 complete | Mobile apps & support complete (P10–P11: support/warranty/appointments, engineer app)                                 |
+| M6 Customer App beta  | P12 complete     | Customer app core features released to pilot                                                                          |
+| M7 Release ready      | P15 complete     | Production IaC, release pipeline, store submissions, go-live checklist complete                                       |
 
 ## Critical path
 
@@ -97,18 +97,18 @@ P00 → P01 → P03 → P04 → P05 → P06 → P07 → P11 → P14 → P15
 Two equal-length chains tie at 27 weeks:
 
 - P00 → P01 → P03 → P04 → P05 → P06 → P08 → P09 → P13 → P14 → P15
-- P00 → P01 → P03 → P04 → P05 → P06 → P07 → P12 → P14 → P15
 
-All chains converge on P14 → P15. Delays on any link in any of these chains delay M7 (release ready).
+All chains converge on P14 → P15. Delays on any link in any of these chains delay M7 (release ready). The chain via P12 is not critical — P12 has slack and does not bind P14.
 
 ## Parallelisation
 
-- P03 (HR), P04 (CRM), P08 (procurement) can start after P01 in parallel.
-- P11 (Engineer App) can start after P06, P07 in parallel with core ERP phases.
-- P12 (Customer App) starts after P05 (contracts needed for contract request flow).
-- P13 (reporting) starts after P09 (finance data needed for dashboard).
-- P14 starts after P12 (customer app surface needs hardening coverage).
-- P15 starts after P14.
+Derived strictly from the phase dependency table (Depends on column):
+
+- P04 (CRM & Sales) after P03 (HR & Organization).
+- P08 (Procurement) after P06 (Projects, Properties & Units).
+- P12 (Customer App) after P05 (Quotations & Contracts) and P06 (Projects, Properties & Units).
+- P14 (Hardening, Observability & Security) after all previous phases (P00–P13).
+- Every other phase starts after its own dependencies in the table.
 
 ## Top-10 risks
 
