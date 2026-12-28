@@ -11,25 +11,25 @@
 
 ## CI/CD Workflows (§0.10)
 
-| Workflow                      | Content                                                                                       | Status in repo                 |
-| ----------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------ |
-| `ci.yml`                      | install, format check, build, commitlint                                                      | Present                        |
-| `code-quality.yml`            | type-aware lint, typecheck                                                                    | Present                        |
-| `tests.yml`                   | tests with 80% line and branch coverage                                                       | Present                        |
-| `monorepo-validation.yml`     | layers, traceability                                                                          | Present                        |
-| `secret-scanning.yml`         | gitleaks                                                                                      | Present                        |
-| `sast.yml`                    | Semgrep CE                                                                                    | Present                        |
-| `security.yml`                | Trivy fs, pnpm audit                                                                          | Present                        |
-| `license-compliance.yml`      | dependency license allowlist                                                                  | Present                        |
-| `.github/dependabot.yml`      | npm + github-actions, weekly, 7-day cooldown, ignores major updates for Expo/RN/React/Node 25 | Present                        |
-| `docs-validation.yml`         | required docs, no empty sections, Mermaid parses                                              | Present                        |
-| `db-migration-validation.yml` | migrations on a real Postgres                                                                 | Not present (planned Step I)   |
-| `docker-validation.yml`       | image build and health check                                                                  | Not present (planned Step I)   |
-| `e2e.yml`                     | Playwright                                                                                    | Not present (planned Step J)   |
-| `release.yml`                 | versioning, changelog, tagged release, SBOM                                                   | Not present (planned Step K)   |
-| `api-contract.yml`            | OpenAPI drift and breaking changes                                                            | Not present (planned Phase 1)  |
-| `deploy-staging.yml`          | automatic staging deploy                                                                      | Not present (planned Phase 15) |
-| `deploy-production.yml`       | production deploy with manual approval                                                        | Not present (planned Phase 15) |
+| Workflow                      | Content                                                                                    | Status in repo                 |
+| ----------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------ |
+| `ci.yml`                      | install, format check, build, commitlint                                                   | Present                        |
+| `code-quality.yml`            | type-aware lint, typecheck                                                                 | Present                        |
+| `tests.yml`                   | tests with 80% line and branch coverage                                                    | Present                        |
+| `monorepo-validation.yml`     | layers, traceability                                                                       | Present                        |
+| `secret-scanning.yml`         | gitleaks                                                                                   | Present                        |
+| `sast.yml`                    | Semgrep CE                                                                                 | Present                        |
+| `security.yml`                | Trivy fs, pnpm audit                                                                       | Present                        |
+| `license-compliance.yml`      | dependency license allowlist                                                               | Present                        |
+| `.github/dependabot.yml`      | weekly, 7-day cooldown; no majors; `expo*`, `react-native*`, `react`, `react-dom` excluded | Present                        |
+| `docs-validation.yml`         | required docs, no empty sections, Mermaid parses                                           | Present                        |
+| `db-migration-validation.yml` | migrations on a real Postgres                                                              | Not present (planned Step I)   |
+| `docker-validation.yml`       | image build and health check                                                               | Not present (planned Step I)   |
+| `e2e.yml`                     | Playwright                                                                                 | Not present (planned Step J)   |
+| `release.yml`                 | versioning, changelog, tagged release, SBOM                                                | Not present (planned Step K)   |
+| `api-contract.yml`            | OpenAPI drift and breaking changes                                                         | Not present (planned Phase 1)  |
+| `deploy-staging.yml`          | automatic staging deploy                                                                   | Not present (planned Phase 15) |
+| `deploy-production.yml`       | production deploy with manual approval                                                     | Not present (planned Phase 15) |
 
 ## CI/CD Pipeline
 
