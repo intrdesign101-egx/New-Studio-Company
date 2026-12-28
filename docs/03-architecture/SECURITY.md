@@ -1,6 +1,12 @@
 # Security Architecture
 
-## Non-Negotiable Security Rules (§0.3) — Argon2id, asymmetric JWT EdDSA/RS256 JWKS rotation, National ID AES-256-GCM, Zero Raw SQL parameterised via Drizzle, CORS & Headers strict CSP/HSTS/frame-ancestors/SameSite httpOnly cookies
+## Non-Negotiable Security Rules (§0.3)
+
+- **Argon2id** for password hashing.
+- **Asymmetric JWT** (EdDSA/RS256) with JWKS rotation.
+- **National ID Protection**: AES-256-GCM field encryption, masked by default, dedicated permission required, audit logged, never in logs or analytics.
+- **Zero Raw SQL**: Parameterised queries only via Drizzle ORM.
+- **CORS & Headers**: Strict CSP, HSTS, frame-ancestors, SameSite httpOnly cookies for Web.
 
 ## Authorization Model
 
@@ -29,6 +35,7 @@
 ## Token Lifetimes & Session / Device Model
 
 - **Access tokens**: asymmetric JWT (EdDSA/RS256), short-lived, signed with keys from the key manager (KMS/Secret Manager per ADR-0021), JWKS rotated every 90 days.
+- **Lifetimes (assumption, owner to confirm)**: access token 15 minutes; refresh token 30 days.
 - **Refresh tokens**: rotation with reuse detection — reuse of a rotated refresh token revokes the whole token family; stored httpOnly + Secure + SameSite cookies on web, `expo-secure-store` on mobile.
 - **CSPRNG tokens**: used for idempotency keys, password-reset tokens, email verification, invite tokens.
 - **Identifiers**: UUIDv7 for all ids; no sequential or guessable ids.
