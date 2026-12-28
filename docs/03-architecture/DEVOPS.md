@@ -11,25 +11,25 @@
 
 ## CI/CD Workflows (§0.10)
 
-| Workflow                      | Content                                          | Status in repo                 |
-| ----------------------------- | ------------------------------------------------ | ------------------------------ |
-| `ci.yml`                      | install, format check, build, commitlint         | Present                        |
-| `code-quality.yml`            | type-aware lint, typecheck                       | Present                        |
-| `tests.yml`                   | tests with 80% line and branch coverage          | Present                        |
-| `monorepo-validation.yml`     | layers, traceability                             | Present                        |
-| `secret-scanning.yml`         | gitleaks                                         | Present                        |
-| `sast.yml`                    | Semgrep CE                                       | Present                        |
-| `security.yml`                | Trivy fs, pnpm audit                             | Present                        |
-| `license-compliance.yml`      | dependency license allowlist                     | Present                        |
-| `.github/dependabot.yml`      | npm and github-actions updates, 7-day cooldown   | Not present (planned Step K)   |
-| `docs-validation.yml`         | required docs, no empty sections, Mermaid parses | Present                        |
-| `db-migration-validation.yml` | migrations on a real Postgres                    | Not present (planned Step I)   |
-| `docker-validation.yml`       | image build and health check                     | Not present (planned Step I)   |
-| `e2e.yml`                     | Playwright                                       | Not present (planned Step J)   |
-| `release.yml`                 | versioning, changelog, tagged release, SBOM      | Not present (planned Step K)   |
-| `api-contract.yml`            | OpenAPI drift and breaking changes               | Not present (planned Phase 1)  |
-| `deploy-staging.yml`          | automatic staging deploy                         | Not present (planned Phase 15) |
-| `deploy-production.yml`       | production deploy with manual approval           | Not present (planned Phase 15) |
+| Workflow                      | Content                                                                                       | Status in repo                 |
+| ----------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------ |
+| `ci.yml`                      | install, format check, build, commitlint                                                      | Present                        |
+| `code-quality.yml`            | type-aware lint, typecheck                                                                    | Present                        |
+| `tests.yml`                   | tests with 80% line and branch coverage                                                       | Present                        |
+| `monorepo-validation.yml`     | layers, traceability                                                                          | Present                        |
+| `secret-scanning.yml`         | gitleaks                                                                                      | Present                        |
+| `sast.yml`                    | Semgrep CE                                                                                    | Present                        |
+| `security.yml`                | Trivy fs, pnpm audit                                                                          | Present                        |
+| `license-compliance.yml`      | dependency license allowlist                                                                  | Present                        |
+| `.github/dependabot.yml`      | npm + github-actions, weekly, 7-day cooldown, ignores major updates for Expo/RN/React/Node 25 | Present                        |
+| `docs-validation.yml`         | required docs, no empty sections, Mermaid parses                                              | Present                        |
+| `db-migration-validation.yml` | migrations on a real Postgres                                                                 | Not present (planned Step I)   |
+| `docker-validation.yml`       | image build and health check                                                                  | Not present (planned Step I)   |
+| `e2e.yml`                     | Playwright                                                                                    | Not present (planned Step J)   |
+| `release.yml`                 | versioning, changelog, tagged release, SBOM                                                   | Not present (planned Step K)   |
+| `api-contract.yml`            | OpenAPI drift and breaking changes                                                            | Not present (planned Phase 1)  |
+| `deploy-staging.yml`          | automatic staging deploy                                                                      | Not present (planned Phase 15) |
+| `deploy-production.yml`       | production deploy with manual approval                                                        | Not present (planned Phase 15) |
 
 ## CI/CD Pipeline
 
@@ -44,6 +44,12 @@
 - Migrations: run as pre-deploy jobs in expand/contract mode (no downtime).
 - Containers answer `/health/live` and `/health/ready` separately.
 
+## Docker Strategy
+
+- Multi-stage builds (`turbo prune`), non-root container user, pinned base image tags with digests.
+- No `latest` tags; no `curl | sh` in Dockerfiles or CI (§0.3).
+- Planned (Step I); `infra/docker/` not present yet.
+
 ## Secrets and Key Management
 
 - Secrets live in GitHub Environments / secret manager, never in the repo; only `.env.example` with placeholders is committed.
@@ -53,7 +59,8 @@
 
 ## Backups and RPO/RTO
 
-- Backup schedule and tested restore with documented RPO/RTO is a Phase 15 deliverable; not yet implemented (assumption: specific RPO/RTO values are defined in NFR.md).
+- RPO: 15 minutes; RTO: 1 hour (NFR.md; assumption — validate with owner).
+- Backup schedule and tested restore is a Phase 15 deliverable; not yet implemented.
 
 ## Version Table (§0.2)
 
@@ -92,3 +99,13 @@ Versions are pinned in `pnpm-workspace.yaml` catalog; values below are taken fro
 - Hosting/cloud provider is undecided (§5 #15); design is container-portable so any Kubernetes-capable provider works.
 - Default orchestration: Kubernetes manifests via Kustomize (base + staging/prod overlays) (§2.3).
 - Cloudflare is used for DNS, TLS, WAF, CDN and rate-limit rules in front of production (§2.3); `infra/cloudflare/` not present yet (planned).
+
+Options (no choice made; no pricing):
+
+| Option                    | Pros                                                      | Cons                                    |
+| ------------------------- | --------------------------------------------------------- | --------------------------------------- |
+| Managed Kubernetes        | Native fit for Kustomize manifests; autoscaling; portable | Higher complexity; needs ops skill      |
+| VPS / single server       | Simple; low overhead                                      | Manual scaling; single point of failure |
+| PaaS (container platform) | Fastest to ship; managed infra                            | Less control; vendor lock-in risk       |
+
+PDPL data residency (Egypt) must be considered when choosing a region/provider.
