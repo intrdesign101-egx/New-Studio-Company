@@ -130,7 +130,3 @@ Event type strings follow the pattern:
 | cross-cutting invariants | DOMAIN_RULES.md | Stage completion, immutable history, no inventory, online-only, stable room linking, ownership checks, tenant/role immutability, customer visibility, finance double-entry, purchase request ≠ expense, national ID, progress %. |
 | state machines           | DOMAIN_RULES.md | Stage, Purchase Request, Ticket, Appointment, Quote/Contract, Account Activation, Handover — Mermaid `stateDiagram-v2`.                                                                                                          |
 | open decisions           | DOMAIN_RULES.md | Unspecified states recorded as open decisions.                                                                                                                                                                                   |
-
-## `git diff` — Deleted Lines Only
-
-No lines were deleted from `EVENTS.md` or `DOMAIN_RULES.md`. Additions only.
