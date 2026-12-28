@@ -40,13 +40,13 @@ gantt
     P15 Release Operations                :a16, after a1 a2 a14 a15, 2w
 
     section Milestones
-    M1 Identity ready                     :milestone, m1, after a2, 0d
-    M2 Core ERP ready                     :milestone, m2, after a10, 0d
-    M3 Engineer App MVP                   :milestone, m3, after a12, 0d
-    M4 Customer App MVP                   :milestone, m4, after a13, 0d
-    M5 Platform complete                  :milestone, m5, after a11, 0d
-    M6 Hardening complete                 :milestone, m6, after a15, 0d
-    M7 Release ready                      :milestone, m7, after a16, 0d
+    M1 Identity ready                     :m1, after a2, 0d
+    M2 Core ERP ready                     :m2, after a10, 0d
+    M3 Engineer App MVP                   :m3, after a12, 0d
+    M4 Customer App MVP                   :m4, after a13, 0d
+    M5 Platform complete                  :m5, after a11, 0d
+    M6 Hardening complete                 :m6, after a15, 0d
+    M7 Release ready                      :m7, after a16, 0d
 ```
 
 > **Note on the start date:** `2024-01-07` is a fixed, hypothetical date used only for rendering this gantt chart — it is not a real project start date. The axis starts from week 1 (`%w/%W`) and all estimates are week durations; the total critical path is 27 weeks regardless of the rendering date.
