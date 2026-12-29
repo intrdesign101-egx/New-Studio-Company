@@ -10,6 +10,7 @@ import {
   mermaidBlockType,
   checkMermaidBlock,
   checkMermaidGantt,
+  checkMermaidStateDiagram,
   checkPhaseScopeVsAcceptance,
   PHASE_NUM,
   parseDependsOn,
@@ -214,6 +215,63 @@ describe("check-docs mermaid validation", () => {
       '```mermaid\nerDiagram\n    ENGINEER {\n        varchar phone "E164 +20"\n    }\n```';
     const res = await checkMermaidBlock(block);
     assert.equal(res.ok, true, `expected OK, got: ${JSON.stringify(res)}`);
+  });
+
+  it("checkMermaidStateDiagram accepts [*] pseudo-state", async () => {
+    const block = "```mermaid\nstateDiagram-v2\n    [*] --> Start\n```";
+    const res = checkMermaidStateDiagram(block);
+    assert.equal(res.ok, true, `expected OK, got: ${JSON.stringify(res)}`);
+  });
+
+  it("checkMermaidStateDiagram accepts CamelCase state names", async () => {
+    const block =
+      "```mermaid\nstateDiagram-v2\n    Start --> Middle : event\n    Middle --> End : event\n```";
+    const res = checkMermaidStateDiagram(block);
+    assert.equal(res.ok, true, `expected OK, got: ${JSON.stringify(res)}`);
+  });
+
+  it("checkMermaidStateDiagram accepts state name with label after colon", async () => {
+    const block =
+      "```mermaid\nstateDiagram-v2\n    Start --> Middle : trigger event with spaces\n```";
+    const res = checkMermaidStateDiagram(block);
+    assert.equal(res.ok, true, `expected OK, got: ${JSON.stringify(res)}`);
+  });
+
+  it("checkMermaidStateDiagram rejects state name with brackets [Two Words]", async () => {
+    const block = "```mermaid\nstateDiagram-v2\n    [*] --> [Two Words]\n```";
+    const res = checkMermaidStateDiagram(block);
+    assert.equal(res.ok, false, `expected rejection, got: ${JSON.stringify(res)}`);
+    assert.ok(
+      res.problems.some((p) => p.includes("brackets")),
+      `expected brackets problem, got: ${JSON.stringify(res)}`,
+    );
+  });
+
+  it("checkMermaidStateDiagram rejects state name with quotes", async () => {
+    const block = '```mermaid\nstateDiagram-v2\n    [*] --> "Quoted State"\n```';
+    const res = checkMermaidStateDiagram(block);
+    assert.equal(res.ok, false, `expected rejection, got: ${JSON.stringify(res)}`);
+    assert.ok(
+      res.problems.some((p) => p.includes("quotes")),
+      `expected quotes problem, got: ${JSON.stringify(res)}`,
+    );
+  });
+
+  it("checkMermaidStateDiagram rejects state name with spaces", async () => {
+    const block = "```mermaid\nstateDiagram-v2\n    [*] --> Two Words\n```";
+    const res = checkMermaidStateDiagram(block);
+    assert.equal(res.ok, false, `expected rejection, got: ${JSON.stringify(res)}`);
+    assert.ok(
+      res.problems.some((p) => p.includes("spaces")),
+      `expected spaces problem, got: ${JSON.stringify(res)}`,
+    );
+  });
+
+  it("checkMermaidBlock rejects stateDiagram with bracketed state name", async () => {
+    const block = "```mermaid\nstateDiagram-v2\n    [*] --> [Two Words]\n```";
+    const res = await checkMermaidBlock(block);
+    assert.equal(res.ok, false, `expected rejection, got: ${JSON.stringify(res)}`);
+    assert.ok(res.reason.includes("brackets"), `expected brackets reason, got: ${res.reason}`);
   });
 
   it("checkMermaidBlock accepts all mermaid blocks across docs (11 fixed diagrams)", async () => {

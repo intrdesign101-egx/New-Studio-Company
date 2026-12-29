@@ -389,6 +389,69 @@ export async function checkMermaidGantt(block) {
   return { ok: problems.length === 0, problems };
 }
 
+/**
+ * Validate state names in a Mermaid stateDiagram/stateDiagram-v2 block.
+ * State names must be [*] or a single-word identifier: no spaces, no brackets,
+ * no quotes. Transition labels after ":" are allowed and ignored.
+ */
+export function checkMermaidStateDiagram(block) {
+  const problems = [];
+  const lines = block.split("\n");
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed.includes("-->")) continue;
+
+    // Split into source --> target [ : label ]
+    const arrowMatch = trimmed.match(/^(.*?)\s*-->\s*(.*?)(?:\s*:\s*(.*))?$/);
+    if (!arrowMatch) continue;
+
+    const source = arrowMatch[1].trim();
+    const target = arrowMatch[2].trim();
+
+    for (const stateName of [source, target]) {
+      const problem = validateStateName(stateName);
+      if (problem) {
+        problems.push(`stateDiagram invalid state name "${stateName}": ${problem}`);
+      }
+    }
+  }
+
+  return { ok: problems.length === 0, problems };
+}
+
+/**
+ * Validate a single state name. Returns null if valid, or a problem message.
+ * Allowed: [*] pseudo-state, or a single-word identifier (alphanumeric,
+ * underscore, hyphen). Not allowed: spaces, brackets [Two Words], quotes.
+ */
+function validateStateName(name) {
+  // Allow [*] pseudo state
+  if (name === "[*]") return null;
+
+  // Check for brackets [Two Words]
+  if (/[\[\]]/.test(name)) {
+    return "state names must not contain brackets";
+  }
+
+  // Check for quotes
+  if (/["']/.test(name)) {
+    return "state names must not contain quotes";
+  }
+
+  // Check for spaces
+  if (/\s/.test(name)) {
+    return "state names must not contain spaces";
+  }
+
+  // Must be a non-empty identifier (alphanumeric, underscores, hyphens)
+  if (!/^[A-Za-z0-9_-]+$/.test(name)) {
+    return "state name must be a single-word identifier";
+  }
+
+  return null;
+}
+
 export async function checkMermaidBlock(block) {
   const type = mermaidBlockType(block);
   if (!type) {
@@ -400,6 +463,13 @@ export async function checkMermaidBlock(block) {
       return { ok: false, reason: `gantt: ${gantt.problems.join("; ")}` };
     }
     return { ok: true, type };
+  }
+  // State diagram state name validation.
+  if (type === "stateDiagram" || type === "stateDiagram-v2") {
+    const stateCheck = checkMermaidStateDiagram(block);
+    if (!stateCheck.ok) {
+      return { ok: false, reason: `stateDiagram: ${stateCheck.problems.join("; ")}` };
+    }
   }
   // Every non-gantt Mermaid block must pass mermaid.parse() syntax validation.
   // mermaid.parse() throws on invalid attribute syntax, missing cardinalities,
