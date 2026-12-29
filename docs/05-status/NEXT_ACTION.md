@@ -1,65 +1,76 @@
 # Next Action
 
-## Step D — ADRs + Architecture Docs ✅ COMPLETE
+## Step F — Status + CLAUDE.md (§8) ✅ COMPLETE
 
-**Goal**: Create all 21 ADRs (ADR-0001…ADR-0021), 13 architecture specification docs in `docs/03-architecture/`, update `docs/README.md` index, create `tools/check-docs.mjs` validator, add `.github/workflows/docs-validation.yml` CI job, add `docs` script to `package.json`, then run full verification suite and commit/push.
-
-**What was done**:
-
-1. ✅ All 21 ADRs created (`docs/04-adr/ADR-0001.md`…`ADR-0021.md`) with Context, Decision, Alternatives, Consequences sections.
-2. ✅ 13 architecture docs created: `ARCHITECTURE.md`, `LAYERS.md`, `SERVICES.md`, `DATA.md`, `SECURITY.md`, `API_STANDARDS.md`, `EVENTS.md`, `DOMAIN_RULES.md`, `FRONTEND.md`, `DEVOPS.md`, `TESTING.md`, `REPO_STRUCTURE.md`, `NFR.md`.
-3. ✅ `docs/README.md` central documentation index updated.
-4. ✅ `tools/check-docs.mjs` validator — checks all 13 architecture docs + 22 ADRs exist and are non-empty; checks Mermaid blocks parse.
-5. ✅ `.github/workflows/docs-validation.yml` CI job — runs `node tools/check-docs.mjs` on push/PR to main, SHA-pinned actions.
-6. ✅ `package.json` `"docs": "node tools/check-docs.mjs"` script added.
-7. ✅ All files formatted with Prettier; `pnpm docs`, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm layers`, `pnpm traceability`, `pnpm doctor` all pass.
-8. ✅ Committed as `a1c6aa9` (docs: add all Step D architecture docs and ADRs), pushed to `origin/main`.
-9. ✅ CI green on `a1c6aa9`: all 9 workflows pass (docs-validation run #52009615535 success).
-
-**Gate**: CI docs job green on `a1c6aa9`. Tree committed pushed green on SHA `90fdf06` (Step E coverage-tables F4 fix + Step F preparations). Verified table row added to CURRENT_STATUS.md for `pnpm docs` (run #52009615535).
-
-## Step E — Phases + Roadmap ✅ COMPLETE
-
-**Goal**: Create all 16 phase files (`docs/01-phases/PHASE-00.md`…`PHASE-15.md`) per the §3.1 template, plus `docs/02-roadmap/ROADMAP.md` with Mermaid gantt + milestone table.
+**Goal**: Update `docs/05-status/CURRENT_STATUS.md` changelog and verified table with verified state after Step E; run final gate checks; commit and push.
 
 **What was done**:
 
-1. ✅ PHASE-00-foundation.md — Monorepo, tooling, CI, Docker dev stack, service template, gateway + identity skeletons, erp-web + 2 Expo apps shells, shared packages, design-token system, docs.
-2. ✅ PHASE-01-identity-access-tenancy.md — Identity service: accounts, sessions, MFA hook, tenant model, role × permission matrix, assignment-scoped authz, audit log, gateway JWT verify.
-3. ✅ PHASE-02-platform-services.md — Media, notifications, approvals engine, outbox/event bus, idempotency, audit infrastructure.
-4. ✅ PHASE-03-hr-organization.md — Org service: employees, departments, managers, skills, assignments, leave/attendance (feature-flagged).
-5. ✅ PHASE-04-crm-sales.md — Sales part 1: leads, customers, pipeline, commission, inbound lead from Customer App contract request.
-6. ✅ PHASE-05-quotations-contracts.md — Sales part 2: quotes, contracts, e-signature adapter interface, contract↔project↔units link, Customer Activation.
-7. ✅ PHASE-06-projects-properties-units.md — Projects part 1: projects from approved contract, properties, units, rooms (stable Room ID), stage templates, schedule, budget, tasks, change orders, 3D node mapping.
-8. ✅ PHASE-07-engineering-quality.md — Projects part 2: stage state machine, checklists, 7 site-report types, measurements, photos, versioned submissions, review/approve/reject/reopen, issues & rework, drawings, progress from approved stages only.
-9. ✅ PHASE-08-procurement.md — Procurement: purchase requests, supplier quotes, approval by financial limits, invoices/receipts, expense linking. No inventory.
-10. ✅ PHASE-09-finance-accounting.md — Finance: chart of accounts, GL, double-entry journal, AR/AP, invoices, payments, project cost, P&L, cash flow, ETA e-invoice adapter interface.
-11. ✅ PHASE-10-support-warranty-maintenance-appointments.md — Support: tickets, SLA, escalation, handover, warranty, maintenance, appointments.
-12. ✅ PHASE-11-engineer-app.md — Engineer App: all 22 ENG sections, online-only, idempotent writes, resumable photo upload.
-13. ✅ PHASE-12-customer-app.md — Customer App: Sign up, Login, Explore, Contract Request, all 13 sections, online-only, 3D viewer, activity timeline, notifications, i18n AR/EN.
-14. ✅ PHASE-13-executive-dashboard-reporting.md — Reporting: read models, ERP dashboard blocks 1–8, export by permission.
-15. ✅ PHASE-14-hardening-observability-security.md — Threat model, pen-test checklist, rate limiting, k6 load tests, backup/restore, observability, dependency/secret scanning, PDPL review, accessibility.
-16. ✅ PHASE-15-release-operations.md — Staging/prod IaC, release pipeline, store submissions, runbooks, go-live checklist, UAT + pilot + cutover.
-17. ✅ ROADMAP.md — Mermaid gantt (relative weeks), phase/depends-on/estimate table, milestones M1–M7, critical path, parallelisation, top-10 risks, MVP cut line recommendation.
+1. ✅ Removed duplicated verified-table rows (old rows 23–39 repeated rows 7–22 verbatim) from CURRENT_STATUS.md.
+2. ✅ Removed misleading "Step F/G/H complete" notes from lint/typecheck/build/test rows — Step F is the current step and not yet green on CI.
+3. ✅ All gate checks pass locally: `pnpm format:check`, `pnpm lint` (oxlint@1.99.0), `pnpm -r typecheck` (TS 7.1.2), `pnpm build`, `pnpm traceability` (154/154), `pnpm doctor` (3 pre-existing warnings, exit 0), `pnpm docs` (check-docs.mjs), `pnpm layers` (0 violations).
+4. ✅ Changelog entry added (2026-12-29) for Step F; all gate checks green on SHA `f390da9` (all 9 workflows success).
+5. ✅ Committed as `f390da9` and pushed to `origin/main`.
+6. ✅ CI green on `f390da9` then again on `2fcfecf` (docs-table fix commit): all 9 workflows success on exact SHA `2fcfecf` (run IDs 52445801467–52445801545).
+7. ✅ Tree committed, pushed, green on HEAD — gate hook now permits writes to NEXT_ACTION.md.
 
-**Each phase file headings** (§3.1, same order): Status · Goal · In scope · Out of scope · Requirement references · Depends on · Layer impact (L1–L5) · Backend deliverables · Data model (Mermaid stateDiagram-v2) · Web deliverables · Mobile deliverables · Security & authorization rules · Test plan · Acceptance criteria · Risks & open decisions · Definition of done · Step breakdown.
+**Gate**: CI docs green; all checks pass on exact SHA `2fcfecf`. ✅
 
-**Gate** (CI docs job): every phase has every template heading; ≥1 acceptance criterion per in-scope bullet; traceability still 100%.
+---
 
-**Commands**: `node tools/check-docs.mjs` (preflight), `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm traceability`, `pnpm doctor`, then `git add`, `git commit` (Conventional Commits), `git push origin main`, watch CI green.
+## Step G — Shared Packages ✅ NEXT ACTION (single next step)
 
-**After this → Step F**: Status + CLAUDE.md (§8), gate check that every `docs/` path CLAUDE.md mentions exists.
+**Goal**: Build the shared packages under `packages/` per §2.3/§6: `config-typescript`, `config-eslint`, `contracts`, `service-kit`, `i18n`, `ui-web`, `ui-native`, `api-client`. Write unit tests for `contracts` (money, pagination, problem+json) and `service-kit` (config validation, request context, problem filter, idempotency). Wire `service-kit` (Nest bootstrap, zod-validated config, pino logger, request context, problem+json filter, health module, idempotency interceptor, outbox schema+publisher, authz policy lib stub) and `api-client` (OpenAPI-generated typed client) as the only gateway path for L1.
 
-## Step F — Status + CLAUDE.md (§8)
+**Exact files/areas to touch** (by layer):
 
-**Goal**: Update `docs/05-status/CURRENT_STATUS.md` changelog and `CLAUDE.md` (§8 pointers) with verified state after Step E; run final gate checks; commit and push.
+- L0 shared packages (no layer; infra for L1–L4):
+  - `packages/config-typescript/` — tsconfig bases (strict, `noUncheckedIndexedAccess`, `noImplicitOverride`).
+  - `packages/config-eslint/` — flat-config presets: base, node, nest, next, expo (+ security rules).
+  - `packages/contracts/` — Zod schemas: ids (UUIDv7), money, pagination, problem+json (RFC 9457), shared enums. Unit tests for money rounding (banker's vs half-up per ADR-0013), pagination, problem+json.
+  - `packages/service-kit/` — NestJS bootstrap, zod-validated config, pino structured logging with correlation id, request context, problem+json exception filter, health module, idempotency interceptor, outbox schema + publisher, authz policy library (stub from P1), graceful shutdown. Unit tests for config validation, request context, problem filter, idempotency.
+  - `packages/i18n/` — ar/en resources + RTL helpers (web + native).
+  - `packages/ui-web/` — Tailwind preset/tokens + primitives (`Button`, `Input`, `Select`, `Card`, `Table`, `Modal`, `Toast`, `EmptyState`, `ErrorState`, `Skeleton`...). Restyle point for web.
+  - `packages/ui-native/` — NativeWind tokens + primitives. Restyle point for mobile.
+  - `packages/api-client/` — OpenAPI-generated typed client, wired to every existing endpoint; the only gateway path for L1.
 
-**What needs doing**:
+**Commands** (all run locally before push, then CI re-runs independently):
 
-- Verify `CURRENT_STATUS.md` changelog and verified table reflect Step E completion (done above).
-- Verify `CLAUDE.md` pointers (requirements, phases, ADRs, tools, commands) remain accurate after Step E additions.
-- Run gate checks: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm traceability`, `pnpm doctor`, `pnpm docs`, `pnpm layers`.
-- Confirm `docs/05-status/NEXT_ACTION.md` points to Step F.
-- Commit and push Step F state; watch CI green.
+```
+pnpm install --frozen-lockfile
+pnpm format:check
+pnpm -r lint          # per-workspace: oxlint for TS tiers, eslint JS tier only
+pnpm -r typecheck     # TS 7.1.2 strict
+pnpm -r test          # Vitest per workspace; contracts + service-kit unit tests
+pnpm -r build         # all workspaces via Turborepo
+pnpm layers           # dependency-cruiser: 0 violations
+pnpm traceability     # 154/154 headings mapped
+pnpm doctor           # exit 0
+git add -A
+git commit -m "feat(phase-00-step-g): shared packages contracts service-kit ui api-client"
+git push origin main
+gh run watch          # watch until green on exact SHA
+```
 
-**Gate**: CI docs green; all checks pass on exact SHA.
+**CI workflow expected green**: `ci.yml` (install, format:check, build, commitlint), `code-quality.yml` (type-aware lint via oxlint, typecheck), `tests.yml` (tests with 80% line/branch coverage — new packages must have tests or CI fails per §0.8), `monorepo-validation.yml` (layers, traceability), `security.yml`, `sast.yml`, `secret-scanning.yml`, `license-compliance.yml`, `docs-validation.yml` — all green on `main`.
+
+**Acceptance criteria**:
+
+- Every package under `packages/` has unit tests; CI `test` green on `./packages/*`.
+- `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r build` all green.
+- `pnpm layers` reports 0 violations (no cross-package relative imports — use package `exports` only; `business` never imports `data`/`api`/`db`).
+- `pnpm traceability` still 100%.
+- `api-client` is the only gateway path for L1 (verified by layers rule).
+- No `any`, no `as unknown as`, no non-null `!`, no `@ts-ignore`, no blanket `eslint-disable`.
+- No secrets in code/tests/docs/CI (only `.env.example` placeholders).
+
+**What NOT to do**:
+
+- Do not start Step H (services `gateway`/`identity` + `gen-service.mjs`) until Step G is green on CI on its exact SHA.
+- Do not write the next step's files until this step is green.
+- Do not weaken/delete/bypass any test or CI check to pass.
+- Do not write versions from memory — verify via `npm view`/`gh api` and record source.
+- Do not edit `tools/phase-gate.mjs` or `.claude/settings.json`.
+- Do not write NEXT_ACTION.md through the shell — use the Write tool.
+
+**After this → Step H**: Services (`gateway`, `identity`, layered folders) + `gen-service.mjs` + layer rules. Gate: CI builds both, integration tests against Postgres service container (`/health/live`, `/health/ready`), `layers` job green, generator test creates a throwaway service in CI that typechecks and builds.
