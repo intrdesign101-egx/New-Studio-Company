@@ -30,7 +30,7 @@ catalog:
   # Linting (oxlint 1.99.0, oxlint-tsgolint 7.1.2000)
   oxlint: 1.99.0
   oxlint-tsgolint: 7.1.2000
-  # ESLint is kept for JS-tier only; see eslint.config.mjs
+  # ESLint is kept for JS-tier only; see eslint.config.mjs. Not in catalog since TS 7.1.2 is incompatible.
   # Build orchestration (turbo 2.11.17)
   turbo: 2.11.17
   # Git hooks & commit lint (husky 9.1.7 / lint-staged 17.7.1 / commitlint 21.3.0)
