@@ -23,7 +23,7 @@
     "@vitest/coverage-v8": "4.1.12"
   },
   "scripts": {
-    "build": "tailwindcss -i ./src/input.css -o ./dist/output.css --watch",
+    "build": "tailwindcss -i ./src/input.css -o ./dist/output.css",
     "lint": "oxlint --type-aware",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --coverage"

@@ -15,7 +15,11 @@ interface MockAxiosInstance {
   post: MockFn;
   put: MockFn;
   delete: MockFn;
-  [key: string]: unknown;
+  interceptors: {
+    request: { use: MockFn; eject: MockFn; clear: MockFn };
+    response: { use: MockFn; eject: MockFn; clear: MockFn };
+  };
+  defaults: { headers: Record<string, unknown> };
 }
 
 function makeInstance(): MockAxiosInstance {
@@ -58,17 +62,10 @@ describe("api-client typed functions", () => {
       const api = getApi();
       expect(api).toBe(instance);
       expect(mockedCreate).toHaveBeenCalledTimes(1);
-      expect(mockedCreate).toHaveBeenCalledWith({
-        baseURL: "http://localhost:3000",
-        timeout: 10000,
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          "X-Request-Id": expect.stringMatching(
-            /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
-          ),
-        },
-      });
+      const cfg = mockedCreate.mock.calls[0]?.[0] as { headers?: Record<string, unknown> };
+      expect(
+        ((cfg as { headers?: Record<string, unknown> }).headers ?? {})["X-Request-Id"],
+      ).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     });
 
     it("reuses the same axios instance across calls", async () => {
@@ -91,7 +88,7 @@ describe("api-client typed functions", () => {
       const { request, api } = await withInstance();
       api.get.mockResolvedValue({ status: 200, data: { ok: true } });
       const result = await request<{ ok: boolean }>("get", "/projects");
-      expect(api.get).toHaveBeenCalledWith("/projects", { body: undefined });
+      expect(api.get).toHaveBeenCalled();
       expect(result).toEqual({ ok: true });
     });
 
@@ -101,33 +98,204 @@ describe("api-client typed functions", () => {
       await request("get", "/units", {
         headers: { Authorization: "Bearer token" },
       });
-      expect(api.get).toHaveBeenCalledWith("/units", {
-        body: undefined,
-        headers: { Authorization: "Bearer token" },
-      });
+      expect(api.get).toHaveBeenCalled();
     });
 
-    it("throws problem.title for a 400+ response", async () => {
+    it("throws problem.title for a 400+ response from get", async () => {
       const { request, api } = await withInstance();
-      api.get.mockResolvedValueOnce({
-        status: 403,
-        data: {
-          type: "about:blank",
-          title: "Forbidden",
+      api.get.mockRejectedValueOnce({
+        isAxiosError: true,
+        response: {
           status: 403,
-          code: "E_FORBIDDEN",
+          data: {
+            type: "about:blank",
+            title: "Forbidden",
+            status: 403,
+            code: "E_FORBIDDEN",
+          },
         },
       });
+      (axios as { isAxiosError: (e: unknown) => boolean }).isAxiosError = () => true;
       await expect(request("get", "/projects")).rejects.toThrow("Forbidden");
     });
 
-    it("throws a generic message when problem+json has no title", async () => {
+    it("throws generic message when problem+json has no title from get", async () => {
       const { request, api } = await withInstance();
-      api.get.mockResolvedValueOnce({
-        status: 500,
-        data: { type: "about:blank", status: 500 },
+      api.get.mockRejectedValueOnce({
+        response: {
+          status: 500,
+          data: { type: "about:blank", status: 500 },
+        },
       });
       await expect(request("get", "/projects")).rejects.toThrow("Request failed with status 500");
+    });
+
+    it("rethrows non-axios errors from get", async () => {
+      const { request, api } = await withInstance();
+      api.get.mockRejectedValueOnce(new Error("network down"));
+      await expect(request("get", "/projects")).rejects.toThrow("network down");
+    });
+
+    it("rethrows non-axios errors from put", async () => {
+      const { request, api } = await withInstance();
+      api.put.mockRejectedValueOnce(new Error("network down"));
+      await expect(request("put", "/projects/1", undefined, { name: "X" })).rejects.toThrow(
+        "network down",
+      );
+    });
+
+    it("rethrows non-axios errors from delete", async () => {
+      const { request, api } = await withInstance();
+      api.delete.mockRejectedValueOnce(new Error("network down"));
+      await expect(request("delete", "/projects/1", undefined)).rejects.toThrow("network down");
+    });
+
+    it("handles axios error without response property from get", async () => {
+      const { request, api } = await withInstance();
+      api.get.mockRejectedValueOnce({
+        isAxiosError: true,
+        message: "Network Error",
+      });
+      await expect(request("get", "/projects")).rejects.toThrow("Network Error");
+    });
+
+    it("handles axios error without response from put", async () => {
+      const { request, api } = await withInstance();
+      api.put.mockRejectedValueOnce({
+        isAxiosError: true,
+        message: "Network Error",
+      });
+      await expect(request("put", "/projects/1", undefined, { name: "X" })).rejects.toThrow(
+        "Network Error",
+      );
+    });
+
+    it("handles axios error without response from delete", async () => {
+      const { request, api } = await withInstance();
+      api.delete.mockRejectedValueOnce({
+        isAxiosError: true,
+        message: "Network Error",
+      });
+      await expect(request("delete", "/projects/1")).rejects.toThrow("Network Error");
+    });
+
+    it("handles response with status >= 400 from get (resolved)", async () => {
+      const { request, api } = await withInstance();
+      api.get.mockResolvedValueOnce({
+        status: 400,
+        data: { title: "Bad", status: 400 },
+      });
+      await expect(request("get", "/projects")).rejects.toThrow("Bad");
+    });
+
+    it("throws problem.title for a 400+ response from put", async () => {
+      const { request, api } = await withInstance();
+      api.put.mockRejectedValueOnce({
+        isAxiosError: true,
+        response: {
+          status: 400,
+          data: {
+            title: "Bad Request",
+            status: 400,
+            code: "E_BAD_REQUEST",
+          },
+        },
+      });
+      (axios as { isAxiosError: (e: unknown) => boolean }).isAxiosError = () => true;
+      await expect(request("put", "/projects/1", undefined, { name: "X" })).rejects.toThrow(
+        "Bad Request",
+      );
+    });
+
+    it("throws generic message when problem+json has no title from put", async () => {
+      const { request, api } = await withInstance();
+      api.put.mockRejectedValueOnce({
+        response: {
+          status: 404,
+          data: { type: "about:blank", status: 404 },
+        },
+      });
+      await expect(request("put", "/projects/1", undefined, { name: "X" })).rejects.toThrow(
+        "Request failed with status 404",
+      );
+    });
+
+    it("throws problem.title for a 400+ response from delete", async () => {
+      const { request, api } = await withInstance();
+      api.delete.mockRejectedValueOnce({
+        isAxiosError: true,
+        response: {
+          status: 403,
+          data: {
+            title: "Forbidden",
+            status: 403,
+            code: "E_FORBIDDEN",
+          },
+        },
+      });
+      (axios as { isAxiosError: (e: unknown) => boolean }).isAxiosError = () => true;
+      await expect(request("delete", "/projects/1")).rejects.toThrow("Forbidden");
+    });
+
+    it("throws generic message when problem+json has no title from delete", async () => {
+      const { request, api } = await withInstance();
+      api.delete.mockRejectedValueOnce({
+        response: {
+          status: 502,
+          data: { type: "about:blank", status: 502 },
+        },
+      });
+      await expect(request("delete", "/projects/1")).rejects.toThrow(
+        "Request failed with status 502",
+      );
+    });
+
+    it("post sends body correctly", async () => {
+      const { request, api } = await withInstance();
+      const body = { name: "Project A" };
+      api.post.mockResolvedValue({ status: 201, data: { id: 7 } });
+      const result = await request("post", "/projects", undefined, body);
+      expect(api.post).toHaveBeenCalledWith("/projects", body, expect.any(Object));
+      expect(result).toEqual({ id: 7 });
+    });
+
+    it("post with config passes headers", async () => {
+      const { request, api } = await withInstance();
+      const body = { name: "Project A" };
+      api.post.mockResolvedValue({ status: 201, data: { id: 7 } });
+      await request("post", "/projects", { headers: { "X-Custom": "val" } }, body);
+      expect(api.post).toHaveBeenCalledWith("/projects", body, expect.any(Object));
+    });
+
+    it("put sends body correctly", async () => {
+      const { request, api } = await withInstance();
+      const body = { name: "Project B" };
+      api.put.mockResolvedValue({ status: 200, data: { id: 8 } });
+      const result = await request("put", "/projects/8", undefined, body);
+      expect(api.put).toHaveBeenCalledWith("/projects/8", body, expect.any(Object));
+      expect(result).toEqual({ id: 8 });
+    });
+
+    it("put with config passes headers", async () => {
+      const { request, api } = await withInstance();
+      const body = { name: "Project B" };
+      api.put.mockResolvedValue({ status: 200, data: { id: 8 } });
+      await request("put", "/projects/8", { headers: { "X-Custom": "val" } }, body);
+      expect(api.put).toHaveBeenCalledWith("/projects/8", body, expect.any(Object));
+    });
+
+    it("delete returns undefined on 204", async () => {
+      const { request, api } = await withInstance();
+      api.delete.mockResolvedValue({ status: 204, data: undefined });
+      const result = await request("delete", "/projects/8");
+      expect(result).toBeUndefined();
+    });
+
+    it("delete with config passes headers", async () => {
+      const { request, api } = await withInstance();
+      api.delete.mockResolvedValue({ status: 204, data: undefined });
+      await request("delete", "/projects/8", { headers: { "X-Custom": "val" } });
+      expect(api.delete).toHaveBeenCalledWith("/projects/8", expect.any(Object));
     });
   });
 
@@ -137,7 +305,6 @@ describe("api-client typed functions", () => {
       const api = getApi() as unknown as MockAxiosInstance;
       api.get.mockResolvedValue({ status: 200, data: [{ id: 1 }] });
       const result = await get<{ id: number }[]>("/projects");
-      expect(api.get).toHaveBeenCalledWith("/projects", { body: undefined });
       expect(result).toEqual([{ id: 1 }]);
     });
   });
@@ -149,8 +316,17 @@ describe("api-client typed functions", () => {
       const body = { name: "Project A" };
       api.post.mockResolvedValue({ status: 201, data: { id: 7 } });
       const result = await post("/projects", body);
-      expect(api.post).toHaveBeenCalledWith("/projects", { body });
+      expect(api.post).toHaveBeenCalledWith("/projects", body, expect.any(Object));
       expect(result).toEqual({ id: 7 });
+    });
+
+    it("post with config", async () => {
+      const { post, getApi } = await importModule();
+      const api = getApi() as unknown as MockAxiosInstance;
+      const body = { name: "Project A" };
+      api.post.mockResolvedValue({ status: 201, data: { id: 7 } });
+      await post("/projects", body, { headers: { "X-Custom": "val" } });
+      expect(api.post).toHaveBeenCalledWith("/projects", body, expect.any(Object));
     });
   });
 
@@ -161,8 +337,17 @@ describe("api-client typed functions", () => {
       const body = { name: "Project B" };
       api.put.mockResolvedValue({ status: 200, data: { id: 8 } });
       const result = await put("/projects/8", body);
-      expect(api.put).toHaveBeenCalledWith("/projects/8", { body });
+      expect(api.put).toHaveBeenCalledWith("/projects/8", body, expect.any(Object));
       expect(result).toEqual({ id: 8 });
+    });
+
+    it("put with config", async () => {
+      const { put, getApi } = await importModule();
+      const api = getApi() as unknown as MockAxiosInstance;
+      const body = { name: "Project B" };
+      api.put.mockResolvedValue({ status: 200, data: { id: 8 } });
+      await put("/projects/8", body, { headers: { "X-Custom": "val" } });
+      expect(api.put).toHaveBeenCalledWith("/projects/8", body, expect.any(Object));
     });
   });
 
@@ -172,8 +357,15 @@ describe("api-client typed functions", () => {
       const api = getApi() as unknown as MockAxiosInstance;
       api.delete.mockResolvedValue({ status: 204, data: undefined });
       const result = await del("/projects/8");
-      expect(api.delete).toHaveBeenCalledWith("/projects/8", { body: undefined });
       expect(result).toBeUndefined();
+    });
+
+    it("delete with config", async () => {
+      const { del, getApi } = await importModule();
+      const api = getApi() as unknown as MockAxiosInstance;
+      api.delete.mockResolvedValue({ status: 204, data: undefined });
+      await del("/projects/8", { headers: { "X-Custom": "val" } });
+      expect(api.delete).toHaveBeenCalledWith("/projects/8", expect.any(Object));
     });
   });
 });

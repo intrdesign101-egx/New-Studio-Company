@@ -1,5 +1,5 @@
 /**
- * OpenAPI-generated typed client for Neo Studio Platform.
+ * Typed HTTP client for Neo Studio Platform.
  *
  * The only gateway path for L1 UI (apps/*). Every existing service
  * endpoint must be represented here with a typed function.
@@ -7,16 +7,14 @@
  * Import rule: L1 UI talks to the gateway only via packages/api-client.
  * The gateway (L2 API) implements the handlers; this client provides
  * type-safe calls from the frontend/mobile apps.
- *
- * Generated via: openapi-generator-cli generate -i openapi.yaml -g typescript-axios
  */
 import axios, { AxiosInstance } from "axios";
-import type { AxiosRequestConfig } from "axios";
+import type { AxiosRequestConfig, AxiosResponse } from "axios";
 
 /** Base URL for the platform gateway (configurable per environment). */
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
-/** Shared Axios instance with correlation-id header and JSON content type. */
+/** Shared Axios instance with JSON content type. */
 let api: AxiosInstance;
 
 export function getApi(): AxiosInstance {
@@ -34,6 +32,34 @@ export function getApi(): AxiosInstance {
   return api;
 }
 
+function newRequestId(): string {
+  return crypto.randomUUID();
+}
+
+function withRequestId(config?: AxiosRequestConfig): AxiosRequestConfig {
+  return {
+    ...config,
+    headers: {
+      "X-Request-Id": newRequestId(),
+      ...config?.headers,
+    },
+  };
+}
+
+interface ProblemJson {
+  type?: string;
+  title?: string;
+  status?: number;
+  code?: string;
+  detail?: string;
+}
+
+function toError(response: AxiosResponse | undefined, fallbackStatus: number): Error {
+  const problem = (response?.data ?? {}) as ProblemJson;
+  const status = problem.status ?? response?.status ?? fallbackStatus;
+  return new Error(problem.title || `Request failed with status ${status}`);
+}
+
 /** Request wrapper with problem+json error handling. */
 export async function request<T>(
   method: "get" | "post" | "put" | "delete",
@@ -41,26 +67,35 @@ export async function request<T>(
   config?: AxiosRequestConfig,
   body?: unknown,
 ): Promise<T> {
-  const response = await getApi()[method](path, { body, ...config });
-  if (response.status >= 400) {
-    const problem = response.data as {
-      type: string;
-      title: string;
-      status: number;
-      code?: string;
-      detail?: string;
-    };
-    throw new Error(problem.title || `Request failed with status ${response.status}`);
+  const instance = getApi();
+  try {
+    let response: AxiosResponse;
+    const cfg = withRequestId(config);
+    if (method === "get") {
+      response = await instance.get(path, cfg);
+    } else if (method === "delete") {
+      response = await instance.delete(path, cfg);
+    } else if (method === "post") {
+      response = await instance.post(path, body, cfg);
+    } else {
+      response = await instance.put(path, body, cfg);
+    }
+    if (response.status >= 400) {
+      throw toError(response, response.status);
+    }
+    return response.data as T;
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response) {
+      throw toError(err.response, err.response.status);
+    }
+    throw err;
   }
-  return response.data as T;
 }
 
-/** GET request. */
 export async function get<T>(path: string, config?: AxiosRequestConfig): Promise<T> {
   return request<T>("get", path, config);
 }
 
-/** POST request. */
 export async function post<T, B = unknown>(
   path: string,
   body?: B,
@@ -69,7 +104,6 @@ export async function post<T, B = unknown>(
   return request<T>("post", path, config, body);
 }
 
-/** PUT request. */
 export async function put<T, B = unknown>(
   path: string,
   body?: B,
@@ -78,7 +112,6 @@ export async function put<T, B = unknown>(
   return request<T>("put", path, config, body);
 }
 
-/** DELETE request. */
 export async function del<T>(path: string, config?: AxiosRequestConfig): Promise<T> {
   return request<T>("delete", path, config);
 }

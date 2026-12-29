@@ -80,8 +80,8 @@ describe("logicalSpace", () => {
 
 describe("RTL re-exports from i18n", () => {
   it("rtl returns logical classes", () => {
-    expect(rtl("start")).toBe("start-left");
-    expect(rtl("end")).toBe("end-left");
+    expect(rtl("start")).toBe("ms");
+    expect(rtl("end")).toBe("me");
   });
 
   it("cnRtl joins classes and filters falsy values", () => {
