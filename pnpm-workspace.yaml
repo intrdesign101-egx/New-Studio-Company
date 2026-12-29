@@ -89,6 +89,9 @@ minimumReleaseAgeExclude:
   - "@oxlint/binding-win32-ia32-msvc@1.99.0"
   - "@oxlint/binding-win32-x64-msvc@1.99.0"
   - "@simple-libs/stream-utils@2.0.1"
+  # Expo SDK 58 packages published within the last 10080 minutes (7 days).
+  - "expo-linking@58.0.18"
+  - "expo-router@58.1.2"
   # Locked dependencies published within the last 10080 minutes (7 days).
   - "cacheable@2.6.0"
   - "conventional-changelog-angular@9.4.3"

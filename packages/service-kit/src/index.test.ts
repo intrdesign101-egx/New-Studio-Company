@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { problemJson, type ProblemDetails } from "./index.js";
+import { ServiceConfigSchema, loadServiceConfig } from "./config.js";
 
-describe("problemJson (RFC 9457)", () => {
+describe("problemJson (RFC 9457) from service-kit", () => {
   it("builds a minimal problem+json with type, title, status and code", () => {
     const body: ProblemDetails = problemJson(400, "VALIDATION_FAILED", "Validation Failed");
 
@@ -60,5 +61,75 @@ describe("problemJson (RFC 9457)", () => {
     for (const status of [400, 401, 403, 404, 409, 422, 429, 500, 502, 503]) {
       expect(problemJson(status, "X", "X").status).toBe(status);
     }
+  });
+
+  it("type is always about:blank", () => {
+    for (const status of [400, 403, 500]) {
+      expect(problemJson(status, "CODE", "Title").type).toBe("about:blank");
+    }
+  });
+});
+
+describe("ServiceConfig validation", () => {
+  it("accepts valid config with all fields", () => {
+    const config = loadServiceConfig({
+      apiUrl: "https://api.example.com",
+      environment: "production",
+      port: 443,
+      logLevel: "warn",
+    });
+    expect(config.apiUrl).toBe("https://api.example.com");
+    expect(config.environment).toBe("production");
+    expect(config.port).toBe(443);
+    expect(config.logLevel).toBe("warn");
+  });
+
+  it("applies defaults for optional fields", () => {
+    const config = loadServiceConfig({
+      apiUrl: "http://localhost:3000",
+      environment: "development",
+    });
+    expect(config.port).toBe(3000);
+    expect(config.logLevel).toBe("info");
+  });
+
+  it("rejects non-URL apiUrl", () => {
+    expect(() => loadServiceConfig({ apiUrl: "not-a-url", environment: "development" })).toThrow(
+      /apiUrl/,
+    );
+  });
+
+  it("rejects invalid environment", () => {
+    expect(() =>
+      loadServiceConfig({ apiUrl: "http://localhost:3000", environment: "prod" }),
+    ).toThrow(/environment/);
+  });
+
+  it("rejects port out of range", () => {
+    expect(() =>
+      loadServiceConfig({ apiUrl: "http://localhost:3000", environment: "development", port: 0 }),
+    ).toThrow(/port/);
+
+    expect(() =>
+      loadServiceConfig({
+        apiUrl: "http://localhost:3000",
+        environment: "development",
+        port: 99999,
+      }),
+    ).toThrow(/port/);
+  });
+
+  it("rejects missing apiUrl", () => {
+    expect(() => loadServiceConfig({ environment: "development" })).toThrow(/apiUrl/);
+  });
+
+  it("rejects missing environment", () => {
+    expect(() => loadServiceConfig({ apiUrl: "http://localhost:3000" })).toThrow(/environment/);
+  });
+
+  it("ServiceConfigSchema is the zod schema behind loadServiceConfig", () => {
+    expect(() =>
+      ServiceConfigSchema.parse({ apiUrl: "http://localhost", environment: "development" }),
+    ).not.toThrow();
   });
 });

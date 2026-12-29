@@ -1,11 +1,11 @@
 /**
  * Shared service infrastructure.
  *
- * Current scope: configuration schema, request context, problem+json filter
- * helpers and idempotency helpers. Interfaces are declared here so services can
- * depend on `service-kit` without framework or ORM imports (ADR-0017, L3/L4).
+ * Current scope: configuration schema, problem+json filter helpers.
+ * `service-kit` stays pure TS: no framework or ORM imports (ADR-0017, L3/L4).
  */
-export type ServiceConfig = Record<string, string>;
+export type { ServiceConfig } from "./config.js";
+export { ServiceConfigSchema, loadServiceConfig } from "./config.js";
 
 /**
  * Minimal interface shared by every service: how a service reports its state.

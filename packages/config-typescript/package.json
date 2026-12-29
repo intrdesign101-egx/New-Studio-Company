@@ -9,6 +9,10 @@
     "./base.json": "./tsconfig.base.json"
   },
   "files": [
-    "tsconfig.base.json"
-  ]
+    "tsconfig.base.json",
+    "tsconfig.json"
+  ],
+  "scripts": {
+    "lint": "oxlint --type-aware"
+  }
 }

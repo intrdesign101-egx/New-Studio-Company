@@ -1,0 +1,17 @@
+{
+  "appTitle": "نيو ستوديو",
+  "appSubtitle": "منصة إنهاء وتشطيب الداخلي",
+  "navHome": "الرئيسية",
+  "navProfile": "الملف الشخصي",
+  "navSettings": "الإعدادات",
+  "login": "تسجيل الدخول",
+  "logout": "تسجيل الخروج",
+  "errorUnknown": "حدث خطأ غير معروف",
+  "loading": "جاري التحميل",
+  "save": "حفظ",
+  "cancel": "إلغاء",
+  "requiredField": "هذا الحقل مطلوب",
+  "invalidInput": "إدخال غير صالح",
+  "saveSuccess": "تم الحفظ بنجاح",
+  "deleteSuccess": "تم الحذف بنجاح"
+}

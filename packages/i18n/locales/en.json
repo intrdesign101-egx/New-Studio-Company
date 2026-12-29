@@ -1,0 +1,17 @@
+{
+  "appTitle": "Neo Studio",
+  "appSubtitle": "Finishing & Interior Fit‑Out Platform",
+  "navHome": "Home",
+  "navProfile": "Profile",
+  "navSettings": "Settings",
+  "login": "Login",
+  "logout": "Logout",
+  "errorUnknown": "An unknown error occurred",
+  "loading": "Loading",
+  "save": "Save",
+  "cancel": "Cancel",
+  "requiredField": "This field is required",
+  "invalidInput": "Invalid input",
+  "saveSuccess": "Changes saved successfully",
+  "deleteSuccess": "Item deleted successfully"
+}

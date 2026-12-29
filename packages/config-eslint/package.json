@@ -1,0 +1,29 @@
+{
+  "name": "@neo-studio/config-eslint",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared ESLint flat-config presets: base, node, nest, next, expo (+ security rules).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    "./base": "./flat-config.base.mjs",
+    "./node": "./flat-config.node.mjs",
+    "./nest": "./flat-config.nest.mjs",
+    "./next": "./flat-config.next.mjs",
+    "./expo": "./flat-config.expo.mjs"
+  },
+  "files": [
+    "flat-config.base.mjs",
+    "flat-config.node.mjs",
+    "flat-config.nest.mjs",
+    "flat-config.next.mjs",
+    "flat-config.expo.mjs"
+  ],
+  "scripts": {
+    "lint": "oxlint --type-aware"
+  },
+  "devDependencies": {
+    "@neo-studio/config-typescript": "workspace:*",
+    "@types/node": "24.12.0"
+  }
+}

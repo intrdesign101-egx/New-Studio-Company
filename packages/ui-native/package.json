@@ -1,0 +1,28 @@
+{
+  "name": "@neo-studio/ui-native",
+  "version": "0.0.0",
+  "private": true,
+  "description": "NativeWind tokens + primitives for mobile (Expo 58 / React Native 0.89). Restyle point for L1 UI.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "react-native": "0.89.0",
+    "expo": "58.0.0",
+    "expo-router": "58.1.2",
+    "nativewind": "4.2.7",
+    "@neo-studio/i18n": "workspace:*"
+  },
+  "devDependencies": {
+    "@neo-studio/config-typescript": "workspace:*",
+    "@neo-studio/config-eslint": "workspace:*",
+    "@types/node": "24.12.0",
+    "metro-react-native-babel-preset": "0.77.0",
+    "vitest": "4.1.12",
+    "@vitest/coverage-v8": "4.1.12"
+  },
+  "scripts": {
+    "lint": "oxlint --type-aware",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage"
+  }
+}

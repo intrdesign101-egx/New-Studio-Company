@@ -1,0 +1,31 @@
+{
+  "name": "@neo-studio/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Arabic/English i18n resources + RTL helpers for web and native.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    "./ar": "./locales/ar.json",
+    "./en": "./locales/en.json",
+    "./rtel": "./src/index.ts"
+  },
+  "files": [
+    "locales/ar.json",
+    "locales/en.json",
+    "src"
+  ],
+  "scripts": {
+    "lint": "oxlint --type-aware",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@neo-studio/config-typescript": "workspace:*",
+    "@types/node": "24.12.0",
+    "vitest": "4.1.12",
+    "@vitest/coverage-v8": "4.1.12",
+    "jsdom": "^26.0.0",
+    "jsdom": "^26.0.0"
+  }
+}

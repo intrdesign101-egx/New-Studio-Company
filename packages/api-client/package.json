@@ -1,0 +1,35 @@
+{
+  "name": "@neo-studio/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "OpenAPI-generated typed client, the only gateway path for L1 UI (apps/*). Wire to every existing service endpoint.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    "/": "./dist/index.js"
+  },
+  "files": [
+    "dist/index.js",
+    "dist/index.d.ts"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "lint": "oxlint --type-aware"
+  },
+  "dependencies": {
+    "axios": "1.8.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@neo-studio/config-typescript": "workspace:*",
+    "@neo-studio/config-eslint": "workspace:*",
+    "@types/node": "24.12.0",
+    "openapi-generator-cli": "1.0.0",
+    "vitest": "4.1.12",
+    "@vitest/coverage-v8": "4.1.12"
+  }
+}
