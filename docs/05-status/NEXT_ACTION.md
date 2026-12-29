@@ -16,7 +16,7 @@
 8. ✅ Committed as `a1c6aa9` (docs: add all Step D architecture docs and ADRs), pushed to `origin/main`.
 9. ✅ CI green on `a1c6aa9`: all 9 workflows pass (docs-validation run #52009615535 success).
 
-**Gate**: CI docs job green on `a1c6aa9`. Verified table row added to CURRENT_STATUS.md for `pnpm docs` (run #52009615535).
+**Gate**: CI docs job green on `a1c6aa9`. Tree committed pushed green on SHA `90fdf06` (Step E coverage-tables F4 fix + Step F preparations). Verified table row added to CURRENT_STATUS.md for `pnpm docs` (run #52009615535).
 
 ## Step E — Phases + Roadmap ✅ COMPLETE
 
