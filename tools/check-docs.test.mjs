@@ -21,6 +21,7 @@ import {
   findCycles,
   findForwardDeps,
   checkRoadmapDependsOn,
+  checkArchDocSections,
 } from "./check-docs.mjs";
 import { readFileSync } from "node:fs";
 import { join as pathJoin } from "node:path";
@@ -596,6 +597,83 @@ describe("check-docs ROADMAP Depends-on alignment", () => {
     assert.ok(
       problems.some((p) => p.includes("PHASE-05") && p.includes("extra")),
       `expected extra-dep problem, got: ${JSON.stringify(problems)}`,
+    );
+  });
+});
+
+describe("check-docs architecture doc §3.4 required sections", () => {
+  const ARCH_DIR = pathJoin(ROOT, "docs", "03-architecture");
+
+  function readArch(doc) {
+    return readFileSync(pathJoin(ARCH_DIR, doc), "utf8");
+  }
+
+  it("current architecture docs pass all required sections (baseline)", () => {
+    const docs = [
+      "ARCHITECTURE.md",
+      "LAYERS.md",
+      "SERVICES.md",
+      "DATA.md",
+      "SECURITY.md",
+      "API_STANDARDS.md",
+      "EVENTS.md",
+      "DOMAIN_RULES.md",
+      "FRONTEND.md",
+      "DEVOPS.md",
+      "TESTING.md",
+      "REPO_STRUCTURE.md",
+      "NFR.md",
+    ];
+    for (const doc of docs) {
+      const content = readArch(doc);
+      const problems = checkArchDocSections(content, doc);
+      assert.deepEqual(
+        problems,
+        [],
+        `${doc} §3.4 sections should pass: ${JSON.stringify(problems)}`,
+      );
+    }
+  });
+
+  it("checkArchDocSections reports a missing required section", () => {
+    const content = "# Title\n\n## Some Other Section\n\nbody\n";
+    const problems = checkArchDocSections(content, "SECURITY.md");
+    assert.ok(
+      problems.some((p) => p.includes("missing §3.4 section: Authorization Model")),
+      `expected missing-section problem, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("checkArchDocSections reports an empty required section", () => {
+    const content =
+      "# Security Architecture\n\n## Non-Negotiable Security Rules (§0.3)\n\n\n## Authorization Model\n\n\n## Another Section\n\ncontent\n";
+    const problems = checkArchDocSections(content, "SECURITY.md");
+    assert.ok(
+      problems.some((p) => p.includes("empty §3.4 section: Authorization Model")),
+      `expected empty-section problem, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("checkArchDocSections treats a fenced block as non-empty content", () => {
+    const content =
+      "# Security Architecture\n\n## Non-Negotiable Security Rules (§0.3)\n\n```\ncode\n```\n";
+    const problems = checkArchDocSections(content, "SECURITY.md");
+    const empty = problems.some((p) => p.includes("empty §3.4 section"));
+    assert.equal(
+      empty,
+      false,
+      `expected no empty-section problem, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("checkArchDocSections returns no problems for a doc without a section map", () => {
+    // A doc not in the map yields a "no map" problem, which is intentional:
+    // it surfaces missing maps rather than silently skipping.
+    const content = "# Anything\n\n## Some Section\n\nbody\n";
+    const problems = checkArchDocSections(content, "UNKNOWN.md");
+    assert.ok(
+      problems.some((p) => p.includes("No §3.4 section map")),
+      `expected no-map problem, got: ${JSON.stringify(problems)}`,
     );
   });
 });

@@ -50,6 +50,150 @@ export const PHASE_HEADINGS = [
   "Step breakdown",
 ];
 
+// §3.4 required sections per architecture doc. Every listed section must exist;
+// sections in ARCH_REQUIRED_SECTIONS must also be non-empty. Grouping sections
+// whose content lives in subsections (e.g. SERVICES.md "Per-Service Detail") are
+// existence-only via ARCH_GROUPING_SECTIONS. Headings are matched
+// case-insensitively via normalizeHeading(), so a suffixed heading such as
+// "Foo (Mermaid stateDiagram-v2)" still satisfies "Foo".
+export const ARCH_REQUIRED_SECTIONS = {
+  "ARCHITECTURE.md": [
+    "Principles",
+    "System Architecture (C4 Context Diagram)",
+    "System Architecture (C4 Container Diagram)",
+    "Request Flow",
+    "Sync vs Async Rules",
+    "Failure Handling",
+    "ADR Summary",
+  ],
+  "LAYERS.md": [
+    "Layer Map",
+    "L1 — UI",
+    "L2 — API",
+    "L3 — Business Services",
+    "L4 — Data Layer",
+    "L5 — Database",
+    "Dependency Rules (machine-enforced)",
+    "Worked Request Example",
+    "Cross-Cutting Concern Placement",
+    "Enforcement Config",
+  ],
+  "SERVICES.md": ["Service Catalog", "Merge / Split Policy"],
+  "DATA.md": [
+    "Core Data Standards",
+    "Money",
+    "Audit Columns",
+    "Naming Conventions",
+    "Indexing Rules",
+    "Migration Policy — Expand / Contract",
+    "High-Level ERDs (one per service)",
+    "Open Decisions & Assumptions",
+  ],
+  "SECURITY.md": [
+    "Non-Negotiable Security Rules (§0.3)",
+    "Authorization Model",
+    "Server-Side Ownership Verification — Expanded",
+    "STRIDE Threat Summary per Product",
+    "Token Lifetimes & Session / Device Model",
+    "File Access (S3-compatible storage)",
+    "Secrets Management",
+    "Rate Limiting",
+    "PII Handling — Egypt PDPL Law 151/2020",
+    "Security Target",
+    "Audit Requirements",
+    "PDPL Mapping and Retention",
+    "Product Analytics (Customer App only)",
+    "Open Decisions & Assumptions",
+  ],
+  "API_STANDARDS.md": [
+    "REST Conventions",
+    "Common Headers",
+    "Standard Error Response",
+    "Errors Catalog",
+    "Pagination",
+    "Filtering",
+    "Idempotency",
+    "Optimistic Concurrency",
+    "Rate-Limit Headers",
+    "OpenAPI → Generated `packages/api-client`",
+    "Open Decisions & Assumptions",
+  ],
+  "EVENTS.md": [
+    "Event Topology",
+    "Standard Event Envelope",
+    "Event Naming Convention",
+    "Event Versioning",
+    "Transactional Outbox",
+    "DLQ / Retry Policy",
+    "Initial Event Catalog",
+  ],
+  "DOMAIN_RULES.md": [
+    "Invariants",
+    "Stage State Machine",
+    "Purchase Request State Machine",
+    "Ticket State Machine",
+    "Appointment State Machine",
+    "Quote / Contract State Machine",
+    "Account Activation State Machine",
+    "Handover State Machine",
+  ],
+  "FRONTEND.md": [
+    "Styling Strategy",
+    "Architecture",
+    "Design Tokens (Source of Truth)",
+    "Shared Primitives",
+    "How to Restyle",
+    "RTL and i18n",
+    "Auth",
+    "States",
+    "Accessibility",
+    "Mobile Specific",
+  ],
+  "DEVOPS.md": [
+    "Environments",
+    "CI/CD Workflows (§0.10)",
+    "CI/CD Pipeline",
+    "Deployment",
+    "Docker Strategy",
+    "Secrets and Key Management",
+    "Backups and RPO/RTO",
+    "Version Table (§0.2)",
+    "Supply Chain (§0.9)",
+    "Cost Notes",
+  ],
+  "TESTING.md": [
+    "Testing Pyramid",
+    "Tools by Layer",
+    "Coverage Gates",
+    "AuthZ Negative Tests",
+    "Contract Tests",
+    "E2E Scope",
+    "Mobile Testing",
+    "§2.5 Required CI Tests",
+    "Local-then-CI Model and Residual Risk (§0.4)",
+    "Prohibited",
+  ],
+  "REPO_STRUCTURE.md": [
+    "Folder Purpose (top-level)",
+    "Cross-Folder Import Rules (machine-enforced)",
+  ],
+  "NFR.md": [
+    "Availability",
+    "Latency Budgets",
+    "Performance Budgets — Break-Build Rule",
+    "Scale Assumptions (Validate with owner)",
+    "Data Retention",
+    "RPO / RTO (matches DEVOPS.md)",
+    "Open Decisions & Assumptions",
+  ],
+};
+
+// Sections whose body is intentionally empty because their content lives in
+// subsections. Required to exist, but not required to be non-empty.
+export const ARCH_GROUPING_SECTIONS = {
+  "SERVICES.md": ["Per-Service Detail"],
+};
+
 const ADR_COUNT = 22;
 export const ADR_DIR = join(DOCS, "04-adr");
 const ARCH_DIR = join(DOCS, "03-architecture");
@@ -733,7 +877,35 @@ async function checkArchitectureDocs() {
       fail(`Empty architecture doc: ${path}`);
     }
     await checkMermaidBlocks(content, path);
+    for (const p of checkArchDocSections(content, doc)) {
+      fail(p);
+    }
   }
+}
+
+/**
+ * §3.4: check one architecture doc for required non-empty sections.
+ * Returns a list of problem strings (empty when the doc passes).
+ */
+export function checkArchDocSections(content, doc) {
+  const problems = [];
+  const required = ARCH_REQUIRED_SECTIONS[doc];
+  const grouping = new Set(ARCH_GROUPING_SECTIONS[doc] ?? []);
+  if (!required && grouping.size === 0) {
+    problems.push(`No §3.4 section map for architecture doc: ${doc}`);
+    return problems;
+  }
+  const allSections = [...(required ?? []), ...grouping];
+  for (const section of allSections) {
+    if (!sectionExists(content, section)) {
+      problems.push(`${doc} missing §3.4 section: ${section}`);
+      continue;
+    }
+    if (!grouping.has(section) && sectionIsEmpty(content, section)) {
+      problems.push(`${doc} empty §3.4 section: ${section}`);
+    }
+  }
+  return problems;
 }
 
 async function checkAdrs() {
