@@ -53,7 +53,7 @@ test("removed row fails validation", () => {
   const vPhases = validPhases();
   // remove one heading row by deleting a line containing a known heading
   const tampered = content.replace(
-    /\| 1\. إدارة الموارد البشرية والموظفين \(HR & Workforce\) \| Phase 01, Phase 03 \|/,
+    /\| 1\. إدارة الموارد البشرية والموظفين \(HR & Workforce\)[ \t]*\|[ \t]*Phase 01, Phase 03[ \t]*\|/,
     "",
   );
   const errors = validate(tampered, reqs, vPhases);
@@ -75,7 +75,7 @@ test("section under wrong file fails validation", () => {
   const vPhases = validPhases();
   // Move an ERP heading into the customer section by removing from ERP table only
   const tampered = content.replace(
-    /\| 1\. إدارة الموارد البشرية والموظفين \(HR & Workforce\) \| Phase 01, Phase 03 \|/,
+    /\| 1\. إدارة الموارد البشرية والموظفين \(HR & Workforce\)[ \t]*\|[ \t]*Phase 01, Phase 03[ \t]*\|/,
     "",
   );
   const errors = validate(tampered, reqs, vPhases);
