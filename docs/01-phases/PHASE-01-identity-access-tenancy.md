@@ -38,10 +38,16 @@ Establish the identity and access management system, authentication flows, autho
 
 ## Requirement references
 
-- ERP_COMPANY.md: §1 (HR & Workforce — user roles, authentication)
-- CUSTOMER_APP.md: §1 (Login & Account Security), §13 (Activity History)
-- ENGINEER_APP.md: §1 (Login & Account Security), §21 (Profile & Settings)
-- BOOTSTRAP_PROMPT.md: §0.3 (security rules — authN/authZ, JWT, passwords)
+- ERP_COMPANY.md: §1 (إدارة الموارد البشرية والموظفين (HR & Workforce))
+- CUSTOMER_APP.md: الثانية: تسجيل الدخول
+- CUSTOMER_APP.md: الرابعة: حماية الحساب
+- CUSTOMER_APP.md: السادسة: الجلسات والأجهزة
+- CUSTOMER_APP.md: السابعة: حالات الحساب
+- CUSTOMER_APP.md: الثامنة: قواعد الأمان والحوكمة
+- CUSTOMER_APP.md: التاسعة: حذف الحساب
+- ENGINEER_APP.md: §1 (Login & Account Security)
+- ENGINEER_APP.md: §21 (Profile & Settings)
+- BOOTSTRAP_PROMPT.md: §0.3 (Security rules)
 
 ## Depends on
 
@@ -124,8 +130,9 @@ stateDiagram-v2
   - Auth screens: login, register and logout; remember me (expo-secure-store); locale selector; RTL layout
   - Session/account screen: profile view (name/email/phone update; national ID mask view; role read-only; session activity and per-device logout), account deletion with consent confirmation
 - engineer-mobile:
-  - Auth screens: login, register and logout; remember me (expo-secure-store); locale selector; RTL layout
+  - Auth screens: login and logout; remember me (expo-secure-store); locale selector; RTL layout
   - Session/account screen: profile view (same as customer-mobile), account deletion with consent confirmation
+  - Engineer accounts are company-created only; no self-signup; role assigned by admin at provisioning
 
 ## Security & authorization rules
 
@@ -139,6 +146,7 @@ stateDiagram-v2
 - No CORS: * with credentials; no disabled TLS verification
 - Containers must not run as root; pin image digests; no latest tags; no curl | sh in Dockerfiles/CI
 - AuthZ tests for every endpoint including negative cases (other customer's resource, unassigned engineer, wrong tenant, expired/rotated token)
+- Engineer sees no prices, internal costs, profit margins, or financial data; customer sees only their own contract/unit/ticket data; server enforces ownership on every endpoint via assignment-scoped authz library
 
 ## Test plan
 
@@ -151,29 +159,32 @@ stateDiagram-v2
 
 ## Acceptance criteria
 
-- Register flow works without nationalId in the request body; user is created with auto-assigned role.
-- Login → JWT issuance → token verification → refresh → revoke flow tested in CI.
-- RBAC enforcement on all endpoints, including negative cases (other customer's resource, unassigned engineer, wrong tenant, expired/rotated token).
-- National ID: default "do not collect"; encryption/decryption works; masking; audit logging.
-- Gate: all authN/authZ tests pass in CI.
-- Registration rejects duplicate email/phone; E.164 (+20) phone validation enforced; Arabic-Indic digits normalised on input.
-- Correlation id present on every request; RFC 9457 problem+json errors contain no internal leakage.
-- Users cannot choose tenantId/customerId; role auto-assigned, cannot be raised by the user.
-- National ID never logged; never in events/analytics; dedicated permission required to view/mask.
-- Web auth uses httpOnly + Secure + SameSite cookies; mobile uses expo-secure-store; no sensitive data in AsyncStorage.
-- Containers run non-root; image digests pinned; no latest tags; no curl | sh in Dockerfiles/CI.
-- UUIDv7 ids are generated and validated on user creation and authentication across all services.
-- Per-tenant data isolation is verified: users can only access their own tenant's data; cross-tenant access returns 403.
-- MFA hook enrollment works; fallback codes are invalidated on use (linking point for TOTP integration, not full TOTP implementation).
-- Company-created staff accounts: an admin provisions the account and the server assigns the role from the request context; the client cannot submit a role, tenantId or customerId, and self-signup creates only the customer role.
-- login/logout/sessions/devices: login issues tokens, logout revokes the session, sessions are listed with device and last-used information, and one session or all sessions can be revoked per user (all sessions also revoked on password change).
-- Account deletion and consent: user-initiated account deletion with consent confirmation; erasure completes while retaining legally required records under the retention schedule, and consent capture records timestamp/version with an audit entry.
-- Password reset: requesting a reset returns no account-existence detail, the emailed token is CSPRNG-generated, single-use, expiry-bound and invalidated on reuse/use; the flow is rate-limited and rejected with 429 when exceeded.
-- Canonical role × permission matrix: Worker and Site Supervisor are present with explicit permissions, every role is backed by the matrix, and no endpoint is authorized outside it; an admin cannot grant a permission they do not hold.
-- Assignment-scoped authz library: a shared L3 library exposes ownership/assignment policy checks, every project/unit/task endpoint uses it server-side, and negative tests cover unassigned engineer, wrong tenant and other customer's resource with 403.
-- Audit log: authentication, role/permission changes, tenancy changes and consent changes produce append-only entries with actor, correlation id and timestamp; no user can edit or delete history.
-- Gateway JWT verification: the gateway rejects unsigned tokens, `alg: none`, HS256 and unknown `kid`, accepts identity JWKS with caching and bounded refresh, and returns 401 for expired or rotated tokens.
-- ERP shell + mobile auth screens: the ERP shell renders with RBAC-aware navigation derived from the matrix, login works, and customer-mobile and engineer-mobile each expose login/register/logout/session/account-deletion screens with the same auth contract.
+- [ ] Register flow works without nationalId in the request body; user is created with auto-assigned role.
+- [ ] Login → JWT issuance → token verification → refresh → revoke flow tested in CI.
+- [ ] RBAC enforcement on all endpoints, including negative cases (other customer's resource, unassigned engineer, wrong tenant, expired/rotated token).
+- [ ] National ID: default "do not collect"; encryption/decryption works; masking; audit logging.
+- [ ] Gate: all authN/authZ tests pass in CI.
+- [ ] Registration rejects duplicate email/phone; E.164 (+20) phone validation enforced; Arabic-Indic digits normalised on input.
+- [ ] Correlation id present on every request; RFC 9457 problem+json errors contain no internal leakage.
+- [ ] Users cannot choose tenantId/customerId; role auto-assigned, cannot be raised by the user.
+- [ ] National ID never logged; never in events/analytics; dedicated permission required to view/mask.
+- [ ] Web auth uses httpOnly + Secure + SameSite cookies; mobile uses expo-secure-store; no sensitive data in AsyncStorage.
+- [ ] Containers run non-root; image digests pinned; no latest tags; no curl | sh in Dockerfiles/CI.
+- [ ] UUIDv7 ids are generated and validated on user creation and authentication across all services.
+- [ ] Per-tenant data isolation is verified: users can only access their own tenant's data; cross-tenant access returns 403.
+- [ ] MFA hook enrollment works; fallback codes are invalidated on use (linking point for TOTP integration, not full TOTP implementation).
+- [ ] Company-created staff accounts: an admin provisions the account and the server assigns the role from the request context; the client cannot submit a role, tenantId or customerId, and self-signup creates only the customer role.
+- [ ] login/logout/sessions/devices: login issues tokens, logout revokes the session, sessions are listed with device and last-used information, and one session or all sessions can be revoked per user (all sessions also revoked on password change).
+- [ ] Account deletion and consent: user-initiated account deletion with consent confirmation; erasure completes while retaining legally required records under the retention schedule, and consent capture records timestamp/version with an audit entry.
+- [ ] Password reset: requesting a reset returns no account-existence detail, the emailed token is CSPRNG-generated, single-use, expiry-bound and invalidated on reuse/use; the flow is rate-limited and rejected with 429 when exceeded.
+- [ ] Canonical role × permission matrix: Worker and Site Supervisor are present with explicit permissions, every role is backed by the matrix, and no endpoint is authorized outside it; an admin cannot grant a permission they do not hold.
+- [ ] Assignment-scoped authz library: a shared L3 library exposes ownership/assignment policy checks, every project/unit/task endpoint uses it server-side, and negative tests cover unassigned engineer, wrong tenant and other customer's resource with 403.
+- [ ] Audit log: authentication, role/permission changes, tenancy changes and consent changes produce append-only entries with actor, correlation id and timestamp; no user can edit or delete history.
+- [ ] Gateway JWT verification: the gateway rejects unsigned tokens, `alg: none`, HS256 and unknown `kid`, accepts identity JWKS with caching and bounded refresh, and returns 401 for expired or rotated tokens.
+- [ ] ERP shell + mobile auth screens: the ERP shell renders with RBAC-aware navigation derived from the matrix, login works, and customer-mobile and engineer-mobile each expose login/register/logout/session/account-deletion screens with the same auth contract.
+- [ ] Engineer sees no prices, internal costs, profit margins, or financial data on any endpoint.
+- [ ] Customer sees only their own contract, unit, ticket, and payment data; cross-resource access returns 403.
+- [ ] Server-side ownership verification enforced on every endpoint (not UI-only): WHERE customer_id = :userId for customer resources, WHERE engineer_id = :userId for engineer resources, WHERE tenant_id = :tenantId for tenant-scoped resources.
 
 ## Risks & open decisions
 
@@ -204,10 +215,10 @@ stateDiagram-v2
 
 ## Step breakdown
 
-1.1 Build authentication use cases (login, register, refresh, revoke)
-1.2 Implement RBAC with role-based access control
-1.3 Set up tenancy model (per-tenant data isolation)
-1.4 Implement national ID field-level encryption
-1.5 Build erp-web auth UI (login, register, profile)
-1.6 Build mobile auth UI (login, register, profile)
-1.7 Write authN/authZ test suite
+1.1 Build authentication use cases (login, register, refresh, revoke) — CI: pnpm --filter=@neo-studio/auth test
+1.2 Implement RBAC with role-based access control — CI: pnpm --filter=@neo-studio/auth test
+1.3 Set up tenancy model (per-tenant data isolation) — CI: pnpm --filter=@neo-studio/auth test
+1.4 Implement national ID field-level encryption — CI: pnpm --filter=@neo-studio/auth test
+1.5 Build erp-web auth UI (login, register, profile) — CI: pnpm --filter=erp-web test
+1.6 Build mobile auth UI (login, register, profile) — CI: pnpm --filter=customer-mobile test && pnpm --filter=engineer-mobile test
+1.7 Write authN/authZ test suite — CI: pnpm test
