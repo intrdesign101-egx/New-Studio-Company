@@ -156,7 +156,7 @@ erDiagram
 - Server-side ownership on every org endpoint: no client-chosen department_id/manager_id
 - Feature-flagged leave requests: only visible/processable when flag enabled; audit log entry when flag state changes
 - Profile data shown in ENG §21 is read-only for engineers; engineers can view own profile only
-- National ID: not in org service (collected only where requirement needs it, separate service)
+- National ID: collected only where a requirement needs it; field-level encrypted (AES-256-GCM, keys from the key manager); masked in UI/API by default; dedicated permission; audited; never logged; never in events/analytics. Default: do not collect. (Not stored in org service; separate service handles collection)
 - **Engineer data isolation**: Engineer apps/services see only their own profile/org data; no access to other engineers' profiles, salaries, or internal HR data
 - **Customer data isolation**: Customer apps/services see no org/employee data; customer app has no access to org service endpoints
 - **Server-side enforcement**: Every endpoint enforces ownership checks including specific-resource ownership; hiding UI sections is not sufficient

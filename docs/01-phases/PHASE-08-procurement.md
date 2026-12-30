@@ -12,7 +12,7 @@ Deliver the `procurement` service for project-based purchasing: purchase request
 
 - Purchase requests linked to project, unit, room and stage, with material, specification, quantity, unit of measure, reason, needed date, priority and attachments
 - Suppliers
-- Supplier quotes with price and supplier, and their comparison
+- Supplier quotes with price and supplier, and their comparison (integer minor units or numeric(19,4) per ADR-0013)
 - Purchase request states from submission to delivery or closure
 - Approvals by configurable financial limits using the PHASE-02 approvals engine
 - Finance review of purchases

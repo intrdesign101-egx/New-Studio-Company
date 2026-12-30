@@ -107,6 +107,7 @@ stateDiagram-v2
 - Only assigned projects, units and tasks, enforced by the server
 - No prices, budgets, invoices or profit on any screen or response
 - Files open only after a server permission check
+- National ID: collected only where a requirement needs it; field-level encrypted (AES-256-GCM, keys from the key manager); masked in UI/API by default; dedicated permission; audited; never logged; never in events/analytics. Default: do not collect.
 
 ## Test plan
 

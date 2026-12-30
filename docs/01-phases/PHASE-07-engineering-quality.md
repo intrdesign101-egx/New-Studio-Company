@@ -111,6 +111,7 @@ stateDiagram-v2
 - A customer sees a stage as complete only after approval, and only released content without internal notes or costs
 - Work history cannot be edited or deleted
 - Every endpoint has negative authorization tests
+- National ID: collected only where a requirement needs it; field-level encrypted (AES-256-GCM, keys from the key manager); masked in UI/API by default; dedicated permission; audited; never logged; never in events/analytics. Default: do not collect.
 
 ## Test plan
 

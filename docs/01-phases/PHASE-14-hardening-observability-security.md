@@ -84,6 +84,7 @@ erDiagram
 - No open high or critical finding at exit without a written owner acceptance
 - Secrets only in the secret manager
 - Containers run as non-root with pinned digests
+- National ID: collected only where a requirement needs it; field-level encrypted (AES-256-GCM, keys from the key manager); masked in UI/API by default; dedicated permission; audited; never logged; never in events/analytics. Default: do not collect.
 
 ## Test plan
 

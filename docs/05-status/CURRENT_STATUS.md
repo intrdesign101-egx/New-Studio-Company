@@ -23,6 +23,7 @@
 
 ## Changelog
 
+- **2026-12-31**: (Step E fix) Fixed all 16 phase files to match BOOTSTRAP_PROMPT.md §0.3 security rules and ADR-0013 money formatting. Added complete National ID policy (collected only where required; AES-256-GCM encryption; masked by default; dedicated permission; audited; never logged; never in events/analytics; default: do not collect) to PHASE-00, PHASE-02, PHASE-03, PHASE-04, PHASE-05, PHASE-06, PHASE-07, PHASE-08, PHASE-09, PHASE-10, PHASE-11, PHASE-12, PHASE-13, PHASE-14. Added money format references `(integer minor units or numeric(19,4) per ADR-0013; rounding rules in packages/contracts)` to PHASE-04 (commission), PHASE-05 (contract value), PHASE-06 (budget), PHASE-08 (supplier quotes), PHASE-09 (VAT, all decimal fields), PHASE-13 (financial monitoring). PHASE-01 was already fully compliant. All gate checks pass locally (format:check, lint, typecheck, build, traceability, layers, doctor, docs, tests). Ready for CI verification.
 - **2026-12-25**: (Fix B) Restored `✅ VERIFIED` status in the table only for criteria proven by CI run URLs. Downgraded others to `—` until integrated into CI.
 - **2026-12-25**: (Fix A) Formatted `docs/05-status/` with prettier to resolve CI `format:check` failure. CI run 51751096424 **green** (success).
 - **2026-12-25**: Resolved pnpm PATH issue in CI by replacing broken corepack step with `pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda` (v4.1.0) before `setup-node`'s `cache: pnpm`. Push `8bcd1c5` triggered CI run 51744245998 **green** (success).

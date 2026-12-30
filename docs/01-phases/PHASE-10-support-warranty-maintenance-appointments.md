@@ -90,6 +90,7 @@ Appointment states are defined in DOMAIN_RULES.md (Requested, Confirmed, Resched
 - Attachments are accessible only after a permission check
 - Final handover cannot start before readiness approval
 - Every endpoint has negative authorization tests
+- National ID: collected only where a requirement needs it; field-level encrypted (AES-256-GCM, keys from the key manager); masked in UI/API by default; dedicated permission; audited; never logged; never in events/analytics. Default: do not collect.
 
 ## Test plan
 

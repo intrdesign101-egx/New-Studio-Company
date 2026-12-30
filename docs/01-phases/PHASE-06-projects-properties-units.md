@@ -15,7 +15,7 @@ Deliver the first part of the `projects` service: projects from approved contrac
 - Rooms inside a unit, each with a stable Room ID, area and dimensions when available
 - Configurable finishing-stage templates and stages per unit and room
 - Execution schedule
-- Project budget
+- Project budget (integer minor units or numeric(19,4) per ADR-0013)
 - Tasks with description, dates, priority, instructions and assignee
 - Assignment of the responsible engineer and team to projects and units
 - Project and unit status tracking
@@ -159,6 +159,7 @@ erDiagram
 - A customer reads only their own unit, rooms and 3D mapping, without budget, costs or internal notes
 - Engineer and worker responses never contain budget or financial values
 - Every endpoint has negative authorization tests
+- National ID: collected only where a requirement needs it; field-level encrypted (AES-256-GCM, keys from the key manager); masked in UI/API by default; dedicated permission; audited; never logged; never in events/analytics. Default: do not collect.
 
 ## Test plan
 

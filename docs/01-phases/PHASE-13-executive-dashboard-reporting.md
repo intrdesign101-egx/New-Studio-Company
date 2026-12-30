@@ -10,7 +10,7 @@ Deliver the `reporting` service with read models fed by events and the eight exe
 
 ## In scope
 
-- Executive overview of projects, units, contracts, revenue, expenses and department indicators
+- Executive overview of projects, units, contracts, revenue, expenses and department indicators (integer minor units or numeric(19,4) per ADR-0013; rounding rules in packages/contracts)
 - Financial monitoring
 - Project and execution monitoring
 - Employee and department monitoring

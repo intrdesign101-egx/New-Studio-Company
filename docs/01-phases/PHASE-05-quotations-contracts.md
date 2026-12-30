@@ -98,6 +98,7 @@ stateDiagram-v2
 - Engineers and workers have no access to any quote or contract endpoint
 - Approved versions are immutable; a change creates a new version
 - Every endpoint has negative authorization tests
+- National ID: collected only where a requirement needs it; field-level encrypted (AES-256-GCM, keys from the key manager); masked in UI/API by default; dedicated permission; audited; never logged; never in events/analytics. Default: do not collect.
 
 ## Test plan
 

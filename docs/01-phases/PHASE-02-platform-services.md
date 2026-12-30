@@ -131,6 +131,10 @@ stateDiagram-v2
 - Redis: encrypted at rest; rate limit per tenant; token blacklist on logout
 - No CORS: * with credentials; no disabled TLS verification
 - Containers must not run as root; pin image digests; no latest tags
+- Asymmetric JWT (EdDSA/RS256) with JWKS + rotation; no alg: none; no HS256 shared across services
+- Security headers on web and gateway: CSP, HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, frame-ancestors
+- CSPRNG tokens for session management; UUIDv7 ids
+- National ID: collected only where a requirement needs it; field-level encrypted (AES-256-GCM, keys from the key manager); masked in UI/API by default; dedicated permission; audited; never logged; never in events/analytics. Default: do not collect.
 - **Engineer data isolation**: Engineer apps/services see only assigned projects/units/tasks; no access to other engineers' data; no access to customer financial data, internal costs, profit margins, or internal notes
 - **Customer data isolation**: Customer apps/services see only their own contract/unit/ticket/notification data; server-side ownership checks on every endpoint (WHERE customer_id = :userId); cannot access other customers' data
 - **Server-side enforcement**: Every endpoint enforces ownership checks including specific-resource ownership; hiding UI sections is not sufficient

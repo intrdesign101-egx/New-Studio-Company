@@ -113,7 +113,7 @@ stateDiagram-v2
 - Asymmetric JWT (EdDSA/RS256) with JWKS + rotation; no alg: none; no HS256 shared across services
 - httpOnly + Secure + SameSite cookies for web; expo-secure-store for mobile
 - CSPRNG tokens for session management; UUIDv7 ids
-- National ID: field-level encrypted (AES-256-GCM, keys from key manager); masked in UI/API by default
+- National ID: collected only where a requirement needs it; field-level encrypted (AES-256-GCM, keys from key manager); masked in UI/API by default; dedicated permission; audited; never logged; never in events/analytics. Default: do not collect
 - Security headers on web and gateway: CSP, HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, frame-ancestors
 - No CORS: * with credentials; no disabled TLS verification
 - Containers must not run as root; pin image digests; no latest tags; no curl | sh in Dockerfiles/CI

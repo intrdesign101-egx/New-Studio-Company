@@ -16,7 +16,7 @@ Deliver the first part of the `sales` service: leads, customers, assignment to s
 - Follow-up log of calls and meetings
 - Sales pipeline stages
 - Sales representative performance and lead-to-contract conversion metrics
-- Commission entity linked to a representative
+- Commission entity linked to a representative (integer minor units or numeric(19,4) per ADR-0013)
 - Inbound contract request from the Customer App: basic user data, requested service or finishing type, optional project or property, details, reference number, confirmation, status tracking
 - Arabic search for leads and customers using the shared normaliser
 - Import of leads and customers from Excel/CSV: dry run, row-level validation report, idempotent re-run, audit log
@@ -136,6 +136,7 @@ erDiagram
 - Engineers have no access to any `sales` endpoint
 - Assignment, status and import actions are written to the audit log
 - Every endpoint has negative authorization tests
+- National ID: collected only where a requirement needs it; field-level encrypted (AES-256-GCM, keys from the key manager); masked in UI/API by default; dedicated permission; audited; never logged; never in events/analytics. Default: do not collect.
 
 ## Test plan
 

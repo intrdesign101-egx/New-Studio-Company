@@ -19,7 +19,7 @@ Deliver the `finance` service: double-entry accounting, receivables, payables, p
 - P&L and cash flow reports
 - Reports: total contract value, project cost, profitability, expenses, collections, outstanding debts, supplier and customer accounts
 - Append-only financial audit trail
-- VAT with a configurable effective-dated rate, default 14%, and one rounding rule
+- VAT with a configurable effective-dated rate, default 14%, and one rounding rule (integer minor units or numeric(19,4) per ADR-0013; rounding rules defined once in packages/contracts)
 - Egyptian e-invoice adapter interface behind a feature flag
 - Customer financial view: contract value, visible costs, due, paid, overdue and remaining amounts, payment history, receipts and approved claims
 
@@ -80,22 +80,22 @@ erDiagram
         uuid id PK
         uuid entry_id FK
         uuid account_id FK
-        decimal debit
-        decimal credit
+        numeric(19,4) debit
+        numeric(19,4) credit
     }
     INVOICE {
         uuid id PK
         uuid party_id
         uuid project_id
-        decimal total
-        decimal vat
+        numeric(19,4) total
+        numeric(19,4) vat
         date due_date
         string status
     }
     SETTLEMENT {
         uuid id PK
         uuid invoice_id FK
-        decimal amount
+        numeric(19,4) amount
         date settled_on
     }
     JOURNAL_ENTRY ||--o{ JOURNAL_LINE : has
