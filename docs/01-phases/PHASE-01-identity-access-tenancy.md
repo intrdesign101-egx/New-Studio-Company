@@ -39,15 +39,17 @@ Establish the identity and access management system, authentication flows, autho
 ## Requirement references
 
 - ERP_COMPANY.md: §1 (إدارة الموارد البشرية والموظفين (HR & Workforce))
-- CUSTOMER_APP.md: الثانية: تسجيل الدخول
-- CUSTOMER_APP.md: الرابعة: حماية الحساب
-- CUSTOMER_APP.md: السادسة: الجلسات والأجهزة
-- CUSTOMER_APP.md: السابعة: حالات الحساب
-- CUSTOMER_APP.md: الثامنة: قواعد الأمان والحوكمة
-- CUSTOMER_APP.md: التاسعة: حذف الحساب
-- ENGINEER_APP.md: §1 (Login & Account Security)
-- ENGINEER_APP.md: §21 (Profile & Settings)
-- BOOTSTRAP_PROMPT.md: §0.3 (Security rules)
+- CUSTOMER_APP.md:5 **أولًا: Creating Account New – Sign Up**
+- CUSTOMER_APP.md:21 **ثانيًا: تسجيل الدخول – Login**
+- CUSTOMER_APP.md:32 **ثالثًا: استكشاف company – Explore Company**
+- CUSTOMER_APP.md:51 **رابعًا: طلب التعاقد with company – Contract Request**
+- CUSTOMER_APP.md:71 **خامسًا: التعامل with non-contracted user**
+- CUSTOMER_APP.md:84 **سادسًا: تحويل user to contracted customer – Customer Activation**
+- CUSTOMER_APP.md:96 **سابعًا: حالات الحساب – Account States**
+- CUSTOMER_APP.md:122 **قواعد الأمان and governance**
+- ENGINEER_APP.md:§1 (Login & Account Security)
+- ENGINEER_APP.md:§21 (Profile & Settings)
+- BOOTSTRAP_PROMPT.md:§0.3 (Security rules)
 
 ## Depends on
 
@@ -133,6 +135,7 @@ stateDiagram-v2
   - Auth screens: login and logout; remember me (expo-secure-store); locale selector; RTL layout
   - Session/account screen: profile view (same as customer-mobile), account deletion with consent confirmation
   - Engineer accounts are company-created only; no self-signup; role assigned by admin at provisioning
+  - No register screen — engineer accounts are provisioned by admin only
 
 ## Security & authorization rules
 
@@ -220,5 +223,5 @@ stateDiagram-v2
 1.3 Set up tenancy model (per-tenant data isolation) — CI: pnpm --filter=@neo-studio/auth test
 1.4 Implement national ID field-level encryption — CI: pnpm --filter=@neo-studio/auth test
 1.5 Build erp-web auth UI (login, register, profile) — CI: pnpm --filter=erp-web test
-1.6 Build mobile auth UI (login, register, profile) — CI: pnpm --filter=customer-mobile test && pnpm --filter=engineer-mobile test
+1.6 Build mobile auth UI (login, profile) — CI: pnpm --filter=customer-mobile test && pnpm --filter=engineer-mobile test
 1.7 Write authN/authZ test suite — CI: pnpm test

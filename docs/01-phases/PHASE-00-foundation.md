@@ -25,7 +25,7 @@ Establish the mono-repo structure, shared packages, infrastructure baseline, and
 - App config / force-update: feature-flag-infused config reload works without restart; force-update endpoint returns 200 when triggered
 - Seed data: database seeds run cleanly; seed scripts are idempotent and versioned
 - Feature flags: toggle flags can be set via API; flag changes propagate to running services within 5s
-- Performance budgets: LCP < 2.5s, CLS < 0.1, FID < 100ms are monitored and reported; budgets fail CI when exceeded
+- Performance budgets: LCP < 2.5s, CLS < 0.1, INP < 200ms are monitored and reported; budgets fail CI when exceeded; TBT < 150ms per §2.5 item 11
 
 ## Out of scope
 
@@ -45,8 +45,6 @@ Establish the mono-repo structure, shared packages, infrastructure baseline, and
 - ENGINEER_APP.md: §2 (Engineer Dashboard — لوحة تحكم المهندس)
 - ENGINEER_APP.md: §21 (21. Profile & Settings — الملف الشخصي والإعدادات)
 - BOOTSTRAP_PROMPT.md: §0 (ROLE, OWNER DIRECTIVES, NON-NEGOTIABLE RULES)
-- BOOTSTRAP_PROMPT.md: §10 (GATE FILES (create in Step B with exactly this content; Prettier reformatting is the only allowed change))
-- docs/00-requirements/GAPS_AND_OPEN_DECISIONS.md: (open decisions seed)
 
 ## Depends on
 
@@ -153,7 +151,7 @@ stateDiagram-v2
 - [ ] App config / force-update: feature-flag-infused config reload works without restart; force-update endpoint returns 200 when triggered
 - [ ] Seed data: database seeds run cleanly; seed scripts are idempotent and versioned
 - [ ] Feature flags: toggle flags can be set via API; flag changes propagate to running services within 5s
-- [ ] Performance budgets: LCP < 2.5s, CLS < 0.1, FID < 100ms are monitored and reported; budgets fail CI when exceeded
+- [ ] Performance budgets: LCP < 2.5s, CLS < 0.1, INP < 200ms are monitored and reported; budgets fail CI when exceeded; TBT < 150ms per §2.5 item 11
 
 ## Risks & open decisions
 

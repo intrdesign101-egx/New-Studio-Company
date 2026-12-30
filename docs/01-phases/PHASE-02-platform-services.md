@@ -31,7 +31,7 @@ Establish the core platform services that support all three applications (ERP we
 - CUSTOMER_APP.md: §9 (الإشعارات – Notifications Center)
 - CUSTOMER_APP.md: §10 (المواعيد والزيارات – Appointments & Visits)
 - CUSTOMER_APP.md: §12 (التواصل والأسئلة الشائعة – Contact Us & FAQ)
-- ENGINEER_APP.md: §18 (الإشعارات والتنبيهات — الإشعارات والتنبيهات)
+- ENGINEER_APP.md: §18 (Notifications & Alerts — الإشعارات والتنبيهات)
 - ENGINEER_APP.md: §19 (حالة الاتصال والعمليات — Connectivity & Sync Status)
 - BOOTSTRAP_PROMPT.md: §0.3 (security rules — Argon2id, asymmetric JWT, rate limiting, correlation id, idempotency)
 - BOOTSTRAP_PROMPT.md: §7 Step E gate (fresh-context review, CI green on exact SHA, gate hook)
