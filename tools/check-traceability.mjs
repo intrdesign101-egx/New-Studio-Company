@@ -3,134 +3,205 @@
  *
  * Validates that every requirement heading from the three converted Word files
  * (docs/00-requirements/ERP_COMPANY.md, CUSTOMER_APP.md, ENGINEER_APP.md) is
- * mapped in the TRACEABILITY.md file.
+ * mapped, in its own file's table, in docs/01-phases/TRACEABILITY.md, with a
+ * valid phase number (00-15) that has an existing PHASE file.
  *
- * Exits with code 1 (failure) if any requirement heading is missing from the
- * traceability table; exits with code 0 (success) if 100% mapping passes.
+ * Exits with code 1 (failure) if any requirement heading is missing/misplaced/
+ * invalid; exits with code 0 (success) otherwise.
  */
 
-import fs from "fs";
-import path from "path";
-import url from "url";
+import fs from "node:fs";
+import path from "node:path";
+import url from "node:url";
 
-// Resolve __dirname equivalent for ES modules
 const __filename = url.fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, "..");
+const REQ_DIR = path.join(ROOT, "docs", "00-requirements");
+const PHASES_DIR = path.join(ROOT, "docs", "01-phases");
+const TRACEABILITY_PATH = path.join(PHASES_DIR, "TRACEABILITY.md");
 
-// Read the requirement files
-const erpCompanyPath = path.resolve(__dirname, "../docs/00-requirements/ERP_COMPANY.md");
-const customerAppPath = path.resolve(__dirname, "../docs/00-requirements/CUSTOMER_APP.md");
-const engineerAppPath = path.resolve(__dirname, "../docs/00-requirements/ENGINEER_APP.md");
+const FILES = [
+  { key: "erp", label: "ERP_COMPANY.md", path: path.join(REQ_DIR, "ERP_COMPANY.md") },
+  { key: "customer", label: "CUSTOMER_APP.md", path: path.join(REQ_DIR, "CUSTOMER_APP.md") },
+  { key: "engineer", label: "ENGINEER_APP.md", path: path.join(REQ_DIR, "ENGINEER_APP.md") },
+];
 
-// Read the traceability file
-const traceabilityPath = path.resolve(__dirname, "../docs/01-phases/TRACEABILITY.md");
+const ORDINALS = ["أولاً", "ثانيًا", "ثالثًا", "رابعًا", "خامسًا", "سادسًا", "سابعًا"];
 
-// Error counter
-let missingCount = 0;
-let totalCount = 0;
+export function normalizeText(s) {
+  return String(s).replace(/\\(.)/g, "$1").replace(/\s+/g, " ").trim();
+}
 
-// Extract requirement headings from a markdown file
-function extractHeadings(filePath) {
+export function extractHeadings(filePath) {
   const content = fs.readFileSync(filePath, "utf-8");
   const headings = [];
+  const seen = new Set();
+  for (const rawLine of content.split("\n")) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    // Strip surrounding bold markers (possibly multiple **...** groups)
+    let text = line.replace(/^\*\*(.+)\*\*$/s, "$1").trim();
+    // Unescape markdown escapes
+    text = normalizeText(text);
+    // Numbered section: "N. Title" (possibly after unescape)
+    const numbered = text.match(/^(\d+)\.\s+(.+)$/);
+    if (numbered) {
+      const key = `${numbered[1]}. ${numbered[2].trim()}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        headings.push(key);
+      }
+      continue;
+    }
+    // Ordinal Arabic heading: "أولاً: Title"
+    const ordinal = text.match(/^(أولاً|ثانيًا|ثالثًا|رابعًا|خامسًا|سادسًا|سابعًا)[:：]\s*(.+)$/);
+    if (ordinal) {
+      const key = `${ordinal[1]}: ${ordinal[2].trim()}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        headings.push(key);
+      }
+      continue;
+    }
+    // Bold-only ordinal lines that include the ordinal but maybe different spacing
+    for (const o of ORDINALS) {
+      if (text.startsWith(o) && !seen.has(text)) {
+        // already captured above if colon present; skip duplicate handling
+      }
+    }
+  }
+  return headings;
+}
+
+export function getAllRequirements() {
+  const out = [];
+  for (const f of FILES) {
+    for (const h of extractHeadings(f.path)) {
+      out.push({ file: f.key, label: f.label, heading: h });
+    }
+  }
+  return out;
+}
+
+export function parseTraceabilitySections(content) {
+  const sections = { erp: "", customer: "", engineer: "" };
   const lines = content.split("\n");
-
+  let current = null;
   for (const line of lines) {
-    // Match lines that start with **...** (bold headings)
-    const match = line.match(/^\*\*(.+?)\*\*$/);
-    if (match) {
-      const heading = match[1].trim();
-      // Skip very short headings or purely numeric
-      if (heading.length >= 2 && !/^\d+$/.test(heading)) {
-        headings.push(heading);
-      }
+    if (/^##\s+/.test(line)) {
+      const t = line.toLowerCase();
+      if (t.includes("erp")) current = "erp";
+      else if (t.includes("customer")) current = "customer";
+      else if (t.includes("engineer")) current = "engineer";
+      else current = null;
+      continue;
     }
-    // Match numbered sections like "1. Heading" at start
-    const numberedMatch = line.match(/^(\d+)\.\s+(.+)/);
-    if (numberedMatch) {
-      const sectionNum = numberedMatch[1];
-      const sectionTitle = numberedMatch[2].trim();
-      headings.push(`Section ${sectionNum}: ${sectionTitle}`);
+    if (current && sections[current] !== undefined) {
+      sections[current] += line + "\n";
     }
-    // Match ## Heading (ATX style)
-    const atxMatch = line.match(/^#{1,6}\s+(.+)/);
-    if (atxMatch) {
-      const heading = atxMatch[1].trim();
-      if (heading.length >= 2) {
-        headings.push(heading);
+  }
+  return sections;
+}
+
+export function parseRows(sectionText) {
+  const rows = new Map();
+  for (const line of sectionText.split("\n")) {
+    const m = line.match(/^\|\s*(.+?)\s*\|\s*(.+?)\s*\|?\s*$/);
+    if (!m) continue;
+    if (/^-{3,}/.test(m[1].trim()) || /Requirement Heading/i.test(m[1])) continue;
+    // Header row of a table: its phase column is literally "Phase"
+    if (/^Phase$/i.test(m[2].trim())) continue;
+    const heading = normalizeText(m[1]);
+    const phaseCell = m[2].trim();
+    rows.set(heading, phaseCell);
+  }
+  return rows;
+}
+
+export function validPhases() {
+  const set = new Set();
+  for (let i = 0; i <= 15; i++) {
+    const num = String(i).padStart(2, "0");
+    const exists = fs.readdirSync(PHASES_DIR).some((f) => f.startsWith(`PHASE-${num}`));
+    if (exists) set.add(num);
+  }
+  return set;
+}
+
+export function phaseNumbersFromCell(cell) {
+  const nums = new Set();
+  const re = /Phase\s*(\d{1,2})/gi;
+  let m;
+  while ((m = re.exec(cell)) !== null) {
+    nums.add(String(m[1]).padStart(2, "0"));
+  }
+  return nums;
+}
+
+export function validate(content, requirements, vPhases) {
+  const sections = parseTraceabilitySections(content);
+  const errors = [];
+  const fileKeyToSection = { erp: "erp", customer: "customer", engineer: "engineer" };
+  for (const req of requirements) {
+    const sec = sections[fileKeyToSection[req.file]];
+    const rows = parseRows(sec);
+    if (!rows.has(req.heading)) {
+      errors.push(`MISSING row for [${req.label}] ${req.heading}`);
+      continue;
+    }
+    const cell = rows.get(req.heading);
+    const phases = phaseNumbersFromCell(cell);
+    if (phases.size === 0) {
+      errors.push(`NO PHASE for [${req.label}] ${req.heading}: "${cell}"`);
+      continue;
+    }
+    for (const p of phases) {
+      if (!vPhases.has(p)) {
+        errors.push(`INVALID PHASE ${p} for [${req.label}] ${req.heading}`);
       }
     }
   }
-
-  return headings;
-}
-
-// Extract all headings from all requirement files
-function getAllRequirements() {
-  const headings = [];
-
-  headings.push(...extractHeadings(erpCompanyPath));
-  headings.push(...extractHeadings(customerAppPath));
-  headings.push(...extractHeadings(engineerAppPath));
-
-  return headings;
-}
-
-// Read the traceability file content
-function getTraceabilityContent() {
-  return fs.readFileSync(traceabilityPath, "utf-8");
-}
-
-// Check if a requirement heading is covered in traceability
-function isCovered(heading, traceabilityContent) {
-  // Normalize for comparison: lower case, trim
-  const normalizedHeading = heading.toLowerCase().trim();
-
-  // Check each line in the traceability file for matching
-  const lines = traceabilityContent.split("\n");
-  for (const line of lines) {
-    // Look for the heading text in the line
-    const normalizedLine = line.toLowerCase().trim();
-    // Check if the heading is contained in the line or vice versa
-    if (normalizedLine.includes(normalizedHeading) || normalizedHeading.includes(normalizedLine)) {
-      return true;
-    }
-  }
-
-  return false;
+  return errors;
 }
 
 async function main() {
   console.log("Checking traceability mapping...\n");
 
   const requirements = getAllRequirements();
-  totalCount = requirements.length;
-  const traceabilityContent = getTraceabilityContent();
-
-  console.log(`Found ${totalCount} requirement headings across all files.\n`);
-
-  // Check each requirement
-  for (const heading of requirements) {
-    if (isCovered(heading, traceabilityContent)) {
-      // console.log(`  ✅ ${heading}`);
-    } else {
-      missingCount++;
-      console.log(`  ❌ MISSING: ${heading}`);
-    }
+  // Per-file counts
+  const counts = {};
+  for (const r of requirements) counts[r.label] = (counts[r.label] || 0) + 1;
+  console.log("Extracted sections per file:");
+  for (const f of FILES) {
+    const hs = extractHeadings(f.path);
+    console.log(`  ${f.label}: ${hs.length}`);
   }
+  console.log(`  TOTAL: ${requirements.length}\n`);
+  console.log("Extracted section list:");
+  for (const r of requirements) {
+    console.log(`  [${r.label}] ${r.heading}`);
+  }
+  console.log("");
 
-  console.log(`\n${totalCount - missingCount}/${totalCount} requirements mapped.`);
+  const content = fs.readFileSync(TRACEABILITY_PATH, "utf-8");
+  const vPhases = validPhases();
+  const errors = validate(content, requirements, vPhases);
 
-  if (missingCount > 0) {
-    console.log(`\n❌ ${missingCount} requirement(s) are NOT mapped in TRACEABILITY.md`);
+  if (errors.length > 0) {
+    console.log(`\n❌ ${errors.length} traceability error(s):`);
+    for (const e of errors) console.log(`  - ${e}`);
     process.exit(1);
   } else {
-    console.log("\n✅ All requirements are mapped in TRACEABILITY.md");
+    console.log(`\n✅ All ${requirements.length} requirements are mapped in TRACEABILITY.md`);
     process.exit(0);
   }
 }
 
-main().catch((err) => {
-  console.error("Error:", err);
-  process.exit(1);
-});
+// Only run main when invoked directly
+if (import.meta.url === url.pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error("Error:", err);
+    process.exit(1);
+  });
+}
