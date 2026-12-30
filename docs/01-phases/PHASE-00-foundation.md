@@ -37,11 +37,16 @@ Establish the mono-repo structure, shared packages, infrastructure baseline, and
 
 ## Requirement references
 
-- ERP_COMPANY.md: Foundational infrastructure requirements
-- CUSTOMER_APP.md: Account state requirements (Registered/Contract Pending/Contracted/Suspended/Deactivated)
-- ENGINEER_APP.md: Engineer account requirements
-- BOOTSTRAP_PROMPT.md: §0 (role, version policy, verification model), §10 (gate files)
-- docs/00-requirements/GAPS_AND_OPEN_DECISIONS.md
+- ERP_COMPANY.md: §1 (إدارة الموارد البشرية والموظفين (HR & Workforce))
+- ERP_COMPANY.md: §7 (الإدارة الهندسية والجودة (Engineering & Quality))
+- ERP_COMPANY.md: §9 (لوحة القيادة العامة)
+- CUSTOMER_APP.md: §1 (1. الرئيسية – Home Dashboard)
+- CUSTOMER_APP.md: §11 (11. حساب العميل – My Account)
+- ENGINEER_APP.md: §2 (Engineer Dashboard — لوحة تحكم المهندس)
+- ENGINEER_APP.md: §21 (21. Profile & Settings — الملف الشخصي والإعدادات)
+- BOOTSTRAP_PROMPT.md: §0 (ROLE, OWNER DIRECTIVES, NON-NEGOTIABLE RULES)
+- BOOTSTRAP_PROMPT.md: §10 (GATE FILES (create in Step B with exactly this content; Prettier reformatting is the only allowed change))
+- docs/00-requirements/GAPS_AND_OPEN_DECISIONS.md: (open decisions seed)
 
 ## Depends on
 
@@ -121,6 +126,7 @@ stateDiagram-v2
 - Security headers on web and gateway: CSP, HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, frame-ancestors
 - No CORS: * with credentials; no disabled TLS verification
 - Containers must not run as root; pin image digests; no latest tags; no curl | sh in Dockerfiles/CI
+- Engineer sees no prices/financial data; customer sees only own contract/unit/ticket data; server enforces ownership on every endpoint, including specific-resource ownership
 
 ## Test plan
 
@@ -132,22 +138,22 @@ stateDiagram-v2
 
 ## Acceptance criteria
 
-- Mono-repo structure complete with all 12+ shared packages
-- Dependency-cruiser enforces five-layer rules (business never imports data/api/db)
-- Docker Compose stack up: all 5 services (Postgres, Redis, RabbitMQ, Mailpit, MinIO) health checks pass
-- CI pipeline: all 9 workflows pass on fresh clone
-- OpenAPI contracts validated; typecheck passes with strict TypeScript 7.1.2
-- JWKS configured; asymmetric JWT signing/validation works
-- Argon2id password hashing operational
-- CLAUDE.md session protocol documented and operational (BOOTSTRAP_PROMPT.md §0)
-- BOOTSTRAP_PROMPT.md master build prompt version-checked (§0, §10 gate files)
-- Design-token system implemented for web and mobile (the owner's restyle point)
-- Gateway + identity service skeletons return health endpoints (200 on /health/live, /health/ready)
-- Crash reporting: unhandled promise rejections and JS errors are reported to the error service with stack traces
-- App config / force-update: feature-flag-infused config reload works without restart; force-update endpoint returns 200 when triggered
-- Seed data: database seeds run cleanly; seed scripts are idempotent and versioned
-- Feature flags: toggle flags can be set via API; flag changes propagate to running services within 5s
-- Performance budgets: LCP < 2.5s, CLS < 0.1, FID < 100ms are monitored and reported; budgets fail CI when exceeded
+- [ ] Mono-repo structure complete with all 12+ shared packages
+- [ ] Dependency-cruiser enforces five-layer rules (business never imports data/api/db)
+- [ ] Docker Compose stack up: all 5 services (Postgres, Redis, RabbitMQ, Mailpit, MinIO) health checks pass
+- [ ] CI pipeline: all 9 workflows pass on fresh clone
+- [ ] OpenAPI contracts validated; typecheck passes with strict TypeScript 7.1.2
+- [ ] JWKS configured; asymmetric JWT signing/validation works
+- [ ] Argon2id password hashing operational
+- [ ] CLAUDE.md session protocol documented and operational (BOOTSTRAP_PROMPT.md §0)
+- [ ] BOOTSTRAP_PROMPT.md master build prompt version-checked (§0, §10 gate files)
+- [ ] Design-token system implemented for web and mobile (the owner's restyle point)
+- [ ] Gateway + identity service skeletons return health endpoints (200 on /health/live, /health/ready)
+- [ ] Crash reporting: unhandled promise rejections and JS errors are reported to the error service with stack traces
+- [ ] App config / force-update: feature-flag-infused config reload works without restart; force-update endpoint returns 200 when triggered
+- [ ] Seed data: database seeds run cleanly; seed scripts are idempotent and versioned
+- [ ] Feature flags: toggle flags can be set via API; flag changes propagate to running services within 5s
+- [ ] Performance budgets: LCP < 2.5s, CLS < 0.1, FID < 100ms are monitored and reported; budgets fail CI when exceeded
 
 ## Risks & open decisions
 
@@ -180,11 +186,26 @@ stateDiagram-v2
 
 ## Step breakdown
 
-0.1 Build mono-repo structure with pnpm workspaces
-0.2 Configure shared packages (contracts, service-kit, config-typescript, config-eslint, api-client, ui-web, ui-native, i18n)
-0.3 Set up infrastructure (Docker Compose, Kustomize, Cloudflare)
-0.4 Establish CI/CD pipeline (GitHub Actions, 9 workflows)
-0.5 Write foundational ADRs (ADR-0001 through ADR-0021)
-0.6 Document CLAUDE.md and BOOTSTRAP_PROMPT.md session protocol
-0.7 Run pnpm format:check, lint, typecheck, build across workspace
-0.8 Run pnpm doctor and pnpm traceability
+0.1 Build mono-repo structure with pnpm workspaces  
+CI: pnpm install --frozen-lockfile; pnpm format:check; pnpm lint; pnpm typecheck
+
+0.2 Configure shared packages (contracts, service-kit, config-typescript, config-eslint, api-client, ui-web, ui-native, i18n)  
+CI: pnpm build --filter=@neostudio/contracts --filter=@neostudio/service-kit --filter=@neostudio/config-typescript --filter=@neostudio/config-eslint --filter=@neostudio/api-client --filter=@neostudio/ui-web --filter=@neostudio/ui-native --filter=@neostudio/i18n
+
+0.3 Set up infrastructure (Docker Compose, Kustomize, Cloudflare)  
+CI: docker compose -f infra/docker/compose.dev.yml up -d; pnpm stack:logs; health checks for Postgres, Redis, RabbitMQ, Mailpit, MinIO
+
+0.4 Establish CI/CD pipeline (GitHub Actions, 9 workflows)  
+CI: GitHub Actions workflows (monorepo-validation.yml, ci.yml, tests.yml, docs-validation.yml, license-compliance.yml, security.yml, sast.yml, code-quality.yml, secret-scanning.yml) pass on push
+
+0.5 Write foundational ADRs (ADR-0001 through ADR-0021)  
+CI: pnpm traceability validates ADR references; pnpm format:check on docs/04-adr/
+
+0.6 Document CLAUDE.md and BOOTSTRAP_PROMPT.md session protocol  
+CI: pnpm doctor validates gate files; pnpm format:check
+
+0.7 Run pnpm format:check, lint, typecheck, build across workspace  
+CI: pnpm format:check; pnpm lint; pnpm typecheck; pnpm build
+
+0.8 Run pnpm doctor and pnpm traceability  
+CI: pnpm doctor; pnpm traceability
