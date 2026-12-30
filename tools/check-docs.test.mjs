@@ -22,9 +22,12 @@ import {
   findForwardDeps,
   checkRoadmapDependsOn,
   checkArchDocSections,
+  checkClaudeMd,
 } from "./check-docs.mjs";
 import { readFileSync } from "node:fs";
 import { join as pathJoin } from "node:path";
+import { tmpdir } from "node:os";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 
 const ROOT = process.cwd();
 const PHASE_DIR = pathJoin(ROOT, "docs", "01-phases");
@@ -675,5 +678,48 @@ describe("check-docs architecture doc §3.4 required sections", () => {
       problems.some((p) => p.includes("No §3.4 section map")),
       `expected no-map problem, got: ${JSON.stringify(problems)}`,
     );
+  });
+});
+
+describe("check-docs CLAUDE.md checks", () => {
+  it("reports a missing docs path referenced in CLAUDE.md", () => {
+    const root = mkdtempSync(pathJoin(tmpdir(), "claude-md-"));
+    try {
+      const content = "# Title\n\n`docs/00-requirements/NOPE.md`\n";
+      const problems = checkClaudeMd(content, root);
+      assert.ok(
+        problems.some((p) => p.includes("missing path")),
+        `expected missing-path problem, got: ${JSON.stringify(problems)}`,
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("reports CLAUDE.md with more than 200 lines", () => {
+    const root = mkdtempSync(pathJoin(tmpdir(), "claude-md-"));
+    try {
+      const content = Array.from({ length: 201 }, (_, i) => `line ${i}`).join("\n");
+      const problems = checkClaudeMd(content, root);
+      assert.ok(
+        problems.some((p) => p.includes("has 201 lines")),
+        `expected >200-lines problem, got: ${JSON.stringify(problems)}`,
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("passes when all docs paths exist and line count <= 200", () => {
+    const root = mkdtempSync(pathJoin(tmpdir(), "claude-md-"));
+    try {
+      mkdirSync(pathJoin(root, "docs", "00-requirements"), { recursive: true });
+      writeFileSync(pathJoin(root, "docs", "00-requirements", "ERP_COMPANY.md"), "# x\n");
+      const content = "# Title\n\n`docs/00-requirements/ERP_COMPANY.md`\n";
+      const problems = checkClaudeMd(content, root);
+      assert.deepEqual(problems, [], `expected no problems, got: ${JSON.stringify(problems)}`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

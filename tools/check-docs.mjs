@@ -978,8 +978,47 @@ export async function checkPhaseFiles(deps) {
   }
 }
 
+/**
+ * Check CLAUDE.md: at most 200 lines, and every `docs/...` path referenced
+ * inside backticks must exist on disk. Paths under apps/, packages/, services/
+ * are NOT checked here (handled in Step L).
+ */
+export function checkClaudeMd(content, rootDir = ROOT) {
+  const problems = [];
+  const lines = content.split("\n");
+  if (lines.length > 200) {
+    problems.push(`CLAUDE.md has ${lines.length} lines (max 200)`);
+  }
+  const pathRegex = /`docs\/[^`]+`/g;
+  const seen = new Set();
+  for (const match of content.matchAll(pathRegex)) {
+    let p = match[0].slice(1, -1).trim();
+    // Strip trailing punctuation that may have been captured.
+    p = p.replace(/[.,;:]+$/, "");
+    if (seen.has(p)) continue;
+    seen.add(p);
+    // Skip glob/range placeholders like PHASE-00..15.md
+    if (p.includes("..") || p.includes("*")) continue;
+    const fullPath = join(rootDir, p.replace(/\/$/, ""));
+    if (!existsSync(fullPath)) {
+      problems.push(`CLAUDE.md references missing path: ${p}`);
+    }
+  }
+  return problems;
+}
+
 export async function validate() {
   errors = [];
+  // CLAUDE.md checks
+  const claudeMdPath = join(ROOT, "CLAUDE.md");
+  if (existsSync(claudeMdPath)) {
+    const claudeContent = readFileSync(claudeMdPath, "utf8");
+    for (const p of checkClaudeMd(claudeContent, ROOT)) {
+      fail(p);
+    }
+  } else {
+    fail("Missing CLAUDE.md");
+  }
   await checkArchitectureDocs();
   await checkAdrs();
   const deps = buildDependsOnGraph();

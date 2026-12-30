@@ -31,7 +31,7 @@ This file is the session contract. Read it, then work only on `docs/05-status/NE
 ## Repo map
 
 - `docs/00-requirements/` — the three Word originals (read-only) and their Markdown conversions.
-- `docs/01-phases/PHASE-00..15.md` — phase definitions and acceptance criteria.
+- `docs/01-phases/` — phase definitions and acceptance criteria (PHASE-00 … PHASE-15).
 - `docs/02-roadmap/ROADMAP.md`, `docs/03-architecture/` — architecture, layers, services, data, security, API standards, events, domain rules, frontend, DevOps, testing, repo structure, NFR.
 - `docs/04-adr/` — 21 architecture decision records.
 - `docs/05-status/` — `CURRENT_STATUS.md` (progress + verified/not-verified tables + changelog) and `NEXT_ACTION.md` (the single next step). The gate hook blocks writes to `NEXT_ACTION.md` until the tree is committed, pushed and green.
@@ -111,10 +111,10 @@ Implement → write tests → run all checks/tests → fresh-context review by a
 ## Pointers
 
 - Requirements: `docs/00-requirements/ERP_COMPANY.md`, `CUSTOMER_APP.md`, `ENGINEER_APP.md`.
-- Phases: `docs/01-phases/PHASE-00.md` … `PHASE-15.md`.
+- Phases: `docs/01-phases/` (PHASE-00 … PHASE-15).
 - Architecture: `docs/03-architecture/ARCHITECTURE.md`, `LAYERS.md`, `SERVICES.md`, `DOMAIN_RULES.md`, `SECURITY.md`, `API_STANDARDS.md`, `EVENTS.md`, `FRONTEND.md`, `DEVOPS.md`, `TESTING.md`, `REPO_STRUCTURE.md`, `DATA.md`, `NFR.md`.
 - ADRs: `docs/04-adr/ADR-0001.md` … `ADR-0021.md`.
-- Open decisions: `docs/00-requirements/GAPS_AND_OPEN_DECISIONS.md`.
+- Open decisions: see `docs/00-requirements/` (none filed yet).
 
 ## Never
 
