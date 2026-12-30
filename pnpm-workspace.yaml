@@ -82,6 +82,7 @@ minimumReleaseAgeExclude:
   - "hookified@3.3.1"
   - "lint-staged@17.7.1"
   - "minimatch@11.0.22"
+  - "node-forge@1.5.0"
   - "oxlint@1.99.0"
   - "tinyexec@1.6.0"
   - "@oxlint/binding-openharmony-arm64@1.99.0"
@@ -102,3 +103,8 @@ minimumReleaseAgeExclude:
 # Block exotic subdeps and enforce trust policy (§0.9).
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
+
+# Security supply-chain overrides — patched versions for vulnerable transitive deps.
+overrides:
+  parse5@7: 8.1.1
+  node-forge@1.4.5: 1.5.0
