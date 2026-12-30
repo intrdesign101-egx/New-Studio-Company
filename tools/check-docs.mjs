@@ -1038,7 +1038,9 @@ export function extractRequirementReferences(body) {
       const fileMatch = afterBullet.match(/^(.+?):\s*§/);
       const file = fileMatch ? fileMatch[1].trim() : "";
       // Extract description from parentheses if present
-      const descMatch = afterBullet.match(/\((.+?)\)/);
+      const descMatch = afterBullet
+        .slice(sectionRefPattern.lastIndex)
+        .match(/^\s*\(((?:[^()]|\([^()]*\))*)\)/);
       const description = descMatch ? descMatch[1].trim() : "";
       if (endSection) {
         // Range format: add each section in the range
