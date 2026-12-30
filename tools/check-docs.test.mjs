@@ -837,6 +837,43 @@ describe("check-docs requirement reference validation (Step E Part 1)", () => {
     assert.ok(err !== null, "expected error for mismatched description");
     assert.ok(err.includes("mismatch"));
   });
+
+  it("validateRequirementReference rejects CUSTOMER_APP.md §5 'أعمال العزل' (list item, not a heading)", () => {
+    const headingMap = buildRequirementHeadingMap();
+    const ref = {
+      file: "CUSTOMER_APP.md",
+      section: "5",
+      description: "أعمال العزل",
+      raw: "- CUSTOMER_APP.md: §5 (أعمال العزل)",
+    };
+    const err = validateRequirementReference(ref, headingMap);
+    assert.ok(err !== null, `expected error for CUSTOMER_APP.md §5, got: ${err}`);
+    assert.ok(err.includes("mismatch"), `expected mismatch error, got: ${err}`);
+  });
+
+  it("validateRequirementReference fails only at §3 when §1 Home Dashboard is valid but §3 Quote requests is not", () => {
+    const headingMap = buildRequirementHeadingMap();
+    // CUSTOMER_APP.md §1 is "الم principale – Home Dashboard" → Home Dashboard matches.
+    const ref1 = {
+      file: "CUSTOMER_APP.md",
+      section: "1",
+      description: "Home Dashboard",
+      raw: "- CUSTOMER_APP.md: §1 (Home Dashboard)",
+    };
+    const err1 = validateRequirementReference(ref1, headingMap);
+    assert.equal(err1, null, `expected §1 Home Dashboard to pass, got: ${err1}`);
+
+    // CUSTOMER_APP.md §3 is "مراحل التشطيب – Project Progress" → "Quote requests" does not match.
+    const ref3 = {
+      file: "CUSTOMER_APP.md",
+      section: "3",
+      description: "Quote requests",
+      raw: "- CUSTOMER_APP.md: §3 (Quote requests)",
+    };
+    const err3 = validateRequirementReference(ref3, headingMap);
+    assert.ok(err3 !== null, `expected error for CUSTOMER_APP.md §3 Quote requests, got: ${err3}`);
+    assert.ok(err3.includes("mismatch"), `expected mismatch error for §3, got: ${err3}`);
+  });
 });
 
 describe("check-docs acceptance criteria checkbox format (Step E Part 1)", () => {

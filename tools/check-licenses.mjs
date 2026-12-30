@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 
 export const ALLOWLIST = new Set([
   "MIT",
@@ -63,6 +64,6 @@ export function main() {
 }
 
 // Run when executed directly.
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   main();
 }

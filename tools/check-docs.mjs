@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 let mermaid;
 try {
@@ -1072,34 +1073,26 @@ function extractHeadings(filePath) {
   if (!existsSync(filePath)) return [];
   const content = readFileSync(filePath, "utf-8");
   const headings = [];
-  const seen = new Set();
-  const ORDINALS = ["أولاً", "أولًا", "ثانيًا", "ثالثًا", "رابعًا", "خامسًا", "سادسًا", "سابعًا"];
+  const seenNumbers = new Set();
   for (const rawLine of content.split("\n")) {
     const line = rawLine.trim();
     if (!line) continue;
-    // Unescape markdown escapes first, then strip all bold markers (possibly multiple **...** groups)
+    // Unescape markdown escapes first (\** -> **, \. -> .).
     let text = normalizeText(line);
+    // A section heading must contain bold markers. Bare numbered list items
+    // (e.g. "5. أعمال العزل.") carry no `**` and are not headings — ignore them.
+    if (!text.includes("**")) continue;
+    // Strip all bold markers, then normalize.
     text = text.replace(/\*\*/g, "").trim();
     text = normalizeText(text);
-    // Numbered section: "N. Title" (possibly after unescape)
+    // Numbered section: "N. Title"
     const numbered = text.match(/^(\d+)\.\s+(.+)$/);
     if (numbered) {
-      const key = `${numbered[1]}. ${numbered[2].trim()}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        headings.push(key);
-      }
-      continue;
-    }
-    // Ordinal Arabic heading: "أولاً: Title" or "أولًا: Title" (tanwin order variants)
-    const ordinalRe = new RegExp(`^(${ORDINALS.join("|")})[:：]\\s*(.+)$`);
-    const ordinal = text.match(ordinalRe);
-    if (ordinal) {
-      const key = `${ordinal[1]}: ${ordinal[2].trim()}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        headings.push(key);
-      }
+      const num = numbered[1];
+      // When a section number repeats, the first occurrence wins.
+      if (seenNumbers.has(num)) continue;
+      seenNumbers.add(num);
+      headings.push(`${num}. ${numbered[2].trim()}`);
       continue;
     }
   }
@@ -1167,15 +1160,14 @@ export function validateRequirementReference(ref, headingMap) {
   if (candidates.length === 0) {
     return `Requirement reference not found: ${raw} — no heading starting with "${searchNum}" in ${file}`;
   }
+  const [, headingText] = candidates[0];
   if (description) {
-    const descLower = description.toLowerCase();
-    const descWords = descLower.split(/\s+/).filter((w) => w.length > 2);
-    const matched = candidates.some(([, fullText]) => {
-      const textLower = fullText.toLowerCase();
-      return descWords.some((w) => textLower.includes(w));
-    });
-    if (!matched && descWords.length > 0) {
-      return `Requirement reference description mismatch: ${raw} — closest: ${candidates[0][1]}`;
+    // The part before "—" in the description must exist inside heading title N.
+    const descPart = description.split("—")[0].trim();
+    const descLower = descPart.toLowerCase();
+    const textLower = headingText.toLowerCase();
+    if (descLower.length > 0 && !textLower.includes(descLower)) {
+      return `Requirement reference description mismatch: ${raw} — heading ${section} is "${headingText}", which does not contain "${descPart}"`;
     }
   }
   return null;
@@ -1401,7 +1393,7 @@ export async function validate() {
   process.exit(0);
 }
 
-if (import.meta.url === new URL(process.argv[1], "file://").href) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   validate().catch((e) => {
     console.error(e);
     process.exit(1);
