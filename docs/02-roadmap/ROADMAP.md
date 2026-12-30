@@ -35,11 +35,11 @@ gantt
     P10 Support, Warranty & Appointments  :a11, after a1 a2 a3 a4 a6 a7, 2w
 
     section Mobile apps
-    P11 Engineer App                      :a12, after a1 a2 a7 a8, 4w
-    P12 Customer App                      :a13, after a1 a2 a6 a7, 4w
+    P11 Engineer App                      :a12, after a1 a2 a3 a4 a7 a8 a9, 4w
+    P12 Customer App                      :a13, after a1 a2 a3 a5 a6 a7 a8 a10 a11, 4w
 
     section Platform hardening
-    P13 Executive Dashboard & Reporting   :a14, after a1 a2 a7 a9 a10 a11, 2w
+    P13 Executive Dashboard & Reporting   :a14, after a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11, 2w
     P14 Hardening, Observability & Security :a15, after a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14, 2w
     P15 Release Operations                :a16, after a1 a2 a14 a15, 2w
 
@@ -70,9 +70,9 @@ gantt
 | P08 Procurement                         | P00, P01, P02, P03, P06                                              | 2w       | Purchase requests, suppliers, purchase orders                  |
 | P09 Finance & Accounting                | P00, P01, P02, P05, P06, P08                                         | 3w       | Double-entry bookkeeping, journal entries, GL, AP/AR           |
 | P10 Support, Warranty & Appointments    | P00, P01, P02, P03, P05, P06                                         | 2w       | Support tickets, SLA, warranty, maintenance, appointments      |
-| P11 Engineer App                        | P00, P01, P06, P07                                                   | 4w       | Engineer mobile app (online-only)                              |
-| P12 Customer App                        | P00, P01, P05, P06                                                   | 4w       | Customer mobile app (online-only)                              |
-| P13 Executive Dashboard & Reporting     | P00, P01, P06, P08, P09, P10                                         | 2w       | Reporting service, ERP dashboard, exports                      |
+| P11 Engineer App                        | P00, P01, P02, P03, P06, P07, P08                                    | 4w       | Engineer mobile app (online-only)                              |
+| P12 Customer App                        | P00, P01, P02, P04, P05, P06, P07, P09, P10                          | 4w       | Customer mobile app (online-only)                              |
+| P13 Executive Dashboard & Reporting     | P00, P01, P02, P03, P04, P05, P06, P07, P08, P09, P10                | 2w       | Reporting service, ERP dashboard, exports                      |
 | P14 Hardening, Observability & Security | P00, P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13 | 2w       | Threat model, rate limiting, k6, backup/restore, observability |
 | P15 Release Operations                  | P00, P01, P13, P14                                                   | 2w       | IaC, release pipeline, store submissions, runbooks, go-live    |
 
