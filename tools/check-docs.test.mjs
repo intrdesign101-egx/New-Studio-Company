@@ -23,6 +23,13 @@ import {
   checkRoadmapDependsOn,
   checkArchDocSections,
   checkClaudeMd,
+  // New Step E Part 1 exports
+  extractRequirementReferences,
+  buildRequirementHeadingMap,
+  validateRequirementReference,
+  checkAcceptanceCriteriaCheckboxes,
+  checkStepBreakdownCiTargets,
+  checkMermaidErDiagramIntIds,
 } from "./check-docs.mjs";
 import { readFileSync } from "node:fs";
 import { join as pathJoin } from "node:path";
@@ -721,5 +728,336 @@ describe("check-docs CLAUDE.md checks", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("check-docs requirement reference validation (Step E Part 1)", () => {
+  const reqDir = pathJoin(ROOT, "docs", "00-requirements");
+
+  function readReq(file) {
+    return readFileSync(pathJoin(reqDir, file), "utf8");
+  }
+
+  it("buildRequirementHeadingMap extracts numbered headings from ERP_COMPANY.md", () => {
+    const map = buildRequirementHeadingMap();
+    assert.ok(map["ERP_COMPANY.md"], "ERP_COMPANY.md should have headings");
+    // Should have at least some headings like "1. HR & Workforce" or similar
+    const keys = Object.keys(map["ERP_COMPANY.md"]);
+    assert.ok(keys.length > 0, "Should have extracted at least one heading");
+  });
+
+  it("buildRequirementHeadingMap extracts numbered headings from CUSTOMER_APP.md", () => {
+    const map = buildRequirementHeadingMap();
+    assert.ok(map["CUSTOMER_APP.md"], "CUSTOMER_APP.md should have headings");
+    const keys = Object.keys(map["CUSTOMER_APP.md"]);
+    assert.ok(keys.length > 0, "Should have extracted at least one heading");
+  });
+
+  it("buildRequirementHeadingMap extracts numbered headings from ENGINEER_APP.md", () => {
+    const map = buildRequirementHeadingMap();
+    assert.ok(map["ENGINEER_APP.md"], "ENGINEER_APP.md should have headings");
+    const keys = Object.keys(map["ENGINEER_APP.md"]);
+    assert.ok(keys.length > 0, "Should have extracted at least one heading");
+  });
+
+  it("extractRequirementReferences parses valid requirement references", () => {
+    const body = [
+      "- ERP_COMPANY.md: §1 (HR & Workforce — user roles, authentication)",
+      "- CUSTOMER_APP.md: §13 (Activity History)",
+      "- ENGINEER_APP.md: §1 (Login & Account Security)",
+    ].join("\n");
+    const refs = extractRequirementReferences(body);
+    assert.equal(refs.length, 3);
+    assert.equal(refs[0].file, "ERP_COMPANY.md");
+    assert.equal(refs[0].section, "1");
+    assert.equal(refs[1].file, "CUSTOMER_APP.md");
+    assert.equal(refs[1].section, "13");
+    assert.equal(refs[2].file, "ENGINEER_APP.md");
+    assert.equal(refs[2].section, "1");
+  });
+
+  it("extractRequirementReferences ignores non-reference lines", () => {
+    const body = [
+      "- Some random text without a section reference",
+      "Plain paragraph",
+      "- ERP_COMPANY.md: §1 (Valid reference)",
+    ].join("\n");
+    const refs = extractRequirementReferences(body);
+    assert.equal(refs.length, 1);
+    assert.equal(refs[0].file, "ERP_COMPANY.md");
+  });
+
+  it("validateRequirementReference accepts valid reference to existing heading", () => {
+    const headingMap = buildRequirementHeadingMap();
+    const ref = {
+      file: "ERP_COMPANY.md",
+      section: "1",
+      description: "HR & Workforce",
+      raw: "- ERP_COMPANY.md: §1 (HR & Workforce — user roles, authentication)",
+    };
+    const err = validateRequirementReference(ref, headingMap);
+    assert.equal(err, null, `expected valid reference to pass, got: ${err}`);
+  });
+
+  it("validateRequirementReference rejects reference to non-existent file", () => {
+    const headingMap = buildRequirementHeadingMap();
+    const ref = {
+      file: "NONEXISTENT.md",
+      section: "1",
+      description: "Something",
+      raw: "- NONEXISTENT.md: §1 (Something)",
+    };
+    const err = validateRequirementReference(ref, headingMap);
+    assert.ok(err !== null, "expected error for non-existent file");
+    assert.ok(err.includes("Unknown requirement file"));
+  });
+
+  it("validateRequirementReference rejects reference to non-existent section number", () => {
+    const headingMap = buildRequirementHeadingMap();
+    const ref = {
+      file: "ERP_COMPANY.md",
+      section: "99",
+      description: "Fake Section",
+      raw: "- ERP_COMPANY.md: §99 (Fake Section)",
+    };
+    const err = validateRequirementReference(ref, headingMap);
+    assert.ok(err !== null, "expected error for non-existent section");
+    assert.ok(err.includes("not found"));
+  });
+
+  it("validateRequirementReference rejects reference with mismatched description", () => {
+    const headingMap = buildRequirementHeadingMap();
+    const ref = {
+      file: "ERP_COMPANY.md",
+      section: "1",
+      description: "Completely Different Description",
+      raw: "- ERP_COMPANY.md: §1 (Completely Different Description)",
+    };
+    const err = validateRequirementReference(ref, headingMap);
+    assert.ok(err !== null, "expected error for mismatched description");
+    assert.ok(err.includes("mismatch"));
+  });
+});
+
+describe("check-docs acceptance criteria checkbox format (Step E Part 1)", () => {
+  it("checkAcceptanceCriteriaCheckboxes passes with checkbox format", () => {
+    const content = [
+      "# PHASE-XX: Test",
+      "",
+      "## Acceptance criteria",
+      "",
+      "- [ ] First criterion",
+      "- [x] Second criterion (done)",
+      "- [ ] Third criterion",
+    ].join("\n");
+    const problems = checkAcceptanceCriteriaCheckboxes(content, "PHASE-XX-test.md");
+    assert.deepEqual(
+      problems,
+      [],
+      `expected pass with checkboxes, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("checkAcceptanceCriteriaCheckboxes fails when bullets lack checkbox format", () => {
+    const content = [
+      "# PHASE-XX: Test",
+      "",
+      "## Acceptance criteria",
+      "",
+      "- First criterion without checkbox",
+      "- Second criterion also missing checkbox",
+    ].join("\n");
+    const problems = checkAcceptanceCriteriaCheckboxes(content, "PHASE-XX-test.md");
+    assert.ok(problems.length > 0, "expected failure for missing checkboxes");
+    assert.ok(problems.some((p) => p.includes("missing checkbox format")));
+  });
+
+  it("checkAcceptanceCriteriaCheckboxes fails when mixed checkbox and non-checkbox", () => {
+    const content = [
+      "# PHASE-XX: Test",
+      "",
+      "## Acceptance criteria",
+      "",
+      "- [ ] Has checkbox",
+      "- Missing checkbox",
+    ].join("\n");
+    const problems = checkAcceptanceCriteriaCheckboxes(content, "PHASE-XX-test.md");
+    assert.ok(problems.length > 0, "expected failure for mixed format");
+    assert.ok(problems.some((p) => p.includes("missing checkbox format")));
+  });
+
+  it("checkAcceptanceCriteriaCheckboxes passes when no acceptance criteria section", () => {
+    const content = "# PHASE-XX: Test\n\n## Goal\n\ndo something\n";
+    const problems = checkAcceptanceCriteriaCheckboxes(content, "PHASE-XX-test.md");
+    assert.deepEqual(problems, [], "expected pass when no acceptance criteria section");
+  });
+
+  it("checkAcceptanceCriteriaCheckboxes passes when acceptance criteria section is empty", () => {
+    const content = ["# PHASE-XX: Test", "", "## Acceptance criteria", ""].join("\n");
+    const problems = checkAcceptanceCriteriaCheckboxes(content, "PHASE-XX-test.md");
+    assert.deepEqual(problems, [], "expected pass when acceptance criteria section is empty");
+  });
+});
+
+describe("check-docs step breakdown CI verification targets (Step E Part 1)", () => {
+  it("checkStepBreakdownCiTargets passes when steps have CI verification references", () => {
+    const content = [
+      "# PHASE-XX: Test",
+      "",
+      "## Test plan",
+      "",
+      "- CI gate for step 0.1 runs on push",
+      "- Pipeline validates step 0.2",
+      "",
+      "## Acceptance criteria",
+      "",
+      "- [ ] Step 0.1 verified by build",
+      "- [ ] Step 0.2 verified by tests",
+      "",
+      "## Step breakdown",
+      "",
+      "0.1 First step description",
+      "0.2 Second step description",
+    ].join("\n");
+    const problems = checkStepBreakdownCiTargets(content, "PHASE-XX-test.md");
+    assert.deepEqual(
+      problems,
+      [],
+      `expected pass with CI targets, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("checkStepBreakdownCiTargets fails when step has no CI verification reference", () => {
+    const content = [
+      "# PHASE-XX: Test",
+      "",
+      "## Test plan",
+      "",
+      "- Some generic test",
+      "",
+      "## Step breakdown",
+      "",
+      "0.1 First step with no CI reference",
+    ].join("\n");
+    const problems = checkStepBreakdownCiTargets(content, "PHASE-XX-test.md");
+    assert.ok(problems.length > 0, "expected failure for missing CI target");
+    assert.ok(problems.some((p) => p.includes("no CI verification target")));
+  });
+
+  it("checkStepBreakdownCiTargets passes when no step breakdown section", () => {
+    const content = "# PHASE-XX: Test\n\n## Goal\n\ndo something\n";
+    const problems = checkStepBreakdownCiTargets(content, "PHASE-XX-test.md");
+    assert.deepEqual(problems, [], "expected pass when no step breakdown section");
+  });
+
+  it("checkStepBreakdownCiTargets passes when step breakdown is empty", () => {
+    const content = ["# PHASE-XX: Test", "", "## Step breakdown", ""].join("\n");
+    const problems = checkStepBreakdownCiTargets(content, "PHASE-XX-test.md");
+    assert.deepEqual(problems, [], "expected pass when step breakdown is empty");
+  });
+});
+
+describe("check-docs Mermaid erDiagram UUIDv7 id type validation (Step E Part 1)", () => {
+  it("checkMermaidErDiagramIntIds rejects 'int' type for PK field", () => {
+    const block = [
+      "```mermaid",
+      "erDiagram",
+      "    CUSTOMER {",
+      "        int id PK",
+      "        varchar name",
+      "    }",
+      "```",
+    ].join("\n");
+    const problems = checkMermaidErDiagramIntIds(block);
+    assert.ok(problems.length > 0, "expected failure for int PK");
+    assert.ok(problems.some((p) => p.includes("int") && p.includes("PK")));
+  });
+
+  it("checkMermaidErDiagramIntIds rejects 'int' type for FK field", () => {
+    const block = [
+      "```mermaid",
+      "erDiagram",
+      "    ORDER {",
+      "        int customer_id FK",
+      "        varchar details",
+      "    }",
+      "```",
+    ].join("\n");
+    const problems = checkMermaidErDiagramIntIds(block);
+    assert.ok(problems.length > 0, "expected failure for int FK");
+    assert.ok(problems.some((p) => p.includes("int") && p.includes("FK")));
+  });
+
+  it("checkMermaidErDiagramIntIds rejects 'int' type for field ending in _id", () => {
+    const block = [
+      "```mermaid",
+      "erDiagram",
+      "    USER {",
+      "        int user_id",
+      "        varchar name",
+      "    }",
+      "```",
+    ].join("\n");
+    const problems = checkMermaidErDiagramIntIds(block);
+    assert.ok(problems.length > 0, "expected failure for int _id field");
+    assert.ok(problems.some((p) => p.includes("int") && p.includes("user_id")));
+  });
+
+  it("checkMermaidErDiagramIntIds passes with 'uuid' type for PK", () => {
+    const block = [
+      "```mermaid",
+      "erDiagram",
+      "    CUSTOMER {",
+      "        uuid id PK",
+      "        varchar name",
+      "    }",
+      "```",
+    ].join("\n");
+    const problems = checkMermaidErDiagramIntIds(block);
+    assert.deepEqual(problems, [], `expected pass with uuid PK, got: ${JSON.stringify(problems)}`);
+  });
+
+  it("checkMermaidErDiagramIntIds passes with 'uuidv7' type for PK", () => {
+    const block = [
+      "```mermaid",
+      "erDiagram",
+      "    CUSTOMER {",
+      "        uuidv7 id PK",
+      "        varchar name",
+      "    }",
+      "```",
+    ].join("\n");
+    const problems = checkMermaidErDiagramIntIds(block);
+    assert.deepEqual(
+      problems,
+      [],
+      `expected pass with uuidv7 PK, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("checkMermaidErDiagramIntIds passes with non-ID int fields", () => {
+    const block = [
+      "```mermaid",
+      "erDiagram",
+      "    PRODUCT {",
+      "        uuid id PK",
+      "        int quantity",
+      "        int price_minor_units",
+      "        varchar name",
+      "    }",
+      "```",
+    ].join("\n");
+    const problems = checkMermaidErDiagramIntIds(block);
+    assert.deepEqual(
+      problems,
+      [],
+      `expected pass with non-ID int fields, got: ${JSON.stringify(problems)}`,
+    );
+  });
+
+  it("checkMermaidErDiagramIntIds passes with empty erDiagram", () => {
+    const block = ["```mermaid", "erDiagram", "```"].join("\n");
+    const problems = checkMermaidErDiagramIntIds(block);
+    assert.deepEqual(problems, [], "expected pass with empty erDiagram");
   });
 });

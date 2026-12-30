@@ -1007,6 +1007,293 @@ export function checkClaudeMd(content, rootDir = ROOT) {
   return problems;
 }
 
+/* ------------------------------------------------------------------ */
+/* Step E Part 1: new validation checks                               */
+/* ------------------------------------------------------------------ */
+
+export function extractRequirementReferences(body) {
+  if (!body) return [];
+  const refs = [];
+  const lines = body.split("\n");
+  for (const line of lines) {
+    const trimmed = line.trim();
+    const match = trimmed.match(/^[-*+]\s+(.+?):\s*§([\d.]+)\s*(?:\((.+?)\))?/);
+    if (match) {
+      refs.push({
+        file: match[1].trim(),
+        section: match[2].trim(),
+        description: match[3]?.trim() || "",
+        raw: trimmed,
+      });
+    }
+  }
+  return refs;
+}
+
+export function buildRequirementHeadingMap() {
+  const reqDir = join(DOCS, "00-requirements");
+  const files = ["ERP_COMPANY.md", "CUSTOMER_APP.md", "ENGINEER_APP.md"];
+  const headingMap = {};
+
+  const arabicOrdinalMap = {
+    أولًا: "1",
+    أولًا: "1",
+    ثانيًا: "2",
+    ثانيًا: "2",
+    ثالثًا: "3",
+    ثالثًا: "3",
+    رابعًا: "4",
+    رابعًا: "4",
+    خامسًا: "5",
+    خامسًا: "5",
+    سادسًا: "6",
+    سادسًا: "6",
+    سابعًا: "7",
+    سابعًا: "7",
+    ثامنًا: "8",
+    ثامنًا: "8",
+    تاسعًا: "9",
+    تاسعًا: "9",
+    عاشرًا: "10",
+    عاشرًا: "10",
+  };
+
+  for (const file of files) {
+    const path = join(reqDir, file);
+    if (!existsSync(path)) continue;
+    const content = readFileSync(path, "utf8");
+    const lines = content.split("\n");
+    headingMap[file] = {};
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      // Strip bold markers
+      let stripped = trimmed.replace(/^\*\*|\*\*$/g, "").trim();
+      // Remove trailing second bold part like **– Sign Up**
+      stripped = stripped.replace(/\s*\*\*.*/, "").trim();
+
+      // Arabic ordinal: "أولًا: Heading" or "أولًا – Heading"
+      let m = stripped.match(
+        /^(أول[اًا]|ثاني[اًا]|ثالث[اًا]|رابع[اًا]|خامس[اًا]|سادس[اًا]|سابع[اًا]|ثامن[اًا]|تاسع[اًا]|عاشر[اًا])[:\s–—]\s*(.+)$/,
+      );
+      if (m) {
+        const num = arabicOrdinalMap[m[1]] || m[1];
+        const text = m[2].trim().replace(/\\/g, "");
+        const key = `${num}. ${text}`
+          .toLowerCase()
+          .replace(/[.،:\-–—\s]+/g, " ")
+          .trim();
+        headingMap[file][key] = `${num}. ${text}`;
+        continue;
+      }
+      // Numbered with subtitle: "N. Heading — Subtitle" or "N. Heading – Subtitle"
+      m = stripped.match(/^(\d+)\\?\.?\s*(.+?)\s*[—–]\s*(.+)$/);
+      if (m) {
+        const num = m[1];
+        const text = (m[2].trim() + " — " + m[3].trim()).replace(/\\/g, "");
+        const key = `${num}. ${text}`
+          .toLowerCase()
+          .replace(/[.،:\-–—\s]+/g, " ")
+          .trim();
+        headingMap[file][key] = `${num}. ${text}`;
+        continue;
+      }
+      // Simple numbered: "N. Heading" (ERP uses escaped dots "2\.")
+      m = stripped.match(/^(\d+)\\?\.?\s*(.+)$/);
+      if (m) {
+        const num = m[1];
+        const text = m[2].trim().replace(/\\/g, "");
+        // Skip if it's just a number
+        if (!text) continue;
+        const key = `${num}. ${text}`
+          .toLowerCase()
+          .replace(/[.،:\-–—\s]+/g, " ")
+          .trim();
+        headingMap[file][key] = `${num}. ${text}`;
+        continue;
+      }
+    }
+  }
+  return headingMap;
+}
+
+export function validateRequirementReference(ref, headingMap) {
+  const { file, section, description, raw } = ref;
+  const fileMap = headingMap[file];
+  if (!fileMap) {
+    return `Unknown requirement file: ${file} (in reference: ${raw})`;
+  }
+  const searchNum = section.replace(/^§/, "");
+  const candidates = Object.entries(fileMap).filter(([key]) => {
+    return key.startsWith(searchNum + " ") || key.startsWith(searchNum + ".");
+  });
+  if (candidates.length === 0) {
+    return `Requirement reference not found: ${raw} — no heading starting with "${searchNum}" in ${file}`;
+  }
+  if (description) {
+    const descLower = description.toLowerCase();
+    const descWords = descLower.split(/\s+/).filter((w) => w.length > 2);
+    const matched = candidates.some(([, fullText]) => {
+      const textLower = fullText.toLowerCase();
+      return descWords.some((w) => textLower.includes(w));
+    });
+    if (!matched && descWords.length > 0) {
+      return `Requirement reference description mismatch: ${raw} — closest: ${candidates[0][1]}`;
+    }
+  }
+  return null;
+}
+
+export function checkAcceptanceCriteriaCheckboxes(content, fileName) {
+  const acceptanceBody = headingText(content, "Acceptance criteria");
+  if (acceptanceBody === null) return [];
+  const problems = [];
+  const lines = acceptanceBody.split("\n");
+  let lineNum = 0;
+  for (const line of lines) {
+    lineNum++;
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (/^[-*+]\s+/.test(trimmed)) {
+      if (/^[-*+]\s+\[\s*\]\s/.test(trimmed) || /^[-*+]\s+\[x\]\s/i.test(trimmed)) {
+        // valid
+      } else {
+        problems.push(
+          `${fileName}: Acceptance criteria line ${lineNum} missing checkbox format (use "- [ ] "): ${trimmed.slice(0, 80)}`,
+        );
+      }
+    }
+  }
+  return problems;
+}
+
+export function checkStepBreakdownCiTargets(content, fileName) {
+  const stepBody = headingText(content, "Step breakdown");
+  if (stepBody === null) return [];
+  const trimmedStep = stepBody.trim();
+  if (!trimmedStep) return [];
+  const problems = [];
+  // Find step numbers like "0.1", "1.2", etc.
+  const stepNumbers = [];
+  for (const line of stepBody.split("\n")) {
+    const m = line.trim().match(/^(\d+\.\d+)/);
+    if (m) stepNumbers.push(m[1]);
+  }
+  if (stepNumbers.length === 0) return [];
+  const testPlan = headingText(content, "Test plan") || "";
+  const acceptance = headingText(content, "Acceptance criteria") || "";
+  const combined = (testPlan + "\n" + acceptance).toLowerCase();
+  for (const step of stepNumbers) {
+    if (!combined.includes(step.toLowerCase())) {
+      problems.push(`${fileName}: Step ${step} has no CI verification target`);
+    }
+  }
+  return problems;
+}
+
+export function checkMermaidErDiagramIntIds(block) {
+  const problems = [];
+  const source = block.replace(/^```mermaid\s*\n/, "").replace(/\n```\s*$/, "");
+  const lines = source.split("\n");
+  let inEntity = false;
+  let entityName = "";
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    const entityMatch = trimmed.match(/^(\w+)\s*\{$/);
+    if (entityMatch) {
+      inEntity = true;
+      entityName = entityMatch[1];
+      continue;
+    }
+    if (inEntity && trimmed === "}") {
+      inEntity = false;
+      entityName = "";
+      continue;
+    }
+    if (inEntity) {
+      const fieldMatch = trimmed.match(/^(\w+)\s+(\w+)(?:\s+(PK|FK|UK))?/);
+      if (fieldMatch) {
+        const type = fieldMatch[1].toLowerCase();
+        const fieldName = fieldMatch[2].toLowerCase();
+        const constraint = fieldMatch[3];
+        const isIdField =
+          constraint === "PK" ||
+          constraint === "FK" ||
+          fieldName.endsWith("_id") ||
+          fieldName === "id";
+        if (isIdField && type === "int") {
+          problems.push(
+            `erDiagram entity "${entityName}" field "${fieldMatch[2]}" uses 'int' type for ID${constraint ? ` (${constraint})` : ""} — must use UUIDv7 (e.g., 'uuid' or 'uuidv7')`,
+          );
+        }
+      }
+    }
+  }
+  return problems;
+}
+
+/**
+ * Return a map of phase file name -> file content for every PHASE-XX-*.md file.
+ */
+export function phaseFileContents() {
+  const contents = {};
+  for (const f of findPhaseFiles()) {
+    const path = join(PHASE_DIR, f);
+    contents[f] = readFileSync(path, "utf8");
+  }
+  return contents;
+}
+
+/**
+ * For every phase file, extract each reference from its "Requirement references"
+ * section and validate it against the requirement-heading map.
+ */
+export function checkPhaseRequirementReferences(contents) {
+  const problems = [];
+  const headingMap = buildRequirementHeadingMap();
+  for (const [fileName, content] of Object.entries(contents)) {
+    const reqBody = headingText(content, "Requirement references");
+    if (reqBody === null) continue;
+    const refs = extractRequirementReferences(reqBody);
+    for (const ref of refs) {
+      const problem = validateRequirementReference(ref, headingMap);
+      if (problem) {
+        problems.push(`${fileName}: ${problem}`);
+      }
+    }
+  }
+  return problems;
+}
+
+/**
+ * For every phase file, check that every bullet in "Acceptance criteria"
+ * uses the `- [ ]` checkbox format.
+ */
+export function checkPhaseAcceptanceCheckboxes(contents) {
+  const problems = [];
+  for (const [fileName, content] of Object.entries(contents)) {
+    for (const p of checkAcceptanceCriteriaCheckboxes(content, fileName)) {
+      problems.push(p);
+    }
+  }
+  return problems;
+}
+
+/**
+ * For every phase file, check that every step in "Step breakdown" has a CI
+ * verification target in "Test plan" or "Acceptance criteria".
+ */
+export function checkPhaseStepBreakdownCiTargets(contents) {
+  const problems = [];
+  for (const [fileName, content] of Object.entries(contents)) {
+    for (const p of checkStepBreakdownCiTargets(content, fileName)) {
+      problems.push(p);
+    }
+  }
+  return problems;
+}
+
 export async function validate() {
   errors = [];
   // CLAUDE.md checks
@@ -1040,6 +1327,15 @@ export async function validate() {
     for (const p of checkRoadmapDependsOn(roadmapContent, deps)) {
       fail(p);
     }
+  }
+  for (const p of checkPhaseRequirementReferences(phaseFileContents())) {
+    fail(p);
+  }
+  for (const p of checkPhaseAcceptanceCheckboxes(phaseFileContents())) {
+    fail(p);
+  }
+  for (const p of checkPhaseStepBreakdownCiTargets(phaseFileContents())) {
+    fail(p);
   }
   if (errors.length > 0) {
     console.error("Doc validation failed:");
