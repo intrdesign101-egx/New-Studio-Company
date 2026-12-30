@@ -114,7 +114,7 @@ Implement → write tests → run all checks/tests → fresh-context review by a
 - Phases: `docs/01-phases/` (PHASE-00 … PHASE-15).
 - Architecture: `docs/03-architecture/ARCHITECTURE.md`, `LAYERS.md`, `SERVICES.md`, `DOMAIN_RULES.md`, `SECURITY.md`, `API_STANDARDS.md`, `EVENTS.md`, `FRONTEND.md`, `DEVOPS.md`, `TESTING.md`, `REPO_STRUCTURE.md`, `DATA.md`, `NFR.md`.
 - ADRs: `docs/04-adr/ADR-0001.md` … `ADR-0021.md`.
-- Open decisions: see `docs/00-requirements/` (none filed yet).
+- Open decisions: `docs/01-phases/GAPS_AND_OPEN_DECISIONS.md`.
 
 ## Never
 
