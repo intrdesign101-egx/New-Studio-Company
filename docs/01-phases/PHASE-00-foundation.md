@@ -137,7 +137,7 @@ stateDiagram-v2
 - [ ] JWKS configured; asymmetric JWT signing/validation works
 - [ ] Argon2id password hashing operational
 - [ ] CLAUDE.md session protocol documented and operational (BOOTSTRAP_PROMPT.md §0)
-- [ ] BOOTSTRAP_PROMPT.md master build prompt version-checked (§0 gate files)
+- [ ] BOOTSTRAP_PROMPT.md master build prompt version-checked (§0, §10 gate files)
 - [ ] Design-token system implemented for web and mobile (the owner's restyle point)
 - [ ] Gateway + identity service skeletons return health endpoints (200 on /health/live, /health/ready)
 - [ ] Crash reporting: unhandled promise rejections and JS errors are reported to the error service with stack traces
