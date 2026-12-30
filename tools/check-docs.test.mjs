@@ -900,24 +900,14 @@ describe("check-docs acceptance criteria checkbox format (Step E Part 1)", () =>
 });
 
 describe("check-docs step breakdown CI verification targets (Step E Part 1)", () => {
-  it("checkStepBreakdownCiTargets passes when steps have CI verification references", () => {
+  it("checkStepBreakdownCiTargets passes when steps have CI: lines in step breakdown", () => {
     const content = [
       "# PHASE-XX: Test",
       "",
-      "## Test plan",
-      "",
-      "- CI gate for step 0.1 runs on push",
-      "- Pipeline validates step 0.2",
-      "",
-      "## Acceptance criteria",
-      "",
-      "- [ ] Step 0.1 verified by build",
-      "- [ ] Step 0.2 verified by tests",
-      "",
       "## Step breakdown",
       "",
-      "0.1 First step description",
-      "0.2 Second step description",
+      "0.1 First step description CI: npm run build",
+      "0.2 Second step description CI: pnpm test",
     ].join("\n");
     const problems = checkStepBreakdownCiTargets(content, "PHASE-XX-test.md");
     assert.deepEqual(
@@ -927,13 +917,9 @@ describe("check-docs step breakdown CI verification targets (Step E Part 1)", ()
     );
   });
 
-  it("checkStepBreakdownCiTargets fails when step has no CI verification reference", () => {
+  it("checkStepBreakdownCiTargets fails when step has no CI: line", () => {
     const content = [
       "# PHASE-XX: Test",
-      "",
-      "## Test plan",
-      "",
-      "- Some generic test",
       "",
       "## Step breakdown",
       "",
@@ -941,7 +927,7 @@ describe("check-docs step breakdown CI verification targets (Step E Part 1)", ()
     ].join("\n");
     const problems = checkStepBreakdownCiTargets(content, "PHASE-XX-test.md");
     assert.ok(problems.length > 0, "expected failure for missing CI target");
-    assert.ok(problems.some((p) => p.includes("no CI verification target")));
+    assert.ok(problems.some((p) => p.includes('missing "CI:" line')));
   });
 
   it("checkStepBreakdownCiTargets passes when no step breakdown section", () => {
@@ -954,6 +940,24 @@ describe("check-docs step breakdown CI verification targets (Step E Part 1)", ()
     const content = ["# PHASE-XX: Test", "", "## Step breakdown", ""].join("\n");
     const problems = checkStepBreakdownCiTargets(content, "PHASE-XX-test.md");
     assert.deepEqual(problems, [], "expected pass when step breakdown is empty");
+  });
+
+  it("checkStepBreakdownCiTargets passes when step has CI: in continuation line", () => {
+    const content = [
+      "# PHASE-XX: Test",
+      "",
+      "## Step breakdown",
+      "",
+      "0.1 First step description",
+      "CI: npm run build",
+      "0.2 Second step description CI: pnpm test",
+    ].join("\n");
+    const problems = checkStepBreakdownCiTargets(content, "PHASE-XX-test.md");
+    assert.deepEqual(
+      problems,
+      [],
+      `expected pass with CI in continuation, got: ${JSON.stringify(problems)}`,
+    );
   });
 });
 

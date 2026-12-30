@@ -636,6 +636,13 @@ export async function checkMermaidBlocks(content, doc) {
     if (!res.ok) {
       fail(`Mermaid block in ${doc} ${res.reason}`);
     }
+    // Also check erDiagram for int ID types
+    const type = mermaidBlockType(block);
+    if (type === "erDiagram") {
+      for (const p of checkMermaidErDiagramIntIds(block)) {
+        fail(`Mermaid block in ${doc}: ${p}`);
+      }
+    }
   }
 }
 
@@ -1015,103 +1022,110 @@ export function extractRequirementReferences(body) {
   if (!body) return [];
   const refs = [];
   const lines = body.split("\n");
+  // Pattern to match § references: §1, §1.1, §1-§5, §1 - §5, etc.
+  const sectionRefPattern = /§(\d+(?:\.\d+)?)(?:\s*-\s*§(\d+(?:\.\d+)?))?/g;
   for (const line of lines) {
     const trimmed = line.trim();
-    const match = trimmed.match(/^[-*+]\s+(.+?):\s*§([\d.]+)\s*(?:\((.+?)\))?/);
-    if (match) {
-      refs.push({
-        file: match[1].trim(),
-        section: match[2].trim(),
-        description: match[3]?.trim() || "",
-        raw: trimmed,
-      });
+    const bulletMatch = trimmed.match(/^[-*+]\s+(.+)$/);
+    if (!bulletMatch) continue;
+    const afterBullet = bulletMatch[1];
+    // Find all § references in this line
+    let match;
+    while ((match = sectionRefPattern.exec(afterBullet)) !== null) {
+      const startSection = match[1];
+      const endSection = match[2]; // undefined if not a range
+      const fileMatch = afterBullet.match(/^(.+?):\s*§/);
+      const file = fileMatch ? fileMatch[1].trim() : "";
+      // Extract description from parentheses if present
+      const descMatch = afterBullet.match(/\((.+?)\)/);
+      const description = descMatch ? descMatch[1].trim() : "";
+      if (endSection) {
+        // Range format: add each section in the range
+        const start = Number(startSection);
+        const end = Number(endSection);
+        for (let s = start; s <= end; s++) {
+          refs.push({
+            file,
+            section: String(s),
+            description,
+            raw: trimmed,
+          });
+        }
+      } else {
+        refs.push({
+          file,
+          section: startSection,
+          description,
+          raw: trimmed,
+        });
+      }
     }
   }
   return refs;
 }
 
+function normalizeText(s) {
+  return String(s).replace(/\\(.)/g, "$1").replace(/\s+/g, " ").trim();
+}
+
+function extractHeadings(filePath) {
+  if (!existsSync(filePath)) return [];
+  const content = readFileSync(filePath, "utf-8");
+  const headings = [];
+  const seen = new Set();
+  const ORDINALS = ["أولاً", "أولًا", "ثانيًا", "ثالثًا", "رابعًا", "خامسًا", "سادسًا", "سابعًا"];
+  for (const rawLine of content.split("\n")) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    // Unescape markdown escapes first, then strip all bold markers (possibly multiple **...** groups)
+    let text = normalizeText(line);
+    text = text.replace(/\*\*/g, "").trim();
+    text = normalizeText(text);
+    // Numbered section: "N. Title" (possibly after unescape)
+    const numbered = text.match(/^(\d+)\.\s+(.+)$/);
+    if (numbered) {
+      const key = `${numbered[1]}. ${numbered[2].trim()}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        headings.push(key);
+      }
+      continue;
+    }
+    // Ordinal Arabic heading: "أولاً: Title" or "أولًا: Title" (tanwin order variants)
+    const ordinalRe = new RegExp(`^(${ORDINALS.join("|")})[:：]\\s*(.+)$`);
+    const ordinal = text.match(ordinalRe);
+    if (ordinal) {
+      const key = `${ordinal[1]}: ${ordinal[2].trim()}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        headings.push(key);
+      }
+      continue;
+    }
+  }
+  return headings;
+}
+
 export function buildRequirementHeadingMap() {
   const reqDir = join(DOCS, "00-requirements");
-  const files = ["ERP_COMPANY.md", "CUSTOMER_APP.md", "ENGINEER_APP.md"];
+  const files = [
+    { key: "ERP_COMPANY.md", label: "ERP_COMPANY.md" },
+    { key: "CUSTOMER_APP.md", label: "CUSTOMER_APP.md" },
+    { key: "ENGINEER_APP.md", label: "ENGINEER_APP.md" },
+  ];
   const headingMap = {};
 
-  const arabicOrdinalMap = {
-    أولًا: "1",
-    أولًا: "1",
-    ثانيًا: "2",
-    ثانيًا: "2",
-    ثالثًا: "3",
-    ثالثًا: "3",
-    رابعًا: "4",
-    رابعًا: "4",
-    خامسًا: "5",
-    خامسًا: "5",
-    سادسًا: "6",
-    سادسًا: "6",
-    سابعًا: "7",
-    سابعًا: "7",
-    ثامنًا: "8",
-    ثامنًا: "8",
-    تاسعًا: "9",
-    تاسعًا: "9",
-    عاشرًا: "10",
-    عاشرًا: "10",
-  };
-
   for (const file of files) {
-    const path = join(reqDir, file);
-    if (!existsSync(path)) continue;
-    const content = readFileSync(path, "utf8");
-    const lines = content.split("\n");
-    headingMap[file] = {};
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      // Strip bold markers
-      let stripped = trimmed.replace(/^\*\*|\*\*$/g, "").trim();
-      // Remove trailing second bold part like **– Sign Up**
-      stripped = stripped.replace(/\s*\*\*.*/, "").trim();
-
-      // Arabic ordinal: "أولًا: Heading" or "أولًا – Heading"
-      let m = stripped.match(
-        /^(أول[اًا]|ثاني[اًا]|ثالث[اًا]|رابع[اًا]|خامس[اًا]|سادس[اًا]|سابع[اًا]|ثامن[اًا]|تاسع[اًا]|عاشر[اًا])[:\s–—]\s*(.+)$/,
-      );
-      if (m) {
-        const num = arabicOrdinalMap[m[1]] || m[1];
-        const text = m[2].trim().replace(/\\/g, "");
-        const key = `${num}. ${text}`
-          .toLowerCase()
-          .replace(/[.،:\-–—\s]+/g, " ")
-          .trim();
-        headingMap[file][key] = `${num}. ${text}`;
-        continue;
-      }
-      // Numbered with subtitle: "N. Heading — Subtitle" or "N. Heading – Subtitle"
-      m = stripped.match(/^(\d+)\\?\.?\s*(.+?)\s*[—–]\s*(.+)$/);
-      if (m) {
-        const num = m[1];
-        const text = (m[2].trim() + " — " + m[3].trim()).replace(/\\/g, "");
-        const key = `${num}. ${text}`
-          .toLowerCase()
-          .replace(/[.،:\-–—\s]+/g, " ")
-          .trim();
-        headingMap[file][key] = `${num}. ${text}`;
-        continue;
-      }
-      // Simple numbered: "N. Heading" (ERP uses escaped dots "2\.")
-      m = stripped.match(/^(\d+)\\?\.?\s*(.+)$/);
-      if (m) {
-        const num = m[1];
-        const text = m[2].trim().replace(/\\/g, "");
-        // Skip if it's just a number
-        if (!text) continue;
-        const key = `${num}. ${text}`
-          .toLowerCase()
-          .replace(/[.،:\-–—\s]+/g, " ")
-          .trim();
-        headingMap[file][key] = `${num}. ${text}`;
-        continue;
-      }
+    const path = join(reqDir, file.key);
+    const headings = extractHeadings(path);
+    headingMap[file.key] = {};
+    for (const heading of headings) {
+      // Create a normalized key for matching: "N. Title" or "أولاً: Title"
+      const key = heading
+        .toLowerCase()
+        .replace(/[.،:\-–—\s]+/g, " ")
+        .trim();
+      headingMap[file.key][key] = heading;
     }
   }
   return headingMap;
@@ -1120,6 +1134,29 @@ export function buildRequirementHeadingMap() {
 export function validateRequirementReference(ref, headingMap) {
   const { file, section, description, raw } = ref;
   const fileMap = headingMap[file];
+  // Allow BOOTSTRAP_PROMPT.md references — check if the section exists in that file
+  if (file === "BOOTSTRAP_PROMPT.md") {
+    const bootstrapPath = join(ROOT, "BOOTSTRAP_PROMPT.md");
+    if (!existsSync(bootstrapPath)) {
+      return `BOOTSTRAP_PROMPT.md not found (in reference: ${raw})`;
+    }
+    const bootstrapContent = readFileSync(bootstrapPath, "utf8");
+    const searchNum = section.replace(/^§/, "");
+    // Check if a heading with this section number exists in BOOTSTRAP_PROMPT.md
+    const sections = parseSections(bootstrapContent);
+    const found = sections.some((s) => {
+      const normalizedTitle = s.title.toLowerCase().trim();
+      return (
+        normalizedTitle.startsWith(searchNum + ".") ||
+        normalizedTitle.startsWith(searchNum + " ") ||
+        normalizedTitle === searchNum
+      );
+    });
+    if (!found) {
+      return `BOOTSTRAP_PROMPT.md reference section not found: ${raw} — no heading starting with "${searchNum}"`;
+    }
+    return null;
+  }
   if (!fileMap) {
     return `Unknown requirement file: ${file} (in reference: ${raw})`;
   }
@@ -1173,19 +1210,37 @@ export function checkStepBreakdownCiTargets(content, fileName) {
   const trimmedStep = stepBody.trim();
   if (!trimmedStep) return [];
   const problems = [];
-  // Find step numbers like "0.1", "1.2", etc.
-  const stepNumbers = [];
-  for (const line of stepBody.split("\n")) {
-    const m = line.trim().match(/^(\d+\.\d+)/);
-    if (m) stepNumbers.push(m[1]);
+  const lines = stepBody.split("\n");
+  let currentStepNum = null;
+  let currentStepLines = [];
+  const steps = []; // Array of { num, lines }
+
+  // Parse step breakdown into steps
+  for (const line of lines) {
+    const trimmed = line.trim();
+    const stepMatch = trimmed.match(/^(\d+\.\d+)\s+(.*)$/);
+    if (stepMatch) {
+      // Save previous step if any
+      if (currentStepNum !== null) {
+        steps.push({ num: currentStepNum, lines: currentStepLines });
+      }
+      currentStepNum = stepMatch[1];
+      currentStepLines = [stepMatch[2]]; // First line after step number
+    } else if (currentStepNum !== null && trimmed) {
+      // Continuation of current step
+      currentStepLines.push(trimmed);
+    }
   }
-  if (stepNumbers.length === 0) return [];
-  const testPlan = headingText(content, "Test plan") || "";
-  const acceptance = headingText(content, "Acceptance criteria") || "";
-  const combined = (testPlan + "\n" + acceptance).toLowerCase();
-  for (const step of stepNumbers) {
-    if (!combined.includes(step.toLowerCase())) {
-      problems.push(`${fileName}: Step ${step} has no CI verification target`);
+  // Don't forget the last step
+  if (currentStepNum !== null) {
+    steps.push({ num: currentStepNum, lines: currentStepLines });
+  }
+
+  // Check each step for a "CI:" line
+  for (const step of steps) {
+    const stepText = step.lines.join(" ").toLowerCase();
+    if (!stepText.includes("ci:")) {
+      problems.push(`${fileName}: Step ${step.num} missing "CI:" line specifying command/job`);
     }
   }
   return problems;
@@ -1346,7 +1401,7 @@ export async function validate() {
   process.exit(0);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === new URL(process.argv[1], "file://").href) {
   validate().catch((e) => {
     console.error(e);
     process.exit(1);
