@@ -26,7 +26,7 @@ Build the quotes service (templates, versions, approvals) and contracts service 
 
 ## Requirement references
 
-- ERP_COMPANY.md: §3 (Quotations & Contracts)
+- ERP_COMPANY.md: 3. إدارة عروض الأسعار والعقود (Quotations & Contracts)
 - CUSTOMER_APP.md: سادسًا: تحويل المستخدم إلى عميل متعاقد – Customer Activation
 
 ## Depends on
