@@ -63,13 +63,14 @@ Deliver the second part of the `sales` service: quotes, contracts, approvals, th
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Draft
-    Draft --> UnderReview : submit
-    UnderReview --> Draft : changes requested
-    UnderReview --> Approved : approve
-    Approved --> ContractIssued : issue contract
-    ContractIssued --> Signed : signature recorded
-    Signed --> [*]
+    [*] --> QuoteCreated
+    QuoteCreated --> QuoteReview: Submit for Review
+    QuoteReview --> Approved: Approve
+    QuoteReview --> QuoteCreated: Return for Revision
+    Approved --> ContractCreated: Create Contract
+    ContractCreated --> ContractSigning: Send for Signing
+    ContractSigning --> ContractSigned: Sign
+    ContractSigned --> ProjectCreated: Create Project
 ```
 
 - Quote: id (UUIDv7), tenant_id, customer_id, version, status, total numeric(19,4), currency
