@@ -37,13 +37,6 @@ Establish the mono-repo structure, shared packages, infrastructure baseline, and
 
 ## Requirement references
 
-- ERP_COMPANY.md: §1 (إدارة الموارد البشرية والموظفين (HR & Workforce))
-- ERP_COMPANY.md: §7 (الإدارة الهندسية والجودة (Engineering & Quality))
-- ERP_COMPANY.md: §9 (لوحة القيادة العامة)
-- CUSTOMER_APP.md: §1 (1. الرئيسية – Home Dashboard)
-- CUSTOMER_APP.md: §11 (11. حساب العميل – My Account)
-- ENGINEER_APP.md: §2 (Engineer Dashboard — لوحة تحكم المهندس)
-- ENGINEER_APP.md: §21 (21. Profile & Settings — الملف الشخصي والإعدادات)
 - BOOTSTRAP_PROMPT.md: §0 (ROLE, OWNER DIRECTIVES, NON-NEGOTIABLE RULES)
 
 ## Depends on

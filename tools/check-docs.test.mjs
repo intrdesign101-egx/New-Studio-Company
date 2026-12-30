@@ -1102,3 +1102,13 @@ describe("check-docs Mermaid erDiagram UUIDv7 id type validation (Step E Part 1)
     assert.deepEqual(problems, [], "expected pass with empty erDiagram");
   });
 });
+
+describe("check-docs requirement reference format", () => {
+  it("rejects invented headings and file:line references", async () => {
+    const { checkReferenceFormat } = await import("./check-docs.mjs");
+    assert.equal(checkReferenceFormat("- CUSTOMER_APP.md: التاسعة: حذف الحساب").length, 1);
+    assert.equal(checkReferenceFormat("- CUSTOMER_APP.md:5 **Sign Up**").length, 1);
+    assert.equal(checkReferenceFormat("- CUSTOMER_APP.md: §1 (Home Dashboard)").length, 0);
+    assert.equal(checkReferenceFormat("- CUSTOMER_APP.md: قواعد الأمان والحوكمة").length, 0);
+  });
+});

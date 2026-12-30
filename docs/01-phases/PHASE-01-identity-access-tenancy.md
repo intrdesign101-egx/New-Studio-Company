@@ -39,17 +39,13 @@ Establish the identity and access management system, authentication flows, autho
 ## Requirement references
 
 - ERP_COMPANY.md: §1 (إدارة الموارد البشرية والموظفين (HR & Workforce))
-- CUSTOMER_APP.md:5 **أولًا: Creating Account New – Sign Up**
-- CUSTOMER_APP.md:21 **ثانيًا: تسجيل الدخول – Login**
-- CUSTOMER_APP.md:32 **ثالثًا: استكشاف company – Explore Company**
-- CUSTOMER_APP.md:51 **رابعًا: طلب التعاقد with company – Contract Request**
-- CUSTOMER_APP.md:71 **خامسًا: التعامل with non-contracted user**
-- CUSTOMER_APP.md:84 **سادسًا: تحويل user to contracted customer – Customer Activation**
-- CUSTOMER_APP.md:96 **سابعًا: حالات الحساب – Account States**
-- CUSTOMER_APP.md:122 **قواعد الأمان and governance**
-- ENGINEER_APP.md:§1 (Login & Account Security)
-- ENGINEER_APP.md:§21 (Profile & Settings)
-- BOOTSTRAP_PROMPT.md:§0.3 (Security rules)
+- CUSTOMER_APP.md: أولًا: إنشاء حساب جديد – Sign Up
+- CUSTOMER_APP.md: ثانيًا: تسجيل الدخول – Login
+- CUSTOMER_APP.md: سابعًا: حالات الحساب – Account States
+- CUSTOMER_APP.md: قواعد الأمان والحوكمة
+- ENGINEER_APP.md: §1 (Login & Account Security)
+- ENGINEER_APP.md: §21 (Profile & Settings)
+- BOOTSTRAP_PROMPT.md: §0.3 (Security rules)
 
 ## Depends on
 
@@ -57,7 +53,7 @@ Establish the identity and access management system, authentication flows, autho
 
 ## Layer impact (L1–L5)
 
-- L1 UI: erp-web login/register pages; customer/app login; engineer/app login; locale selector (AR/EN); RTL layout; authN/authZ UI; correlation id display
+- L1 UI: erp-web login page; customer-mobile login/register; engineer-mobile login; locale selector (AR/EN); RTL layout; authN/authZ UI; correlation id display
 - L2 API: authN middleware (JWT verification, Argon2id password check); authZ middleware (RBAC enforcement per endpoint); correlation id injection; problem+json error responses; idempotency-key middleware
 - L3 business: authentication use cases (login, register, refresh token, revoke); authorization use cases (role checks, tenancy validation, ownership verification); token rotation + reuse detection; national ID field encryption/decryption
 - L4 data: user repos (PostgreSQL: users, sessions, refresh_tokens, national_ids); role repos; tenancy validation; correlation id logging
@@ -66,7 +62,8 @@ Establish the identity and access management system, authentication flows, autho
 ## Backend deliverables
 
 - auth service: NestJS on Fastify, Drizzle ORM, Zod validation
-  - POST /auth/register → register new user (body: { name, emailOrPhone, password }); authz: public (no auth required)
+  - POST /auth/register → customer self-signup only (body: { name, emailOrPhone, password }); authz: public; the server always assigns the customer role
+  - POST /users → create a company staff account (engineer, worker, other staff roles); authz: admin permission from the role × permission matrix
   - POST /auth/login → login with credentials (body: { emailOrPhone, password }); authz: public
   - POST /auth/refresh → refresh token rotation + reuse detection (body: { refreshToken }); authz: public
   - POST /auth/revoke → revoke all user sessions (body: { refreshToken }); authz: user
@@ -120,7 +117,6 @@ stateDiagram-v2
 - erp-web:
   - ERP shell: authenticated app layout with RBAC-aware navigation (nav items driven by the canonical role × permission matrix), locale switcher, RTL layout, session/logout control, correlation id display
   - Login page: email/phone + password; remember me (httpOnly cookie); locale selector (AR/EN); RTL layout
-  - Register page: name, email/phone, password (argon2id); optional national ID (field-level encrypted); role selection (disabled, auto-assigned); terms
   - Dashboard (post-login): locale switcher; RTL-aware layout; correlation id displayed in footer; user profile view
   - Profile management: name/email/phone update; national ID mask/unmask with dedicated permission; role view (read-only); session activity view; logout (revokes all sessions)
   - Global navigation with logical CSS properties (ms-_/ps-_/start/end); never ml/pl for directional spacing
@@ -133,7 +129,7 @@ stateDiagram-v2
   - Session/account screen: profile view (name/email/phone update; national ID mask view; role read-only; session activity and per-device logout), account deletion with consent confirmation
 - engineer-mobile:
   - Auth screens: login and logout; remember me (expo-secure-store); locale selector; RTL layout
-  - Session/account screen: profile view (same as customer-mobile), account deletion with consent confirmation
+  - Session/account screen: profile view (read-only role); session activity and per-device logout
   - Engineer accounts are company-created only; no self-signup; role assigned by admin at provisioning
   - No register screen — engineer accounts are provisioned by admin only
 
@@ -184,7 +180,7 @@ stateDiagram-v2
 - [ ] Assignment-scoped authz library: a shared L3 library exposes ownership/assignment policy checks, every project/unit/task endpoint uses it server-side, and negative tests cover unassigned engineer, wrong tenant and other customer's resource with 403.
 - [ ] Audit log: authentication, role/permission changes, tenancy changes and consent changes produce append-only entries with actor, correlation id and timestamp; no user can edit or delete history.
 - [ ] Gateway JWT verification: the gateway rejects unsigned tokens, `alg: none`, HS256 and unknown `kid`, accepts identity JWKS with caching and bounded refresh, and returns 401 for expired or rotated tokens.
-- [ ] ERP shell + mobile auth screens: the ERP shell renders with RBAC-aware navigation derived from the matrix, login works, and customer-mobile and engineer-mobile each expose login/register/logout/session/account-deletion screens with the same auth contract.
+- [ ] ERP shell + mobile auth screens: the ERP shell renders with RBAC-aware navigation derived from the matrix and offers login only; customer-mobile exposes register/login/logout/session/account-deletion screens; engineer-mobile exposes login/logout/session screens and no register screen.
 - [ ] Engineer sees no prices, internal costs, profit margins, or financial data on any endpoint.
 - [ ] Customer sees only their own contract, unit, ticket, and payment data; cross-resource access returns 403.
 - [ ] Server-side ownership verification enforced on every endpoint (not UI-only): WHERE customer_id = :userId for customer resources, WHERE engineer_id = :userId for engineer resources, WHERE tenant_id = :tenantId for tenant-scoped resources.
@@ -207,14 +203,7 @@ stateDiagram-v2
 - JWT: EdDSA/RS256 with JWKS rotation; reuse detection
 - pnpm format:check, lint, typecheck, build pass for auth-related packages
 - Gate: all authN/authZ tests pass in CI
-- Step breakdown completed and verified:
-  1.1 Build authentication use cases (login, register, refresh, revoke)
-  1.2 Implement RBAC with role-based access control
-  1.3 Set up tenancy model (per-tenant data isolation)
-  1.4 Implement national ID field-level encryption
-  1.5 Build erp-web auth UI (login, register, profile)
-  1.6 Build mobile auth UI (login, register, profile)
-  1.7 Write authN/authZ test suite
+- Step breakdown 1.1–1.7 completed and verified
 
 ## Step breakdown
 
@@ -222,6 +211,6 @@ stateDiagram-v2
 1.2 Implement RBAC with role-based access control — CI: pnpm --filter=@neo-studio/auth test
 1.3 Set up tenancy model (per-tenant data isolation) — CI: pnpm --filter=@neo-studio/auth test
 1.4 Implement national ID field-level encryption — CI: pnpm --filter=@neo-studio/auth test
-1.5 Build erp-web auth UI (login, register, profile) — CI: pnpm --filter=erp-web test
-1.6 Build mobile auth UI (login, profile) — CI: pnpm --filter=customer-mobile test && pnpm --filter=engineer-mobile test
+1.5 Build erp-web auth UI (login, profile) — CI: pnpm --filter=erp-web test
+1.6 Build mobile auth UI (customer: register, login, profile; engineer: login, profile) — CI: pnpm --filter=customer-mobile test && pnpm --filter=engineer-mobile test
 1.7 Write authN/authZ test suite — CI: pnpm test

@@ -1298,12 +1298,44 @@ export function phaseFileContents() {
  * For every phase file, extract each reference from its "Requirement references"
  * section and validate it against the requirement-heading map.
  */
+function requirementTitles(file) {
+  const text = readFileSync(join(DOCS, "00-requirements", file), "utf8");
+  return new Set(
+    text
+      .split(/\r?\n/)
+      .filter((line) => line.includes("**"))
+      .map((line) =>
+        line
+          .replace(/\\|\*\*/g, "")
+          .replace(/\s+/g, " ")
+          .trim(),
+      ),
+  );
+}
+
+export function checkReferenceFormat(body) {
+  const problems = [];
+  const pattern =
+    /^[-*+]\s+(?:docs\/00-requirements\/)?((?:ERP_COMPANY|CUSTOMER_APP|ENGINEER_APP)\.md)(.*)$/;
+  for (const line of body.split("\n")) {
+    const match = line.trim().match(pattern);
+    if (!match || /^:\s*§\d/.test(match[2])) continue;
+    const title = match[2].replace(/^:\s*/, "").trim();
+    if (match[2].startsWith(": ") && requirementTitles(match[1]).has(title)) continue;
+    problems.push(
+      `Requirement reference is neither "§N (...)" nor an exact heading: ${line.trim()}`,
+    );
+  }
+  return problems;
+}
+
 export function checkPhaseRequirementReferences(contents) {
   const problems = [];
   const headingMap = buildRequirementHeadingMap();
   for (const [fileName, content] of Object.entries(contents)) {
     const reqBody = headingText(content, "Requirement references");
     if (reqBody === null) continue;
+    for (const problem of checkReferenceFormat(reqBody)) problems.push(`${fileName}: ${problem}`);
     const refs = extractRequirementReferences(reqBody);
     for (const ref of refs) {
       const problem = validateRequirementReference(ref, headingMap);
