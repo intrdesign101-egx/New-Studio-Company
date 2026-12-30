@@ -1,216 +1,169 @@
-# PHASE-04: CRM & Sales
+# PHASE-04: CRM & Sales (Part 1)
 
 ## Status
 
-PLANNED
+Pending
 
 ## Goal
 
-Build the CRM & Sales service (leads, opportunities, commissions, customer pipeline), and customer-facing sales portal for quotes and contract management. This phase establishes the pipeline tracking and revenue management infrastructure.
+Establish the CRM foundation for tracking leads, customers, and sales activities, including inbound lead capture from the customer app and commission tracking for sales representatives.
 
 ## In scope
 
-- CRM service: lead and opportunity management, customer pipeline tracking, commission calculation
-- Quote generation and contract workflow
-- Sales rep assignment and territory management
-- Customer portal for viewing own contract data and quotes
-- Integration with project assignments from PHASE-06 for commission linking
-- erp-web sales UI components: lead/opportunity/quote views render and compile
-- CI gate: all CRM tests pass in CI
+- Lead management (creation, update, status tracking: New, Contacted, Qualified, Lost, Converted).
+- Inbound lead generation from Customer App "Contract Request" (CUSTOMER_APP.md: "رابعًا: طلب التعاقد مع الشركة – Contract Request").
+- Lead assignment to Sales Representatives (ERPs).
+- Customer entity creation upon lead conversion.
+- Activity logging for sales interactions (Calls, Meetings, Notes).
+- Sales pipeline visualization and conversion metrics.
+- Commission entity for tracking potential earnings per representative.
+- Sales representative performance reporting.
 
 ## Out of scope
 
-- Payroll integration (Phase 9 finance)
-- Advanced analytics dashboards (Phase 10+)
-- Social media lead capture (Phase 2+)
-- Bulk import/export of customer data (Phase 5+)
+- Quotation generation and management (PHASE-05).
+- Contract drafting and e-signature (PHASE-05).
+- Financial accounting and double-entry (PHASE-08).
+- Project management and execution (PHASE-06).
 
 ## Requirement references
 
-- ERP_COMPANY.md: §1 (HR & Workforce — sales commissions)
-- CUSTOMER_APP.md: §1 (Quotes & contracts), §3 (Quote requests), §5 (Contract viewing)
-- ENGINEER_APP.md: §21 (Profile & Settings — linked commission data)
-- BOOTSTRAP_PROMPT.md: §0.3 (security rules — role-based access), §7 Step E gate
+- ERP_COMPANY.md: §4 (Sales and Marketing)
+- CUSTOMER_APP.md: رابعًا: طلب التعاقد مع الشركة – Contract Request
 
 ## Depends on
 
-- P00 (Foundation): Mono-repo structure, shared packages, Docker Compose stack, CI/CD pipeline, and foundational ADRs established in PHASE-00 provide the foundation for CRM service setup.
-- P01 (Identity Access Tenancy): User authentication and RBAC from PHASE-01 are required before sales service can enforce tenancy on lead/customer data and track sales rep assignments.
-- P03 (HR & Organization): Employee data from PHASE-03 (employees, departments, project assignments) is needed for lead/customer assignment to reps and for commission calculation linked to employee records.
+- PHASE-02: Platform Services (Identity, Auth)
+- PHASE-03: Core Platform (Units, Projects structure)
 
 ## Layer impact (L1–L5)
 
-- L1 UI: erp-web sales admin dashboard; customer portal for quotes/contracts; RTL-aware layout; logical CSS properties (ms-_/ps-_/start/end); never ml/pl for directional spacing
-- L2 API: CRM API endpoints (lead/opportunity CRUD, quote generation, commission calculation, customer lookup). DTO mapping, Zod validation, problem+json, correlation id, authN/authZ middleware. No business logic.
-- L3 business: sales use cases (lead capture, opportunity progression, quote generation, commission computation, territory assignment). Pure TS: no framework/IO/ORM imports. Depends only on its own ports/.
-- L4 data: CRM repos (PostgreSQL: leads, opportunities, quotes, commissions, customers). Redis caching for frequently accessed data. Implements business/ports. Parameterised SQL only.
-- L5 db: leads table (id, account_id, source, status, estimated_value, created_at, updated_at); opportunities table (id, lead_id, probability, estimated_close_date, status, created_at, updated_at); quotes table (id, opportunity_id, valid_until, status, created_at, updated_at); commissions table (id, employee_id, rate, base_value, calculated_value, period, created_at, updated_at); customers table (id, name, email, phone, address, created_at, updated_at); departments table for sales territory structure
+- **L1 UI**: CRM dashboard in ERP Web; Lead/Customer management screens; Activity logs.
+- **L2 API**: Sales service endpoints for Lead, Customer, Activity, and Commission CRUD.
+- **L3 Business**: Lead conversion logic; Assignment policies; Commission calculation rules.
+- **L4 Data**: Drizzle repositories for Sales service; PostgreSQL schema for Sales.
+- **L5 DB**: `sales` database migrations; UUIDv7 primary keys.
 
 ## Backend deliverables
 
-- crm service: NestJS on Fastify, Drizzle ORM, Zod validation
-  - GET /health/live → 200
-  - GET /health/ready → 200 (depends on Redis)
-  - POST /leads → create lead (body: { name, email, phone, source, estimated_value, notes }); authz: authentication + RBAC
-  - GET /leads → list leads (query: status, source, account_id); authz-dependent
-  - GET /leads/:id → get lead (authz-dependent)
-  - PATCH /leads/:id → update lead (authz-dependent)
-  - POST /opportunities → create opportunity from lead (body: { lead_id, probability, estimated_close_date, notes }); authz: authentication + RBAC
-  - GET /opportunities → list opportunities (query: status, account_id); authz-dependent
-  - GET /opportunities/:id → get opportunity (authz-dependent)
-  - PATCH /opportunities/:id → update opportunity (authz-dependent)
-  - POST /commissions → calculate commission (body: { employee_id, quote_id, rate, period }); authz: super-admin
-  - GET /reps → list sales reps (query: department, status); authz-dependent
-  - GET /reps/:id → get rep profile (authz-dependent)
+- `services/sales` scaffolded with 5-layer architecture.
+- REST API for Lead/Customer management with Zod validation.
+- Integration with `services/customer-gateway` to receive inbound contract requests as leads.
+- Background worker for activity notifications and assignment alerts.
+- Commission calculation logic based on converted lead value (placeholder for actual contract value).
 
-## Data model (Mermaid ER diagram)
+## Data model
 
 ```mermaid
 erDiagram
-    CUSTOMER ||--o{ LEAD : generates
-    CUSTOMER ||--o{ OPPORTUNITY : creates
-    CUSTOMER ||--o{ QUOTE : requests
-    CUSTOMER ||--o{ COMMISSION : linked
-
-    LEAD ||--|{ OPPORTUNITY : becomes
-    OPPORTUNITY ||--|{ QUOTE : generates
-    OPPORTUNITY ||--|{ COMMISSION : earns
-
     LEAD {
-        int id PK
-        int account_id FK
-        varchar name
-        varchar email
-        varchar phone
-        varchar source
-        decimal estimated_value
-        text notes
-        varchar status
+        uuidv7 id PK
+        string full_name
+        string phone
+        string email
+        string source
+        string status
+        uuidv7 assigned_rep_id FK
         timestamp created_at
-        timestamp updated_at
     }
-
-    OPPORTUNITY {
-        int id PK
-        int lead_id FK
-        decimal probability
-        date estimated_close_date
-        varchar status
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    QUOTE {
-        int id PK
-        int opportunity_id FK
-        int customer_id FK
-        varchar valid_until
-        varchar status
-        decimal total_amount
-        text notes
-        timestamp created_at
-        timestamp updated_at
-    }
-
-    COMMISSION {
-        int id PK
-        int employee_id FK
-        int quote_id FK
-        decimal rate
-        decimal base_value
-        decimal calculated_value
-        varchar period
-        timestamp created_at
-        timestamp updated_at
-    }
-
     CUSTOMER {
-        int id PK
-        varchar name
-        varchar email UK
-        varchar phone
-        text address
-        timestamp created_at
-        timestamp updated_at
+        uuidv7 id PK
+        uuidv7 lead_id FK
+        string full_name
+        string phone
+        string email
+        timestamp converted_at
     }
+    ACTIVITY {
+        uuidv7 id PK
+        string type
+        text description
+        timestamp scheduled_at
+        uuidv7 lead_id FK
+        uuidv7 customer_id FK
+        uuidv7 rep_id FK
+    }
+    COMMISSION {
+        uuidv7 id PK
+        uuidv7 rep_id FK
+        uuidv7 customer_id FK
+        numeric amount
+        string status
+    }
+
+    LEAD ||--o| CUSTOMER : converts_to
+    LEAD ||--o{ ACTIVITY : has
+    CUSTOMER ||--o{ ACTIVITY : has
+    CUSTOMER ||--o{ COMMISSION : generates
 ```
 
 ## Web deliverables
 
-- erp-web:
-  - Sales admin dashboard: lead and opportunity pipeline view
-  - Quote generation interface: configure quote parameters, validate inputs
-  - Customer portfolio: view all contracts and quotes for a customer
-  - Commission reports: calculate and display commissions per rep/period
-  - Global CSS with RTL-friendly properties
-  - Logical CSS properties (ms-_/ps-_/start/end); never ml/pl for directional spacing
+- Lead Management: List view with filters (source, status, rep), detail view, creation form.
+- Customer List: View of converted customers and their history.
+- Activity Feed: Timeline of interactions for each lead/customer.
+- Sales Dashboard: Funnel visualization (New -> Contacted -> Qualified -> Converted).
+- Commission Report: View of pending and earned commissions for reps.
 
 ## Mobile deliverables
 
-- customer-mobile:
-  - Quote screen: view and request quotes for own contracts
-  - Contract screen: view contract details and status
-  - Leave request submission similar to org service form
-- engineer-mobile:
-  - Same as customer-mobile for quote/contract viewing
+- None for this phase (Customer App "Contract Request" is already defined in PHASE-03 integration, here we focus on the ERP/Backend side of CRM).
 
 ## Security & authorization rules
 
-- Employees see only assigned projects/units (server-side checks on every CRM endpoint)
-- Customers see only their own contract/quote data; cannot access other customers' data
-- Sales reps see leads/opportunities in their territory only
-- Server-side ownership on every endpoint: no client-chosen account_id/customer_id
-- Commission calculations are read-only for reps; super-admin only for recalculation
-- National ID: not in CRM service (collected only where requirement needs it, separate service)
+- Sales reps can only see and edit leads/customers assigned to them.
+- Sales Managers can see all leads/customers and perform reassignments.
+- RBAC enforced at L3 (Business) layer for all CRM operations.
+- PII (Phone, Email) masking for non-assigned representatives.
+- Audit log for lead status changes and assignments.
 
 ## Test plan
 
-- Lead CRUD tests: creation with valid source; status transitions
-- Opportunity progression tests: lead → opportunity → quote flow
-- Quote generation tests: valid quote creation, validation errors
-- Commission calculation tests: correct rate application, rounding per ADR-0013
-- Permission boundary tests: customer cannot view other customers' data; rep cannot access other territory
-- CRM service typechecks/builds green across all layers
+- Unit tests for lead conversion business logic.
+- Integration tests for inbound lead creation from `customer-gateway`.
+- AuthZ tests for record-level ownership (rep assignment).
+- API tests for Lead/Customer CRUD with Zod validation.
+- Commission calculation validation tests.
 
 ## Acceptance criteria
 
-- Lead created with valid source enum value
-- Opportunity created from lead with probability and close date
-- Quote generated from opportunity with valid_until date
-- Commission calculated per ADR-0013 (integer minor units or numeric(19,4))
-- erp-web sales UI components render (lead/opportunity/quote views)
-- Mobile portal shows own contract/quote data only
-- Gate: all CRM tests pass in CI
+- [ ] Inbound "Contract Request" from Customer App creates a Lead record in "New" status.
+- [ ] Sales Managers can assign/reassign Leads to Sales Representatives.
+- [ ] Sales Representatives can log calls and meetings against Leads/Customers.
+- [ ] Converting a Lead to a Customer creates a Customer record and closes the Lead.
+- [ ] Pipeline dashboard correctly reflects lead status distribution.
+- [ ] Commissions are correctly created upon lead conversion (with placeholder amounts).
+- [ ] Sales representatives cannot view leads assigned to others.
+- [ ] All IDs use UUIDv7 and money fields use numeric(19,4).
 
 ## Risks & open decisions
 
-| #   | Risk                                                                                                                                 | Mitigation                                                                                                                                                 |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Contract data: ensure national ID is only collected where requirement needs it, field-level encrypted, never logged, never in events | Default: do not collect national ID in registration; if required, AES-256-GCM encryption with key manager; masked in UI/API; dedicated permission; audited |
-| 2   | Pipeline probability fields: accuracy and consistency over time                                                                      | Define rounding rules in packages/contracts; tested per ADR-0013; integer minor units or numeric(19,4)                                                     |
-| 3   | Open question: e-signature adapter interface vs. actual provider integration                                                         | Define adapter interface in P05; implement concrete adapter in later phase; keep interface decoupled                                                       |
-| 4   | Open question: commission calculation rules                                                                                          | Define once in packages/contracts; tested; apply to all role types (super-admin, admin, manager, eng-manager, engineer, customer)                          |
+- Lead source tracking from marketing campaigns (UTM parameters).
+- Notification channel for new assignments (Email vs. Push).
 
 ## Definition of done
 
-- CRM service typechecks/builds green (TS strict, no errors)
-- Lead → opportunity → quote → commission end-to-end flow works
-- erp-web sales UI components render (pipeline, quotes, commissions)
-- Mobile portal shows own data only
-- Gate: all CRM tests pass in CI
-- Step breakdown completed and verified:
-  4.1 Build CRM service (leads, opportunities, quotes, commissions)
-  4.2 Implement quote generation workflow
-  4.3 Commission calculation per ADR-0013
-  4.4 erp-web sales admin UI
-  4.5 Customer portal for quotes/contracts
-  4.6 Write CRM test suite
+- L3-L5 implemented for Sales service.
+- 80%+ test coverage.
+- ERP Web CRM screens functional.
+- Zero `pnpm layers` violations.
+- Documentation updated and verified by `check-docs.mjs`.
 
 ## Step breakdown
 
-4.1 Build CRM service (leads, opportunities, quotes, commissions)
-4.2 Implement quote generation workflow
-4.3 Commission calculation per ADR-0013
-4.4 erp-web sales admin UI
-4.5 Customer portal for quotes/contracts
-4.6 Write CRM test suite
+4.1 Scaffold `services/sales` and define database schema.
+CI: `pnpm build` passes for sales service.
+4.2 Implement Lead CRUD and assignment logic.
+CI: `pnpm test` for lead management.
+4.3 Implement inbound lead handler for Customer App "Contract Request".
+CI: Integration test for gateway -> sales lead creation.
+4.4 Implement Activity log (Calls/Meetings) and CRM timeline.
+CI: `pnpm test` for activities.
+4.5 Implement Lead-to-Customer conversion workflow.
+CI: `pnpm test` for conversion use case.
+4.6 Implement Commission entity and basic calculation logic.
+CI: `pnpm test` for commissions.
+4.7 Develop ERP Web Lead and Customer management screens.
+CI: Playwright tests for CRM UI.
+4.8 Develop Sales Dashboard and Pipeline visualization.
+CI: Playwright tests for reporting UI.
