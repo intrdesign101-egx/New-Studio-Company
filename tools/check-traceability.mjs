@@ -27,7 +27,7 @@ const FILES = [
   { key: "engineer", label: "ENGINEER_APP.md", path: path.join(REQ_DIR, "ENGINEER_APP.md") },
 ];
 
-const ORDINALS = ["أولاً", "ثانيًا", "ثالثًا", "رابعًا", "خامسًا", "سادسًا", "سابعًا"];
+const ORDINALS = ["أولاً", "أولًا", "ثانيًا", "ثالثًا", "رابعًا", "خامسًا", "سادسًا", "سابعًا"];
 
 export function normalizeText(s) {
   return String(s).replace(/\\(.)/g, "$1").replace(/\s+/g, " ").trim();
@@ -40,9 +40,9 @@ export function extractHeadings(filePath) {
   for (const rawLine of content.split("\n")) {
     const line = rawLine.trim();
     if (!line) continue;
-    // Strip surrounding bold markers (possibly multiple **...** groups)
-    let text = line.replace(/^\*\*(.+)\*\*$/s, "$1").trim();
-    // Unescape markdown escapes
+    // Unescape markdown escapes first, then strip all bold markers (possibly multiple **...** groups)
+    let text = normalizeText(line);
+    text = text.replace(/\*\*/g, "").trim();
     text = normalizeText(text);
     // Numbered section: "N. Title" (possibly after unescape)
     const numbered = text.match(/^(\d+)\.\s+(.+)$/);
@@ -54,8 +54,9 @@ export function extractHeadings(filePath) {
       }
       continue;
     }
-    // Ordinal Arabic heading: "أولاً: Title"
-    const ordinal = text.match(/^(أولاً|ثانيًا|ثالثًا|رابعًا|خامسًا|سادسًا|سابعًا)[:：]\s*(.+)$/);
+    // Ordinal Arabic heading: "أولاً: Title" or "أولًا: Title" (tanwin order variants)
+    const ordinalRe = new RegExp(`^(${ORDINALS.join("|")})[:：]\\s*(.+)$`);
+    const ordinal = text.match(ordinalRe);
     if (ordinal) {
       const key = `${ordinal[1]}: ${ordinal[2].trim()}`;
       if (!seen.has(key)) {

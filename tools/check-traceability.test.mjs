@@ -21,14 +21,18 @@ const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, "..");
 const TRACEABILITY_PATH = path.join(ROOT, "docs", "01-phases", "TRACEABILITY.md");
 
-test("extracts 82 requirement headings total", () => {
+test("extracts 83 requirement headings total", () => {
   const reqs = getAllRequirements();
-  assert.equal(reqs.length, 82);
+  assert.equal(reqs.length, 83);
   const counts = {};
   for (const r of reqs) counts[r.label] = (counts[r.label] || 0) + 1;
   assert.equal(counts["ERP_COMPANY.md"], 16);
-  assert.equal(counts["CUSTOMER_APP.md"], 29);
+  assert.equal(counts["CUSTOMER_APP.md"], 30);
   assert.equal(counts["ENGINEER_APP.md"], 37);
+  // Sign Up heading is extracted from CUSTOMER_APP.md
+  const signUpReqs = reqs.filter((r) => r.heading.includes("Sign Up"));
+  assert.equal(signUpReqs.length, 1);
+  assert.ok(signUpReqs[0].heading.includes("أولًا: إنشاء حساب جديد – Sign Up"));
 });
 
 test("normalizes markdown escapes and whitespace", () => {
@@ -49,7 +53,7 @@ test("removed row fails validation", () => {
   const vPhases = validPhases();
   // remove one heading row by deleting a line containing a known heading
   const tampered = content.replace(
-    /\| 1\. إدارة الموارد البشرية والموظفين \(HR & Workforce\)\*\* \| Phase 01 \|/,
+    /\| 1\. إدارة الموارد البشرية والموظفين \(HR & Workforce\) \| Phase 01, Phase 03 \|/,
     "",
   );
   const errors = validate(tampered, reqs, vPhases);
@@ -71,7 +75,7 @@ test("section under wrong file fails validation", () => {
   const vPhases = validPhases();
   // Move an ERP heading into the customer section by removing from ERP table only
   const tampered = content.replace(
-    /\| 1\. إدارة الموارد البشرية والموظفين \(HR & Workforce\)\*\* \| Phase 01 \|/,
+    /\| 1\. إدارة الموارد البشرية والموظفين \(HR & Workforce\) \| Phase 01, Phase 03 \|/,
     "",
   );
   const errors = validate(tampered, reqs, vPhases);

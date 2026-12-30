@@ -69,3 +69,6 @@ jobs:
 
       - name: Run traceability check
         run: pnpm traceability
+
+      - name: Run traceability test
+        run: node --test tools/check-traceability.test.mjs

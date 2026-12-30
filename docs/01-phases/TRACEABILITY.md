@@ -8,9 +8,9 @@ corresponding phases (P00–P15), per `BOOTSTRAP_PROMPT.md` §3.2 phase scope ma
 Extraction counts (verified by `tools/check-traceability.mjs`):
 
 - ERP_COMPANY.md: 16 headings
-- CUSTOMER_APP.md: 29 headings
+- CUSTOMER_APP.md: 30 headings
 - ENGINEER_APP.md: 37 headings
-- TOTAL: 82 headings
+- TOTAL: 83 headings
 
 A heading may list multiple phases when §3.2 or a phase file distributes it across phases.
 `P11` (Engineer App — all 22 sections) and `P12` (Customer App — all sections) are the
@@ -19,29 +19,30 @@ section's logic.
 
 ## ERP Company Requirements
 
-| Requirement Heading                                                           | Phase    |
-| ----------------------------------------------------------------------------- | -------- |
-| 1. إدارة الموارد البشرية والموظفين (HR & Workforce)**                         | Phase 01 |
-| 2. إدارة العملاء والمبيعات (CRM & Sales)                                      | Phase 04 |
-| 3. إدارة عروض الأسعار والعقود (Quotations & Contracts)                        | Phase 05 |
-| 4. إدارة المشروعات والعقارات والوحدات السكنية (Projects / Properties / Units) | Phase 06 |
-| 5. إدارة المشتريات والموردين (Purchasing & Suppliers)                         | Phase 08 |
-| 6. الإدارة المالية والمحاسبة (Finance & Accounting)                           | Phase 09 |
-| 7. الإدارة الهندسية والجودة (Engineering & Quality)                           | Phase 07 |
-| 8. خدمة العملاء والضمان والصيانة (Customer Service & Warranty)                | Phase 10 |
-| 9. لوحة القيادة العامة                                                        | Phase 13 |
-| 2. **المراقبة المالية**                                                       | Phase 13 |
-| 3. **مراقبة المشروعات والتنفيذ**                                              | Phase 13 |
-| 4. **مراقبة الموظفين والإدارات**                                              | Phase 13 |
-| 5. **مراقبة المبيعات والعملاء**                                               | Phase 13 |
-| 6. **مركز الموافقات والقرارات**                                               | Phase 13 |
-| 7. **مركز التنبيهات والمخاطر**                                                | Phase 13 |
-| 8. **التقارير التنفيذية**                                                     | Phase 13 |
+| Requirement Heading                                                           | Phase              |
+| ----------------------------------------------------------------------------- | ------------------ |
+| 1. إدارة الموارد البشرية والموظفين (HR & Workforce)                           | Phase 01, Phase 03 |
+| 2. إدارة العملاء والمبيعات (CRM & Sales)                                      | Phase 04           |
+| 3. إدارة عروض الأسعار والعقود (Quotations & Contracts)                        | Phase 05           |
+| 4. إدارة المشروعات والعقارات والوحدات السكنية (Projects / Properties / Units) | Phase 06           |
+| 5. إدارة المشتريات والموردين (Purchasing & Suppliers)                         | Phase 08           |
+| 6. الإدارة المالية والمحاسبة (Finance & Accounting)                           | Phase 09           |
+| 7. الإدارة الهندسية والجودة (Engineering & Quality)                           | Phase 07           |
+| 8. خدمة العملاء والضمان والصيانة (Customer Service & Warranty)                | Phase 10           |
+| 9. لوحة القيادة العامة                                                        | Phase 13           |
+| 2. المراقبة المالية                                                           | Phase 13           |
+| 3. مراقبة المشروعات والتنفيذ                                                  | Phase 13           |
+| 4. مراقبة الموظفين والإدارات                                                  | Phase 13           |
+| 5. مراقبة المبيعات والعملاء                                                   | Phase 13           |
+| 6. مركز الموافقات والقرارات                                                   | Phase 13           |
+| 7. مركز التنبيهات والمخاطر                                                    | Phase 13           |
+| 8. التقارير التنفيذية                                                         | Phase 13           |
 
 ## Customer App Requirements
 
 | Requirement Heading                                         | Phase                        |
 | ----------------------------------------------------------- | ---------------------------- |
+| أولًا: إنشاء حساب جديد – Sign Up                             | Phase 01, Phase 12           |
 | ثانيًا: تسجيل الدخول – Login                                 | Phase 01, Phase 12           |
 | ثالثًا: استكشاف الشركة – Explore Company                     | Phase 12                     |
 | رابعًا: طلب التعاقد مع الشركة – Contract Request             | Phase 05, Phase 12           |
@@ -76,7 +77,7 @@ section's logic.
 
 | Requirement Heading                                                     | Phase                        |
 | ----------------------------------------------------------------------- | ---------------------------- |
-| 1. Login & Account Security — تسجيل الدخول وأمان الحساب**               | Phase 01, Phase 11           |
+| 1. Login & Account Security — تسجيل الدخول وأمان الحساب                 | Phase 01, Phase 11           |
 | 2. Engineer Dashboard — لوحة تحكم المهندس                               | Phase 11, Phase 13           |
 | 3. My Work Today — أعمالي اليوم                                         | Phase 11                     |
 | 4. My Assigned Projects — مشاريعي المسندة                               | Phase 06, Phase 11           |
