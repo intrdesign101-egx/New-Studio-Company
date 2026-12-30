@@ -77,6 +77,7 @@ stateDiagram-v2
     Confirmed --> Cancelled: Cancel
     Rescheduled --> Confirmed: Confirm New Time
     Rescheduled --> Cancelled: Cancel
+    Confirmed --> NoShow: No Show
     Completed --> [*]
     Cancelled --> [*]
 ```
