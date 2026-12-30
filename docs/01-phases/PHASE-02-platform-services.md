@@ -27,10 +27,14 @@ Establish the core platform services that support all three applications (ERP we
 
 ## Requirement references
 
-- ERP_COMPANY.md: §7 (Engineering & Quality — async events for stage updates)
-- CUSTOMER_APP.md: §9 (Notifications Center), §10 (Appointments & Visits), §12 (Customer Service)
-- ENGINEER_APP.md: §18 (Notifications & Alerts), §19 (Connectivity & Sync Status)
-- BOOTSTRAP_PROMPT.md: §0.3 (security rules — rate limiting, correlation id), §7 Step E gate
+- ERP_COMPANY.md: §7 (الإدارة الهندسية والجودة (Engineering & Quality) — إدارة مراحل التشطيب، إرسال المرحلة للمراجعة والاعتماد، إشعارات الاعتماد/الرفض)
+- CUSTOMER_APP.md: §9 (الإشعارات – Notifications Center)
+- CUSTOMER_APP.md: §10 (المواعيد والزيارات – Appointments & Visits)
+- CUSTOMER_APP.md: §12 (التواصل والأسئلة الشائعة – Contact Us & FAQ)
+- ENGINEER_APP.md: §18 (الإشعارات والتنبيهات — الإشعارات والتنبيهات)
+- ENGINEER_APP.md: §19 (حالة الاتصال والعمليات — Connectivity & Sync Status)
+- BOOTSTRAP_PROMPT.md: §0.3 (security rules — Argon2id, asymmetric JWT, rate limiting, correlation id, idempotency)
+- BOOTSTRAP_PROMPT.md: §7 Step E gate (fresh-context review, CI green on exact SHA, gate hook)
 
 ## Depends on
 
@@ -127,6 +131,9 @@ stateDiagram-v2
 - Redis: encrypted at rest; rate limit per tenant; token blacklist on logout
 - No CORS: * with credentials; no disabled TLS verification
 - Containers must not run as root; pin image digests; no latest tags
+- **Engineer data isolation**: Engineer apps/services see only assigned projects/units/tasks; no access to other engineers' data; no access to customer financial data, internal costs, profit margins, or internal notes
+- **Customer data isolation**: Customer apps/services see only their own contract/unit/ticket/notification data; server-side ownership checks on every endpoint (WHERE customer_id = :userId); cannot access other customers' data
+- **Server-side enforcement**: Every endpoint enforces ownership checks including specific-resource ownership; hiding UI sections is not sufficient
 
 ## Test plan
 
@@ -138,13 +145,13 @@ stateDiagram-v2
 
 ## Acceptance criteria
 
-- Gateway service: health checks; request validation; idempotency; rate limiting; correlation id
-- Notification service: outbox pattern works; idempotent consumers; preference management operational
-- Media service: upload to S3-compatible; version chain; access controlled by authz; metadata stored
-- RabbitMQ: topic exchanges configured; outbox consumers running; dead-letter queue monitored
-- Redis: rate limiting; cache; token blacklist operational
-- Approvals engine: generic multi-step workflow with configurable financial thresholds approves/rejects/returns per decision; any service can register a workflow; audit log entry exists on each decision
-- PDF rendering: reports, receipts/invoices and handover documents render with embedded Arabic fonts (shaping/bidi, RTL tables, mixed runs); template configurable; visual-regression and font-embedding assertions pass in CI
+- [ ] Gateway service: health checks; request validation; idempotency; rate limiting; correlation id
+- [ ] Notification service: outbox pattern works; idempotent consumers; preference management operational
+- [ ] Media service: upload to S3-compatible; version chain; access controlled by authz; metadata stored
+- [ ] RabbitMQ: topic exchanges configured; outbox consumers running; dead-letter queue monitored
+- [ ] Redis: rate limiting; cache; token blacklist operational
+- [ ] Approvals engine: generic multi-step workflow with configurable financial thresholds approves/rejects/returns per decision; any service can register a workflow; audit log entry exists on each decision
+- [ ] PDF rendering: reports, receipts/invoices and handover documents render with embedded Arabic fonts (shaping/bidi, RTL tables, mixed runs); template configurable; visual-regression and font-embedding assertions pass in CI
 
 ## Risks & open decisions
 
@@ -165,10 +172,25 @@ stateDiagram-v2
 ## Step breakdown
 
 2.1 Build gateway service foundation
+CI: `pnpm --filter=gateway build && pnpm --filter=gateway test && pnpm --filter=gateway typecheck && pnpm --filter=gateway lint`
+
 2.2 Implement notification service (RabbitMQ + outbox)
+CI: `pnpm --filter=notification build && pnpm --filter=notification test && pnpm --filter=notification typecheck && pnpm --filter=notification lint`
+
 2.3 Build media service (S3 storage + versioning)
+CI: `pnpm --filter=media build && pnpm --filter=media test && pnpm --filter=media typecheck && pnpm --filter=media lint`
+
 2.4 Configure RabbitMQ infrastructure
+CI: `pnpm --filter=gateway test -- --grep="rabbitmq" && pnpm --filter=notification test -- --grep="rabbitmq" && docker compose -f infra/docker/compose.dev.yml exec rabbitmq rabbitmq-diagnostics check_port_connectivity`
+
 2.5 Configure Redis cache and rate limits
+CI: `pnpm --filter=gateway test -- --grep="redis|rate-limit" && docker compose -f infra/docker/compose.dev.yml exec redis redis-cli ping`
+
 2.6 Build erp-web platform UI (notifications, media, gateway status)
+CI: `pnpm --filter=erp-web build && pnpm --filter=erp-web test && pnpm --filter=erp-web typecheck && pnpm --filter=erp-web lint`
+
 2.7 Build mobile platform UI (notifications, media view)
+CI: `pnpm --filter=customer-mobile typecheck && pnpm --filter=engineer-mobile typecheck && pnpm --filter=customer-mobile lint && pnpm --filter=engineer-mobile lint`
+
 2.8 Write platform services test suite
+CI: `pnpm test --filter=gateway --filter=notification --filter=media --filter=notifications --filter=media --coverage`
