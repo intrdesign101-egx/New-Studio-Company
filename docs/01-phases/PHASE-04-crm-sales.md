@@ -28,7 +28,7 @@ Establish the CRM foundation for tracking leads, customers, and sales activities
 
 ## Requirement references
 
-- ERP_COMPANY.md: §4 (Sales and Marketing)
+- ERP_COMPANY.md: 2. إدارة العملاء والمبيعات (CRM & Sales)
 - CUSTOMER_APP.md: رابعًا: طلب التعاقد مع الشركة – Contract Request
 
 ## Depends on
