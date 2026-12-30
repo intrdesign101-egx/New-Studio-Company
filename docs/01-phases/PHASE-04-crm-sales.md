@@ -2,168 +2,191 @@
 
 ## Status
 
-Pending
+PLANNED
 
 ## Goal
 
-Establish the CRM foundation for tracking leads, customers, and sales activities, including inbound lead capture from the customer app and commission tracking for sales representatives.
+Deliver the first part of the `sales` service: leads, customers, assignment to sales representatives, sales follow-up, pipeline, commissions and the inbound contract request from the Customer App.
 
 ## In scope
 
-- Lead management (creation, update, status tracking: New, Contacted, Qualified, Lost, Converted).
-- Inbound lead generation from Customer App "Contract Request" (CUSTOMER_APP.md: "رابعًا: طلب التعاقد مع الشركة – Contract Request").
-- Lead assignment to Sales Representatives (ERPs).
-- Customer entity creation upon lead conversion.
-- Activity logging for sales interactions (Calls, Meetings, Notes).
-- Sales pipeline visualization and conversion metrics.
-- Commission entity for tracking potential earnings per representative.
-- Sales representative performance reporting.
+- Lead registration with contact data, source, interest level and status
+- Customer records with contact data
+- Assignment of leads to sales representatives
+- Follow-up log of calls and meetings
+- Sales pipeline stages
+- Sales representative performance and lead-to-contract conversion metrics
+- Commission entity linked to a representative
+- Inbound contract request from the Customer App: basic user data, requested service or finishing type, optional project or property, details, reference number, confirmation, status tracking
+- Arabic search for leads and customers using the shared normaliser
+- Import of leads and customers from Excel/CSV: dry run, row-level validation report, idempotent re-run, audit log
 
 ## Out of scope
 
-- Quotation generation and management (PHASE-05).
-- Contract drafting and e-signature (PHASE-05).
-- Financial accounting and double-entry (PHASE-08).
-- Project management and execution (PHASE-06).
+- Quotes, contracts, e-signature and Customer Activation (PHASE-05)
+- Projects, properties and units (PHASE-06)
+- Accounting entries and commission payment (PHASE-09)
+- Customer App screens (PHASE-12)
 
 ## Requirement references
 
-- ERP_COMPANY.md: 2. إدارة العملاء والمبيعات (CRM & Sales)
+- ERP_COMPANY.md: §2 (إدارة العملاء والمبيعات (CRM & Sales))
 - CUSTOMER_APP.md: رابعًا: طلب التعاقد مع الشركة – Contract Request
+- BOOTSTRAP_PROMPT.md: §2.5 (Production-readiness requirements)
 
 ## Depends on
 
-- PHASE-02: Platform Services (Identity, Auth)
-- PHASE-03: Core Platform (Units, Projects structure)
+- PHASE-00: monorepo, shared packages, CI
+- PHASE-01: identity, roles, audit log, Arabic normaliser
+- PHASE-02: notifications, outbox, idempotency
+- PHASE-03: employees used as sales representatives
 
 ## Layer impact (L1–L5)
 
-- **L1 UI**: CRM dashboard in ERP Web; Lead/Customer management screens; Activity logs.
-- **L2 API**: Sales service endpoints for Lead, Customer, Activity, and Commission CRUD.
-- **L3 Business**: Lead conversion logic; Assignment policies; Commission calculation rules.
-- **L4 Data**: Drizzle repositories for Sales service; PostgreSQL schema for Sales.
-- **L5 DB**: `sales` database migrations; UUIDv7 primary keys.
+- L1 UI: erp-web lead, customer, pipeline and performance screens (RTL, logical CSS properties)
+- L2 API: DTOs, Zod validation, problem+json, authN/authZ middleware
+- L3 business: lead lifecycle, assignment and ownership policies, conversion and commission rules
+- L4 data: Drizzle repositories implementing business ports, transactional outbox
+- L5 DB: `sales_db` migrations
 
 ## Backend deliverables
 
-- `services/sales` scaffolded with 5-layer architecture.
-- REST API for Lead/Customer management with Zod validation.
-- Integration with `services/customer-gateway` to receive inbound contract requests as leads.
-- Background worker for activity notifications and assignment alerts.
-- Commission calculation logic based on converted lead value (placeholder for actual contract value).
+- `sales` service scaffolded with `api/business/data/db`
+- `GET/POST/PATCH /v1/leads` and `/v1/customers`
+- `POST /v1/contract-requests` (idempotent, authenticated user) and `GET /v1/contract-requests` returning only the caller's own requests
+- Activity, assignment and commission endpoints under the lead and customer resources
+- Events published: `sales.lead.created`, `sales.customer.created`
+- Events consumed: `identity.customer.signup`
+- Submitting a contract request sets the account state to Contract Pending through an event consumed by `identity`
 
 ## Data model
 
 ```mermaid
 erDiagram
     LEAD {
-        uuidv7 id PK
+        uuid id PK
+        uuid tenant_id
+        uuid user_id
         string full_name
         string phone
         string email
         string source
+        string interest_level
         string status
-        uuidv7 assigned_rep_id FK
+        uuid assigned_rep_id
         timestamp created_at
     }
     CUSTOMER {
-        uuidv7 id PK
-        uuidv7 lead_id FK
+        uuid id PK
+        uuid tenant_id
+        uuid lead_id FK
+        uuid user_id
         string full_name
         string phone
-        string email
-        timestamp converted_at
+        timestamp created_at
+    }
+    CONTRACT_REQUEST {
+        uuid id PK
+        uuid lead_id FK
+        uuid user_id
+        string reference_number UK
+        string service_type
+        string details
+        string status
+        timestamp created_at
     }
     ACTIVITY {
-        uuidv7 id PK
+        uuid id PK
+        uuid lead_id FK
+        uuid rep_id
         string type
-        text description
-        timestamp scheduled_at
-        uuidv7 lead_id FK
-        uuidv7 customer_id FK
-        uuidv7 rep_id FK
+        string notes
+        timestamp occurred_at
     }
     COMMISSION {
-        uuidv7 id PK
-        uuidv7 rep_id FK
-        uuidv7 customer_id FK
-        numeric amount
+        uuid id PK
+        uuid rep_id
+        uuid customer_id FK
+        decimal amount
         string status
     }
-
     LEAD ||--o| CUSTOMER : converts_to
     LEAD ||--o{ ACTIVITY : has
-    CUSTOMER ||--o{ ACTIVITY : has
+    LEAD ||--o{ CONTRACT_REQUEST : originates
     CUSTOMER ||--o{ COMMISSION : generates
 ```
 
 ## Web deliverables
 
-- Lead Management: List view with filters (source, status, rep), detail view, creation form.
-- Customer List: View of converted customers and their history.
-- Activity Feed: Timeline of interactions for each lead/customer.
-- Sales Dashboard: Funnel visualization (New -> Contacted -> Qualified -> Converted).
-- Commission Report: View of pending and earned commissions for reps.
+- Lead list with filters and Arabic search, lead detail, registration form
+- Contract request queue for the customer service and sales teams
+- Customer list and history
+- Pipeline view and representative performance report
+- Lead and customer import screen with dry-run report
 
 ## Mobile deliverables
 
-- None for this phase (Customer App "Contract Request" is already defined in PHASE-03 integration, here we focus on the ERP/Backend side of CRM).
+- None. The Customer App screens for the contract request are built in PHASE-12. The Engineer App has no access to `sales`.
 
 ## Security & authorization rules
 
-- Sales reps can only see and edit leads/customers assigned to them.
-- Sales Managers can see all leads/customers and perform reassignments.
-- RBAC enforced at L3 (Business) layer for all CRM operations.
-- PII (Phone, Email) masking for non-assigned representatives.
-- Audit log for lead status changes and assignments.
+- A sales representative reads and changes only assigned leads and customers
+- Sales Manager and General Manager read all and reassign
+- A customer-app user reads only their own contract requests; `user_id` and `tenant_id` come from the token, never from the request body
+- Engineers have no access to any `sales` endpoint
+- Assignment, status and import actions are written to the audit log
+- Every endpoint has negative authorization tests
 
 ## Test plan
 
-- Unit tests for lead conversion business logic.
-- Integration tests for inbound lead creation from `customer-gateway`.
-- AuthZ tests for record-level ownership (rep assignment).
-- API tests for Lead/Customer CRUD with Zod validation.
-- Commission calculation validation tests.
+- Unit tests for lead lifecycle, conversion and assignment policies
+- Integration tests against PostgreSQL for repositories and migrations
+- Authorization tests: other representative, other user, other tenant, engineer role, expired token
+- Contract tests for published events
+- Playwright test for the lead and pipeline screens
 
 ## Acceptance criteria
 
-- [ ] Inbound "Contract Request" from Customer App creates a Lead record in "New" status.
-- [ ] Sales Managers can assign/reassign Leads to Sales Representatives.
-- [ ] Sales Representatives can log calls and meetings against Leads/Customers.
-- [ ] Converting a Lead to a Customer creates a Customer record and closes the Lead.
-- [ ] Pipeline dashboard correctly reflects lead status distribution.
-- [ ] Commissions are correctly created upon lead conversion (with placeholder amounts).
-- [ ] Sales representatives cannot view leads assigned to others.
-- [ ] All IDs use UUIDv7 and money fields use numeric(19,4).
+- [ ] A lead is registered with contact data, source, interest level and status; phone is stored as E.164
+- [ ] A customer record keeps the contact data and its link to the originating lead
+- [ ] A Sales Manager assigns and reassigns leads; a representative cannot
+- [ ] Calls and meetings are logged and listed in time order
+- [ ] A lead moves only along allowed pipeline stages
+- [ ] Representative performance and lead-to-contract conversion rate are reported
+- [ ] A commission is linked to a representative and stored as numeric(19,4)
+- [ ] A contract request returns a reference number, is not duplicated on retry, and its status is visible to its owner only
+- [ ] Arabic search matches names regardless of hamza, ta-marbuta and tashkeel variants
+- [ ] Import dry run writes nothing; re-running the same file creates no duplicates
 
 ## Risks & open decisions
 
-- Lead source tracking from marketing campaigns (UTM parameters).
-- Notification channel for new assignments (Email vs. Push).
+- Commission calculation rules are not defined in the requirements: owner decision needed before step 4.5
+- Pipeline stage names are not defined in the requirements: owner decision needed before step 4.3
 
 ## Definition of done
 
-- L3-L5 implemented for Sales service.
-- 80%+ test coverage.
-- ERP Web CRM screens functional.
-- Zero `pnpm layers` violations.
-- Documentation updated and verified by `check-docs.mjs`.
+- All acceptance criteria pass in CI with at least 80% coverage
+- format:check, lint, typecheck, test, build, layers and traceability are green on the exact SHA
 
 ## Step breakdown
 
-4.1 Scaffold `services/sales` and define database schema.
-CI: `pnpm build` passes for sales service.
-4.2 Implement Lead CRUD and assignment logic.
-CI: `pnpm test` for lead management.
-4.3 Implement inbound lead handler for Customer App "Contract Request".
-CI: Integration test for gateway -> sales lead creation.
-4.4 Implement Activity log (Calls/Meetings) and CRM timeline.
-CI: `pnpm test` for activities.
-4.5 Implement Lead-to-Customer conversion workflow.
-CI: `pnpm test` for conversion use case.
-4.6 Implement Commission entity and basic calculation logic.
-CI: `pnpm test` for commissions.
-4.7 Develop ERP Web Lead and Customer management screens.
-CI: Playwright tests for CRM UI.
-4.8 Develop Sales Dashboard and Pipeline visualization.
-CI: Playwright tests for reporting UI.
+4.1 Scaffold `sales` with migrations for leads and customers.
+CI: build, layers and migration integration test.
+
+4.2 Lead and customer endpoints with authorization.
+CI: sales unit, integration and negative authorization tests.
+
+4.3 Assignment, follow-up log and pipeline.
+CI: sales tests for assignment and stage transitions.
+
+4.4 Contract request endpoints and events.
+CI: idempotency, ownership and event contract tests.
+
+4.5 Commissions and performance metrics.
+CI: sales tests for commissions and conversion rate.
+
+4.6 Arabic search and import.
+CI: normaliser parity test and import dry-run and re-run tests.
+
+4.7 erp-web screens.
+CI: Playwright test for lead and pipeline screens.

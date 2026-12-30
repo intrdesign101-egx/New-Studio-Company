@@ -26,8 +26,8 @@ gantt
 
     section Core business
     P03 HR & Organization                 :a4, after a1 a2, 2w
-    P04 CRM & Sales                       :a5, after a1 a2 a4, 3w
-    P05 Quotations & Contracts            :a6, after a1 a2 a4 a5, 3w
+    P04 CRM & Sales                       :a5, after a1 a2 a3 a4, 3w
+    P05 Quotations & Contracts            :a6, after a1 a2 a3 a4 a5, 3w
     P06 Projects, Properties & Units      :a7, after a1 a2 a4 a5 a6, 3w
     P07 Engineering & Quality             :a8, after a1 a4 a7, 3w
     P08 Procurement                       :a9, after a1 a2 a4 a7, 2w
@@ -63,8 +63,8 @@ gantt
 | P01 Identity, Access & Tenancy          | P00                                                                  | 3w       | Identity service, JWT, Argon2id, tenancy, RBAC                 |
 | P02 Platform Services                   | P00, P01                                                             | 2w       | Gateway, notifications, media, RabbitMQ, Redis                 |
 | P03 HR & Organization                   | P00, P01                                                             | 2w       | Org service, employees, departments                            |
-| P04 CRM & Sales                         | P00, P01, P03                                                        | 3w       | Leads, customers, pipeline, commission                         |
-| P05 Quotations & Contracts              | P00, P01, P03, P04                                                   | 3w       | Quotes, contracts, e-signature adapter interface               |
+| P04 CRM & Sales                         | P00, P01, P02, P03                                                   | 3w       | Leads, customers, pipeline, commission                         |
+| P05 Quotations & Contracts              | P00, P01, P02, P03, P04                                              | 3w       | Quotes, contracts, e-signature adapter interface               |
 | P06 Projects, Properties & Units        | P00, P01, P03, P04, P05                                              | 3w       | Projects from approved contract, properties, units, rooms      |
 | P07 Engineering & Quality               | P00, P03, P06                                                        | 3w       | Stage state machine, site reports, measurements, submissions   |
 | P08 Procurement                         | P00, P01, P03, P06                                                   | 2w       | Purchase requests, suppliers, purchase orders                  |
