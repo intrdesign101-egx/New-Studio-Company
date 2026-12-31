@@ -81,7 +81,7 @@ minimumReleaseAgeExclude:
   - "flat-cache@6.1.25"
   - "hookified@3.3.1"
   - "lint-staged@17.7.1"
-  - "minimatch@11.0.22"
+  - "minimatch@11.0.25"
   - "oxlint@1.99.0"
   - "tinyexec@1.6.0"
   - "@oxlint/binding-openharmony-arm64@1.99.0"
@@ -95,6 +95,10 @@ minimumReleaseAgeExclude:
   # node-forge@1.5.0: security patch for node-forge transitive dep (clears 15 pnpm advisories);
   # published within the 7-day cooldown but needed to clear security.yml pnpm audit gate.
   - "node-forge@1.5.0"
+  # minimatch@11.0.25 + nonrecursive-glob-match@1.1.13: security patch for minimatch transitive dep
+  # (clears GHSA-p9q2-3w37-w9wr); published within the 7-day cooldown.
+  - "minimatch@11.0.25"
+  - "@isaacs/nonrecursive-glob-match@1.1.13"
   # Locked dependencies published within the last 10080 minutes (7 days).
   - "cacheable@2.6.0"
   - "conventional-changelog-angular@9.4.3"
@@ -110,7 +114,7 @@ trustPolicy: no-downgrade
 overrides:
   parse5@7: 8.1.1
   postcss: 8.5.35
-  minimatch: 11.0.22
+  minimatch: 11.0.25
   # node-forge is a transitive dep of @expo/cli (which declares ^1.4.0).
   # 1.5.0 is the minimum release that clears all 15 pnpm advisories (GHSA-9qhm-wq3j-j774,
   # GHSA-q5xr-2c22-5qfr, GHSA-6jp5-wpxx-g65c, GHSA-cr65-7wx4-q5vw, GHSA-2c5r-wgj8-9fr5).

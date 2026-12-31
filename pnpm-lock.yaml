@@ -238,7 +238,7 @@ catalogs:
 overrides:
   parse5@7: 8.1.1
   postcss: 8.5.35
-  minimatch: 11.0.22
+  minimatch: 11.0.25
   node-forge: 1.5.0
 
 importers:
@@ -1869,10 +1869,10 @@ packages:
       }
     engines: { node: ">=18.18" }
 
-  "@isaacs/nonrecursive-glob-match@1.1.10":
+  "@isaacs/nonrecursive-glob-match@1.1.13":
     resolution:
       {
-        integrity: sha512-pQMvZGBgtTvvolXXMI9LP5wlvBWgSXYV9tsjn46E7oh6+LSm+xKCLwBEGblk6XUlyjcbKd1m4khoIwaiMCXs+w==,
+        integrity: sha512-ap2HdFYRGVOtvlEWco4U6rroKG8eFIjVCZPggbCBzctGQ/b/U6AFpfYiQazEkpo7aHxf6e7rJjjuRttbcgCylQ==,
       }
 
   "@isaacs/ttlcache@1.4.1":
@@ -6283,10 +6283,10 @@ packages:
       }
     engines: { node: ">=4" }
 
-  minimatch@11.0.22:
+  minimatch@11.0.25:
     resolution:
       {
-        integrity: sha512-1/hfIjxy9W/DwrhEJSixQiEok82IMlLFK8Wsov3AkQrDz4nYD2jkRhSApxw0enJAodDGUf6Z14aS0IFj5f9SxA==,
+        integrity: sha512-Oru0C4Ixg+f5WOkcNlaA3a3ZSsLFuCcAlQ0WLA38XtPK55REJF5HwH2nU/c2uCwdDf4vpzrXsYQ/Bx4oigVlVA==,
       }
     engines: { node: 20 || >=22 }
 
@@ -8897,7 +8897,7 @@ snapshots:
     dependencies:
       "@eslint/object-schema": 3.0.5
       debug: 4.4.3(supports-color@8.1.1)
-      minimatch: 11.0.22
+      minimatch: 11.0.25
     transitivePeerDependencies:
       - supports-color
 
@@ -9070,7 +9070,7 @@ snapshots:
       chalk: 4.1.2
       debug: 4.4.3(supports-color@8.1.1)
       ignore: 5.3.2
-      minimatch: 11.0.22
+      minimatch: 11.0.25
       resolve-from: 5.0.0
       semver: 7.8.6
     transitivePeerDependencies:
@@ -9336,7 +9336,7 @@ snapshots:
 
   "@humanwhocodes/retry@0.4.3": {}
 
-  "@isaacs/nonrecursive-glob-match@1.1.10": {}
+  "@isaacs/nonrecursive-glob-match@1.1.13": {}
 
   "@isaacs/ttlcache@1.4.1": {}
 
@@ -10883,7 +10883,7 @@ snapshots:
       imurmurhash: 0.1.4
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
-      minimatch: 11.0.22
+      minimatch: 11.0.25
       natural-compare: 1.4.0
       optionator: 0.9.4
     optionalDependencies:
@@ -12105,9 +12105,9 @@ snapshots:
 
   mimic-fn@1.2.0: {}
 
-  minimatch@11.0.22:
+  minimatch@11.0.25:
     dependencies:
-      "@isaacs/nonrecursive-glob-match": 1.1.10
+      "@isaacs/nonrecursive-glob-match": 1.1.13
       brace-expansion: 5.1.6
 
   minimist@1.2.8: {}
