@@ -53,9 +53,9 @@ Establish the core platform services that support all three applications (ERP we
 
 ## Backend deliverables
 
-- gateway service: NestJS on Fastify, Drizzle ORM, Zod validation
+- gateway service: NestJS on Fastify, Zod validation (no database; gateway never touches a database per §2.1 — only rate limits, idempotency keys, correlation id and routing)
   - GET /health/live → 200
-  - GET /health/ready → 200 (depends on Redis, RabbitMQ)
+  - GET /health/ready → 200 (depends on RabbitMQ)
   - GET /auth/me → current user session (authz: user); correlation id injected on every request
 
 - notification service: RabbitMQ + transactional outbox pattern
@@ -197,4 +197,4 @@ CI: `pnpm --filter=erp-web build && pnpm --filter=erp-web test && pnpm --filter=
 CI: `pnpm --filter=customer-mobile typecheck && pnpm --filter=engineer-mobile typecheck && pnpm --filter=customer-mobile lint && pnpm --filter=engineer-mobile lint`
 
 2.8 Write platform services test suite
-CI: `pnpm test --filter=gateway --filter=notification --filter=media --filter=notifications --filter=media --coverage`
+CI: `pnpm test --filter=gateway --filter=notification --filter=media --coverage`

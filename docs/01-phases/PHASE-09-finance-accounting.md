@@ -21,7 +21,7 @@ Deliver the `finance` service: double-entry accounting, receivables, payables, p
 - Append-only financial audit trail
 - VAT with a configurable effective-dated rate, default 14%, and one rounding rule (integer minor units or numeric(19,4) per ADR-0013; rounding rules defined once in packages/contracts)
 - Egyptian e-invoice adapter interface behind a feature flag
-- Customer financial view: contract value, visible costs, due, paid, overdue and remaining amounts, payment history, receipts and approved claims
+- Customer financial view: contract value, customer-visible costs per contract (never internal expenses or company profit), due, paid, overdue and remaining amounts, payment history, receipts and approved claims
 
 ## Out of scope
 

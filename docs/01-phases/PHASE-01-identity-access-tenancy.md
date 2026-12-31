@@ -73,7 +73,7 @@ Establish the identity and access management system, authentication flows, autho
   - GET /auth/national-id-status → check national ID collection status (no body); authz: user
   - PUT /auth/national-id → set/clear national ID consent (body: { consent: boolean }); authz: user
   - GET /auth/health/live → 200
-  - GET /auth/health/ready → 200 (depends on Redis)
+  - GET /auth/health/ready → 200 (depends on PostgreSQL / db migrations applied)
 - Account deletion/consent flow: user-initiated delete flow with consent confirmation; data is fully removed per retention policy; audit log entry created
 
 ## Data model (Mermaid stateDiagram-v2)
@@ -207,10 +207,10 @@ stateDiagram-v2
 
 ## Step breakdown
 
-1.1 Build authentication use cases (login, register, refresh, revoke) — CI: pnpm --filter=@neo-studio/auth test
-1.2 Implement RBAC with role-based access control — CI: pnpm --filter=@neo-studio/auth test
-1.3 Set up tenancy model (per-tenant data isolation) — CI: pnpm --filter=@neo-studio/auth test
-1.4 Implement national ID field-level encryption — CI: pnpm --filter=@neo-studio/auth test
+1.1 Build authentication use cases (login, register, refresh, revoke) — CI: pnpm --filter=identity test
+1.2 Implement RBAC with role-based access control — CI: pnpm --filter=identity test
+1.3 Set up tenancy model (per-tenant data isolation) — CI: pnpm --filter=identity test
+1.4 Implement national ID field-level encryption — CI: pnpm --filter=identity test
 1.5 Build erp-web auth UI (login, profile) — CI: pnpm --filter=erp-web test
 1.6 Build mobile auth UI (customer: register, login, profile; engineer: login, profile) — CI: pnpm --filter=customer-mobile test && pnpm --filter=engineer-mobile test
 1.7 Write authN/authZ test suite — CI: pnpm test

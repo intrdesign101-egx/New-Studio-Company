@@ -107,7 +107,7 @@ erDiagram
         uuid id PK
         uuid rep_id
         uuid customer_id FK
-        decimal amount
+        numeric(19,4) amount
         string status
     }
     LEAD ||--o| CUSTOMER : converts_to

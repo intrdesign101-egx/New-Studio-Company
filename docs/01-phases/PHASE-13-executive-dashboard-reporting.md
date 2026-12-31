@@ -65,7 +65,7 @@ erDiagram
         uuid id PK
         uuid tenant_id
         string block
-        decimal value
+        numeric(19,4) value
         date period
         timestamp updated_at
     }

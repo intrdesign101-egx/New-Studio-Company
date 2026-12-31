@@ -181,7 +181,7 @@ stateDiagram-v2
 CI: pnpm install --frozen-lockfile; pnpm format:check; pnpm lint; pnpm typecheck
 
 0.2 Configure shared packages (contracts, service-kit, config-typescript, config-eslint, api-client, ui-web, ui-native, i18n)  
-CI: pnpm build --filter=@neostudio/contracts --filter=@neostudio/service-kit --filter=@neostudio/config-typescript --filter=@neostudio/config-eslint --filter=@neostudio/api-client --filter=@neostudio/ui-web --filter=@neostudio/ui-native --filter=@neostudio/i18n
+CI: pnpm build --filter=@neo-studio/contracts --filter=@neo-studio/service-kit --filter=@neo-studio/config-typescript --filter=@neo-studio/config-eslint --filter=@neo-studio/api-client --filter=@neo-studio/ui-web --filter=@neo-studio/ui-native --filter=@neo-studio/i18n
 
 0.3 Set up infrastructure (Docker Compose, Kustomize, Cloudflare)  
 CI: docker compose -f infra/docker/compose.dev.yml up -d; pnpm stack:logs; health checks for Postgres, Redis, RabbitMQ, Mailpit, MinIO
