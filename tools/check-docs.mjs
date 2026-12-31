@@ -202,6 +202,26 @@ export const PHASE_DIR = join(DOCS, "01-phases");
 
 export const PHASE_NUM = /P(?:HASE-)?(\d+)/i;
 
+// §3 canonical phase file names (one per phase, PHASE-00 .. PHASE-15).
+export const EXPECTED_PHASE_FILES = [
+  "PHASE-00-foundation.md",
+  "PHASE-01-identity-access-tenancy.md",
+  "PHASE-02-platform-services.md",
+  "PHASE-03-hr-organization.md",
+  "PHASE-04-crm-sales.md",
+  "PHASE-05-quotations-contracts.md",
+  "PHASE-06-projects-properties-units.md",
+  "PHASE-07-engineering-quality.md",
+  "PHASE-08-procurement-suppliers.md",
+  "PHASE-09-finance-accounting.md",
+  "PHASE-10-support-warranty-maintenance-appointments.md",
+  "PHASE-11-engineer-app.md",
+  "PHASE-12-customer-app.md",
+  "PHASE-13-executive-dashboard-reporting.md",
+  "PHASE-14-hardening-observability-security.md",
+  "PHASE-15-release-operations.md",
+];
+
 let errors = [];
 
 function fail(msg) {
@@ -951,9 +971,12 @@ async function checkAdrs() {
   }
 }
 
-export async function checkPhaseFiles(deps) {
+export async function checkPhaseFiles(
+  deps,
+  { listFiles = findPhaseFiles, readFile = readFileSync, fail: customFail = fail } = {},
+) {
   console.log("Checking phase files...");
-  const phaseFiles = findPhaseFiles();
+  const phaseFiles = listFiles();
   const phaseNums = [];
   for (const f of phaseFiles) {
     const m = f.match(/^PHASE-(\d{2})-/);
@@ -961,26 +984,31 @@ export async function checkPhaseFiles(deps) {
   }
   phaseNums.sort((a, b) => a - b);
 
-  // Expect PHASE-00 .. PHASE-15.
-  for (let i = 0; i <= 15; i++) {
-    if (!phaseNums.includes(i)) {
-      fail(`Missing phase file: PHASE-${String(i).padStart(2, "0")}-*.md`);
+  // Expect PHASE-00 .. PHASE-15, each under its exact §3 canonical file name.
+  for (let i = 0; i < EXPECTED_PHASE_FILES.length; i++) {
+    const expected = EXPECTED_PHASE_FILES[i];
+    if (!phaseFiles.includes(expected)) {
+      customFail(`Missing phase file: ${expected}`);
     }
   }
 
   for (const f of phaseFiles) {
+    if (!EXPECTED_PHASE_FILES.includes(f)) {
+      customFail(`Unexpected phase file outside §3 canonical list: ${f}`);
+      continue;
+    }
     const path = join(PHASE_DIR, f);
-    const content = readFileSync(path, "utf8");
+    const content = readFile(path, "utf8");
     if (content.trim().length === 0) {
-      fail(`Empty phase file: ${path}`);
+      customFail(`Empty phase file: ${path}`);
       continue;
     }
     const problems = checkPhaseHeadings(content);
     for (const p of problems) {
-      fail(`${f}: ${p}`);
+      customFail(`${f}: ${p}`);
     }
     for (const p of checkPhaseScopeVsAcceptance(content, f)) {
-      fail(p);
+      customFail(p);
     }
     await checkMermaidBlocks(content, path);
   }

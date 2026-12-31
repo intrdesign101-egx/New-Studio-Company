@@ -30,6 +30,9 @@ import {
   checkAcceptanceCriteriaCheckboxes,
   checkStepBreakdownCiTargets,
   checkMermaidErDiagramIntIds,
+  // Phase file name validation
+  EXPECTED_PHASE_FILES,
+  checkPhaseFiles,
 } from "./check-docs.mjs";
 import { readFileSync } from "node:fs";
 import { join as pathJoin } from "node:path";
@@ -1110,5 +1113,66 @@ describe("check-docs requirement reference format", () => {
     assert.equal(checkReferenceFormat("- CUSTOMER_APP.md:5 **Sign Up**").length, 1);
     assert.equal(checkReferenceFormat("- CUSTOMER_APP.md: §1 (Home Dashboard)").length, 0);
     assert.equal(checkReferenceFormat("- CUSTOMER_APP.md: قواعد الأمان والحوكمة").length, 0);
+  });
+});
+
+describe("check-docs phase file name validation (§3 canonical list)", () => {
+  it("EXPECTED_PHASE_FILES has exactly 16 entries (PHASE-00 .. PHASE-15)", () => {
+    assert.equal(EXPECTED_PHASE_FILES.length, 16);
+  });
+
+  it("EXPECTED_PHASE_FILES includes the canonical PHASE-08-procurement-suppliers.md", () => {
+    assert.ok(
+      EXPECTED_PHASE_FILES.includes("PHASE-08-procurement-suppliers.md"),
+      "missing canonical PHASE-08 name",
+    );
+  });
+
+  it("checkPhaseFiles reports missing phase file when one is absent", async () => {
+    const errors = [];
+    const fail = (msg) => errors.push(msg);
+    // Use injected listFiles that omits one expected file
+    const listFiles = () =>
+      EXPECTED_PHASE_FILES.filter((f) => f !== "PHASE-08-procurement-suppliers.md");
+    const readFile = () =>
+      "# Test\n\n## Status\n\nIn progress\n\n## Goal\n\nx\n\n## In scope\n\n- item\n\n## Out of scope\n\nx\n\n## Requirement references\n\nx\n\n## Depends on\n\nNone\n\n## Layer impact (L1–L5)\n\nx\n\n## Backend deliverables\n\nx\n\n## Data model\n\nx\n\n## Web deliverables\n\nx\n\n## Mobile deliverables\n\nx\n\n## Security & authorization rules\n\nx\n\n## Test plan\n\nx\n\n## Acceptance criteria\n\n- [ ] item\n\n## Risks & open decisions\n\nx\n\n## Definition of done\n\nx\n\n## Step breakdown\n\nx\n";
+    await checkPhaseFiles(null, { listFiles, readFile, fail });
+    assert.ok(
+      errors.some((e) => e.includes("Missing phase file: PHASE-08-procurement-suppliers.md")),
+      "should report missing phase file",
+    );
+  });
+
+  it("checkPhaseFiles reports unexpected (extra/misnamed) phase file", async () => {
+    const errors = [];
+    const fail = (msg) => errors.push(msg);
+    // Use injected listFiles that includes a non-canonical file
+    const listFiles = () => [...EXPECTED_PHASE_FILES, "PHASE-08-procurement.md", "PHASE-99-foo.md"];
+    const readFile = () =>
+      "# Test\n\n## Status\n\nIn progress\n\n## Goal\n\nx\n\n## In scope\n\n- item\n\n## Out of scope\n\nx\n\n## Requirement references\n\nx\n\n## Depends on\n\nNone\n\n## Layer impact (L1–L5)\n\nx\n\n## Backend deliverables\n\nx\n\n## Data model\n\nx\n\n## Web deliverables\n\nx\n\n## Mobile deliverables\n\nx\n\n## Security & authorization rules\n\nx\n\n## Test plan\n\nx\n\n## Acceptance criteria\n\n- [ ] item\n\n## Risks & open decisions\n\nx\n\n## Definition of done\n\nx\n\n## Step breakdown\n\nx\n";
+    await checkPhaseFiles(null, { listFiles, readFile, fail });
+    assert.ok(
+      errors.some((e) =>
+        e.includes("Unexpected phase file outside §3 canonical list: PHASE-08-procurement.md"),
+      ),
+      "should report misnamed PHASE-08",
+    );
+    assert.ok(
+      errors.some((e) =>
+        e.includes("Unexpected phase file outside §3 canonical list: PHASE-99-foo.md"),
+      ),
+      "should report extra PHASE-99",
+    );
+  });
+
+  it("checkPhaseFiles passes when all 16 canonical files are present and valid", async () => {
+    const errors = [];
+    const fail = (msg) => errors.push(msg);
+    // Use injected listFiles with all canonical files
+    const listFiles = () => EXPECTED_PHASE_FILES;
+    const readFile = () =>
+      "# Test\n\n## Status\n\nIn progress\n\n## Goal\n\nx\n\n## In scope\n\n- item\n\n## Out of scope\n\nx\n\n## Requirement references\n\nx\n\n## Depends on\n\nNone\n\n## Layer impact (L1–L5)\n\nx\n\n## Backend deliverables\n\nx\n\n## Data model\n\nx\n\n## Web deliverables\n\nx\n\n## Mobile deliverables\n\nx\n\n## Security & authorization rules\n\nx\n\n## Test plan\n\nx\n\n## Acceptance criteria\n\n- [ ] item\n\n## Risks & open decisions\n\nx\n\n## Definition of done\n\nx\n\n## Step breakdown\n\nx\n";
+    await checkPhaseFiles(null, { listFiles, readFile, fail });
+    assert.equal(errors.length, 0, `expected no errors, got: ${JSON.stringify(errors)}`);
   });
 });

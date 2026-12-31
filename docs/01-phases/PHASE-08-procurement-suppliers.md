@@ -8,6 +8,8 @@ PLANNED
 
 Deliver the `procurement` service for project-based purchasing: purchase requests, suppliers, quote comparison, approvals by financial limits, invoices, receipts and expense links.
 
+**Ownership note (P08 vs P09):** Purchase Request/Order and supplier invoices/receipts are owned by this phase; the accounting expense is recognised only on invoice/accrual in PHASE-09 (finance). No inventory/warehouse module is created. No accounting policy is assumed; finance owns GL/journal entries.
+
 ## In scope
 
 - Purchase requests linked to project, unit, room and stage, with material, specification, quantity, unit of measure, reason, needed date, priority and attachments

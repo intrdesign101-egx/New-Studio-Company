@@ -8,6 +8,8 @@ PLANNED
 
 Deliver the `finance` service: double-entry accounting, receivables, payables, project cost, financial reports and the customer financial view.
 
+**Ownership note (P08 vs P09):** P08 owns Purchase Request/Order and supplier invoices/receipts (the operational purchase documents and their lifecycle). P09 owns the accounting consequence only: expense is recognised on invoice/accrual, and finance owns the general ledger, journal entries linked to source documents, and the GL-side accounts payable/payables. P08 must not post GL entries or assume an accounting policy; P09 consumes procurement events (e.g. `procurement.invoice.created`) and sales events (e.g. `sales.contract.signed`) to record revenue/cost. No inventory/warehouse module exists: project-based purchasing only. National ID is not collected by finance unless a specific requirement needs it (default: do not collect).
+
 ## In scope
 
 - Chart of accounts and general ledger

@@ -8,6 +8,8 @@ PLANNED
 
 Establish the core platform services that support all three applications (ERP web, customer mobile, engineer mobile). This includes gateway, notification services, media handling, and the foundational async infrastructure.
 
+**Ownership note (P02):** Gateway owns edge routing/JWT verification/rate-limiting only and has no database of its own (no Drizzle, no service DB). Appointments are owned by PHASE-10 (support service); notifications and media are owned by this phase. No service may bypass the gateway or read another service's DB.
+
 ## In scope
 
 - Gateway service: entry point for all external requests; request validation; correlation id propagation; idempotency-key handling; rate limiting; API versioning

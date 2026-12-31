@@ -8,6 +8,8 @@ In progress
 
 Establish the mono-repo structure, shared packages, infrastructure baseline, and foundational architecture documents for the Neo-Studio Platform. This phase sets up the technical foundation upon which all other phases build.
 
+**Ownership note (P00 vs P15):** P00 provides the infra baseline (Docker Compose, Kustomize manifests, Cloudflare DNS scaffolding). Production deployment, K8s rollout, DNS cutover and release operations are owned by PHASE-15. No production secrets in repo.
+
 ## In scope
 
 - Mono-repo setup with pnpm workspaces (12+ packages under packages/)
@@ -21,6 +23,9 @@ Establish the mono-repo structure, shared packages, infrastructure baseline, and
 - BOOTSTRAP_PROMPT.md master build prompt
 - Gateway + identity service skeletons (health endpoints only)
 - Design-token system for web and mobile (the owner's restyle point)
+
+**Ownership note (P00 vs P01):** P00 provides only configuration, wiring and skeletons for identity/auth primitives (JWKS config placeholders, Argon2id dependency wiring, reserved routes, gateway skeleton). All operational identity behavior — account creation, login/logout/sessions, password hashing in use, JWT signing/validation in production, refresh-token rotation, RBAC, tenancy, national-ID encryption, audit log, and gateway JWKS verification — is owned by P01. No requirement is removed; P00's role is to make those primitives installable and wired.
+
 - Crash reporting: unhandled promise rejections and JS errors are reported to the error service with stack traces
 - App config / force-update: feature-flag-infused config reload works without restart; force-update endpoint returns 200 when triggered
 - Seed data: database seeds run cleanly; seed scripts are idempotent and versioned
@@ -46,7 +51,7 @@ None — this is the foundational phase; all other phases depend on it.
 ## Layer impact (L1–L5)
 
 - L1 UI: Foundational UI shell structure; package exports; i18n routing setup
-- L2 API: Gateway service foundation; correlation id middleware; authN/authZ middleware skeleton
+- L2 API: Gateway service foundation; correlation id middleware; authN/authZ middleware skeleton (operational JWT verification owned by P01)
 - L3 business: Domain model foundations; port definitions; use case skeleton
 - L4 data: Drizzle ORM setup; repository pattern foundation; Redis/RabbitMQ adapters
 - L5 db: Schema migrations foundation; roles and permissions setup; database-per-service pattern
@@ -60,8 +65,8 @@ None — this is the foundational phase; all other phases depend on it.
 - GitHub Actions CI/CD pipeline scaffolding
 - OpenAPI 3.1 specification skeleton in packages/contracts
 - Drizzle ORM configuration and migration tooling
-- JWKS and EdDSA/RS256 asymmetric JWT setup
-- Argon2id password hashing configuration
+- JWKS and EdDSA/RS256 asymmetric JWT setup (skeleton only: crypto library wiring, signing-key config placeholders, reserved JWKS route; operational signing/validation belongs to P01)
+- Argon2id password hashing configuration (skeleton only: dependency wiring and config placeholders; operational hashing belongs to P01)
 
 ## Data model (Mermaid stateDiagram-v2)
 
@@ -125,7 +130,7 @@ stateDiagram-v2
 - Docker Compose stack up/down/tests: all services start; health checks pass
 - CI pipeline runs: monorepo-validation; ci; tests (minimal); docs-validation
 - OpenAPI contract validation: pnpm typecheck on contracts package
-- JWT token generation/validation: Argon2id password hash; EdDSA signature verification
+- JWT token generation/validation: skeleton wiring only (config + reserved route); operational Argon2id password hash and EdDSA signature verification belong to P01
 
 ## Acceptance criteria
 
@@ -134,8 +139,8 @@ stateDiagram-v2
 - [ ] Docker Compose stack up: all 5 services (Postgres, Redis, RabbitMQ, Mailpit, MinIO) health checks pass
 - [ ] CI pipeline: all 9 workflows pass on fresh clone
 - [ ] OpenAPI contracts validated; typecheck passes with strict TypeScript 7.1.2
-- [ ] JWKS configured; asymmetric JWT signing/validation works
-- [ ] Argon2id password hashing operational
+- [ ] JWKS configured; asymmetric JWT signing/validation works (skeleton wiring only; operational signing/validation owned by P01)
+- [ ] Argon2id password hashing operational (skeleton configuration only; operational hashing owned by P01)
 - [ ] CLAUDE.md session protocol documented and operational (BOOTSTRAP_PROMPT.md §0)
 - [ ] BOOTSTRAP_PROMPT.md master build prompt version-checked (§0, §10 gate files)
 - [ ] Design-token system implemented for web and mobile (the owner's restyle point)

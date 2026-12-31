@@ -8,6 +8,8 @@ PLANNED
 
 Deliver `apps/customer-mobile`: sign up, login, exploring the company, contract request and all 13 customer sections, online-only.
 
+**Ownership note (P01 vs P12):** Account deletion identity flow (erasure, consent, retention) is owned by PHASE-01; this phase delivers the in-app deletion request/verification UI and the public company content + FAQ endpoints (erp-web publishes, customer app consumes). Notifications/media are owned by PHASE-02.
+
 ## In scope
 
 - Sign up with verification and acceptance of terms and privacy policy

@@ -8,6 +8,8 @@ PLANNED
 
 Establish the identity and access management system, authentication flows, authorization policies, and tenancy model for the Neo-Studio Platform. This phase covers user onboarding, authentication, RBAC, and per-tenant data isolation.
 
+**Ownership note (P00 vs P01):** P00 provides only configuration, wiring and skeletons for identity/auth primitives (JWKS config placeholders, Argon2id dependency wiring, reserved routes, gateway skeleton). All operational identity behavior — account creation, login/logout/sessions, password hashing in use, JWT signing/validation in production, refresh-token rotation, RBAC, tenancy, national-ID encryption, audit log, and gateway JWKS verification — is owned by P01 (this phase). No requirement is removed; P00's role is to make those primitives installable and wired.
+
 ## In scope
 
 - Login/logout/sessions/devices: login, logout, session listing with device and last-used info, revoke one session or all sessions for the user

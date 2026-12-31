@@ -8,6 +8,8 @@ PLANNED
 
 Release the platform to staging and production and hand it over to operations after a successful pilot.
 
+**Ownership note (P00 vs P15):** P00 lays the infra baseline (local Docker Compose stack, Kustomize scaffolding, Cloudflare DNS scaffolding, CI, app config/force-update, seed tooling, perf budgets). P15 owns production deploy/Kubernetes rollout, DNS cutover, release ops, UAT and pilot, and production handover — no production secrets in the repo (GitHub Environments / secret manager only). No requirement is removed; P00's role is installable/wired baseline infra, P15's role is making it live.
+
 ## In scope
 
 - Staging and production infrastructure as code

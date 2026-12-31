@@ -27,7 +27,7 @@ section's logic.
 | 4. إدارة المشروعات والعقارات والوحدات السكنية (Projects / Properties / Units) | Phase 06           |
 | 5. إدارة المشتريات والموردين (Purchasing & Suppliers)                         | Phase 08           |
 | 6. الإدارة المالية والمحاسبة (Finance & Accounting)                           | Phase 09           |
-| 7. الإدارة الهندسية والجودة (Engineering & Quality)                           | Phase 07           |
+| 7. الإدارة الهندسية والجودة (Engineering & Quality)                           | Phase 02, Phase 07 |
 | 8. خدمة العملاء والضمان والصيانة (Customer Service & Warranty)                | Phase 10           |
 | 9. لوحة القيادة العامة                                                        | Phase 13           |
 | 2. المراقبة المالية                                                           | Phase 13           |
@@ -45,33 +45,33 @@ section's logic.
 | أولًا: إنشاء حساب جديد – Sign Up                             | Phase 01, Phase 12           |
 | ثانيًا: تسجيل الدخول – Login                                 | Phase 01, Phase 12           |
 | ثالثًا: استكشاف الشركة – Explore Company                     | Phase 12                     |
-| رابعًا: طلب التعاقد مع الشركة – Contract Request             | Phase 05, Phase 12           |
+| رابعًا: طلب التعاقد مع الشركة – Contract Request             | Phase 04, Phase 12           |
 | خامسًا: التعامل مع المستخدم غير المتعاقد                     | Phase 05, Phase 12           |
 | سادسًا: تحويل المستخدم إلى عميل متعاقد – Customer Activation | Phase 05, Phase 12           |
 | سابعًا: حالات الحساب – Account States                        | Phase 01, Phase 12           |
 | 1. الرئيسية – Home Dashboard                                | Phase 12, Phase 13           |
-| 2. وحدتي والعرض ثلاثي الأبعاد – My Property & 3D View       | Phase 12                     |
-| 3. مراحل التشطيب – Project Progress                         | Phase 06, Phase 07, Phase 12 |
-| 1. أعمال التأسيس.                                           | Phase 07, Phase 12           |
-| 2. أعمال الكهرباء.                                          | Phase 07, Phase 12           |
-| 3. أعمال السباكة.                                           | Phase 07, Phase 12           |
-| 4. أعمال المحارة.                                           | Phase 07, Phase 12           |
-| 5. أعمال العزل.                                             | Phase 07, Phase 12           |
-| 6. أعمال الأرضيات.                                          | Phase 07, Phase 12           |
-| 7. أعمال الدهانات.                                          | Phase 07, Phase 12           |
-| 8. أعمال النجارة.                                           | Phase 07, Phase 12           |
-| 9. التركيبات النهائية.                                      | Phase 07, Phase 12           |
-| 10. المراجعة والاستلام.                                     | Phase 07, Phase 12           |
-| 4. التكاليف والمدفوعات – Costs & Payments                   | Phase 09, Phase 12           |
+| 2. وحدتي والعرض ثلاثي الأبعاد – My Property & 3D View       | Phase 06, Phase 12           |
+| 3. مراحل التشطيب – Project Progress                         | Phase 07, Phase 12           |
+| 1. أعمال التأسيس.                                           | Phase 01, Phase 12           |
+| 2. أعمال الكهرباء.                                          | Phase 01, Phase 12           |
+| 3. أعمال السباكة.                                           | Phase 01, Phase 12           |
+| 4. أعمال المحارة.                                           | Phase 01, Phase 12           |
+| 5. أعمال العزل.                                             | Phase 01, Phase 12           |
+| 6. أعمال الأرضيات.                                          | Phase 01, Phase 12           |
+| 7. أعمال الدهانات.                                          | Phase 01, Phase 12           |
+| 8. أعمال النجارة.                                           | Phase 01, Phase 12           |
+| 9. التركيبات النهائية.                                      | Phase 01, Phase 12           |
+| 10. المراجعة والاستلام.                                     | Phase 01, Phase 12           |
+| 4. التكاليف والمدفوعات – Costs & Payments                   | Phase 04, Phase 09, Phase 12 |
 | 5. المستندات – Documents                                    | Phase 12                     |
-| 6. خدمة العملاء – Customer Service                          | Phase 10, Phase 12           |
-| 7. الاستلام – Handover                                      | Phase 10, Phase 12           |
+| 6. خدمة العملاء – Customer Service                          | Phase 05, Phase 10, Phase 12 |
+| 7. الاستلام – Handover                                      | Phase 01, Phase 10, Phase 12 |
 | 8. الضمان والصيانة – Warranty & Maintenance                 | Phase 10, Phase 12           |
 | 9. الإشعارات – Notifications Center                         | Phase 02, Phase 12           |
-| 10. المواعيد والزيارات – Appointments & Visits              | Phase 10, Phase 12           |
+| 10. المواعيد والزيارات – Appointments & Visits              | Phase 02, Phase 10, Phase 12 |
 | 11. حساب العميل – My Account                                | Phase 12                     |
-| 12. التواصل والأسئلة الشائعة – Contact Us & FAQ             | Phase 10, Phase 12           |
-| 13. سجل النشاط – Activity History                           | Phase 01, Phase 12           |
+| 12. التواصل والأسئلة الشائعة – Contact Us & FAQ             | Phase 02, Phase 12           |
+| 13. سجل النشاط – Activity History                           | Phase 12                     |
 
 ## Engineer App Requirements
 
@@ -81,10 +81,10 @@ section's logic.
 | 2. Engineer Dashboard — لوحة تحكم المهندس                               | Phase 11, Phase 13           |
 | 3. My Work Today — أعمالي اليوم                                         | Phase 11                     |
 | 4. My Assigned Projects — مشاريعي المسندة                               | Phase 06, Phase 11           |
-| 5. Assigned Units — الوحدات المسندة إليّ                                 | Phase 05, Phase 06, Phase 11 |
-| 6. Unit Details — تفاصيل الوحدة                                         | Phase 05, Phase 06, Phase 11 |
+| 5. Assigned Units — الوحدات المسندة إليّ                                 | Phase 06, Phase 11           |
+| 6. Unit Details — تفاصيل الوحدة                                         | Phase 06, Phase 11           |
 | 7. Rooms Management — إدارة الغرف                                       | Phase 06, Phase 11           |
-| 8. Finishing Stages — مراحل التشطيب                                     | Phase 05, Phase 07, Phase 11 |
+| 8. Finishing Stages — مراحل التشطيب                                     | Phase 07, Phase 11           |
 | 1. أعمال التكسير والتجهيز.                                              | Phase 07, Phase 11           |
 | 2. أعمال المباني والمحارة.                                              | Phase 07, Phase 11           |
 | 3. أعمال العزل.                                                         | Phase 07, Phase 11           |
@@ -102,17 +102,17 @@ section's logic.
 | 15. التنظيف والتجهيز للاستلام.                                          | Phase 07, Phase 11           |
 | 9. Task Management — إدارة المهام                                       | Phase 06, Phase 11           |
 | 10. Checklists & Technical Requirements — قوائم الفحص والمتطلبات الفنية | Phase 07, Phase 11           |
-| 11. Photo & Media Capture — التصوير والتوثيق                            | Phase 02, Phase 11           |
+| 11. Photo & Media Capture — التصوير والتوثيق                            | Phase 07, Phase 11           |
 | 12. Site Reports — تقارير الموقع                                        | Phase 07, Phase 11           |
 | 13. Measurements & Quality Inspection — القياسات وفحص الجودة            | Phase 07, Phase 11           |
 | 14. Stage Submission — إرسال المرحلة للاعتماد                           | Phase 07, Phase 11           |
 | 15. Issues & Rework — المشكلات وإعادة العمل                             | Phase 07, Phase 11           |
-| 16. Purchase Requests — طلبات الشراء                                    | Phase 07, Phase 08, Phase 11 |
-| 17. Drawings & Technical Documents — الرسومات والمستندات الهندسية       | Phase 07, Phase 08, Phase 11 |
-| 18. Notifications & Alerts — الإشعارات والتنبيهات                       | Phase 02, Phase 10, Phase 11 |
+| 16. Purchase Requests — طلبات الشراء                                    | Phase 08, Phase 11           |
+| 17. Drawings & Technical Documents — الرسومات والمستندات الهندسية       | Phase 07, Phase 11           |
+| 18. Notifications & Alerts — الإشعارات والتنبيهات                       | Phase 02, Phase 11           |
 | 19. Connectivity & Sync Status — حالة الاتصال والعمليات                 | Phase 02, Phase 11           |
-| 20. Work History — سجل أعمال المهندس                                    | Phase 07, Phase 10, Phase 11 |
-| 21. Profile & Settings — الملف الشخصي والإعدادات                        | Phase 03, Phase 11           |
+| 20. Work History — سجل أعمال المهندس                                    | Phase 07, Phase 11           |
+| 21. Profile & Settings — الملف الشخصي والإعدادات                        | Phase 01, Phase 03, Phase 11 |
 | 22. Help & Support — المساعدة والدعم                                    | Phase 11                     |
 
 ## Summary

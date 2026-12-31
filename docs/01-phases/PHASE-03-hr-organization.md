@@ -8,6 +8,8 @@ PLANNED
 
 Build the org service (employees, departments, managers, skills, project assignments, leave/attendance feature-flagged), and HR web UI with profile data for ENG §21. This phase establishes the organizational hierarchy and employee management infrastructure used across all products.
 
+**Ownership note (P01/P03/P06):** Identity owns accounts/roles (PHASE-01); org owns employee records and assignments (this phase); projects owns unit assignment (PHASE-06). An engineer sees only units/projects assigned to them, enforced server-side on every endpoint. HR creates employees; identity provisions accounts.
+
 ## In scope
 
 - Org service: employee CRUD, department tree, manager hierarchy, skill tags, project assignments, leave/attendance requests (feature-flagged), attendance caching in Redis
