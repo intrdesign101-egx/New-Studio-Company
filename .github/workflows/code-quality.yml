@@ -44,7 +44,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run lint
-        run: pnpm -r lint
+        run: pnpm exec turbo run lint
 
   typecheck:
     name: typecheck
@@ -69,4 +69,4 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run typecheck
-        run: pnpm -r typecheck
+        run: pnpm exec turbo run typecheck

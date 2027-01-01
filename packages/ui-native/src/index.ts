@@ -8,7 +8,7 @@
 
 import type { ViewStyle } from "react-native";
 
-import { rtl, cnRtl } from "@neo-studio/i18n/rtl";
+import { rtl, cnRtl } from "@neo-studio/i18n";
 
 /** Neo design tokens for mobile — mirrors the web Tailwind palette. */
 export const neoColors = {
