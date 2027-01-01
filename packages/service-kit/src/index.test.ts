@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { problemJson, type ProblemDetails } from "./index.js";
+import { problemJson, type ProblemDetails } from "@neo-studio/contracts";
 import { ServiceConfigSchema, loadServiceConfig } from "./config.js";
 
 describe("problemJson (RFC 9457) from service-kit", () => {

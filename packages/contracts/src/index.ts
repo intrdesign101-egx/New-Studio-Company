@@ -5,6 +5,7 @@
  * services and clients. Pure TS with no framework or ORM imports (ADR-0017).
  */
 import { z } from "zod";
+import { Decimal } from "decimal.js";
 
 /** RFC 9457 problem+json body. */
 export interface ProblemDetails {
@@ -58,19 +59,29 @@ export function formatMoney(m: Money): string {
   return m.toString();
 }
 
-/** Round a monetary amount to minor units using half-up rounding (away from zero on halves).
- * Uses integer arithmetic by scaling to 4 decimal places to avoid floating-point precision issues.
- * Example: 2.675 → 26750 (scaled by 10000) → integer arithmetic → 2675 → BigInt(2675). */
-export function roundMoney(amount: number): Money {
-  // Scale by 10000 to preserve 4 decimal places (matching numeric(19,4) precision)
-  const scaled = Math.round(amount * 10000);
-  // Integer division and modulo to extract whole and fractional parts
-  const absScaled = Math.abs(scaled);
-  const whole = Math.floor(absScaled / 10000);
-  const frac = absScaled % 10000;
-  // Half-up: round up if fractional part >= 5000 (i.e., 0.5 in 4-decimal scale)
-  const roundedWhole = frac >= 5000 ? whole + 1 : whole;
-  return BigInt(amount < 0 ? -roundedWhole : roundedWhole);
+/** Minor units per major unit (EGP piastres). */
+export const MONEY_SCALE = 100;
+
+/** Convert a numeric(19,4) major-unit value to Money (minor units) with half-up rounding (away from zero on halves).
+ *  Uses decimal.js for exact arithmetic — never floating point. */
+export function roundMoney(amount: number | string | Decimal): Money {
+  const d = amount instanceof Decimal ? amount : new Decimal(amount);
+  // major -> minor: multiply by scale, then half-up round to integer
+  const minor = d.mul(MONEY_SCALE).toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+  return BigInt(minor.toFixed(0));
+}
+
+/** Convert a numeric(19,4) major-unit value to minor units string (for DB numeric(19,4) -> minor). */
+export function majorToMinor(major: string | number | Decimal): string {
+  const d = major instanceof Decimal ? major : new Decimal(major);
+  const minor = d.mul(MONEY_SCALE).toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+  return minor.toFixed(0);
+}
+
+/** Convert minor units (Money/bigint) to a numeric(19,4) major-unit string. */
+export function minorToMajor(minor: bigint | string): string {
+  const d = new Decimal(minor.toString()).div(MONEY_SCALE);
+  return d.toFixed(4);
 }
 
 /** Zod schema for Money (integer string of minor units). */
@@ -82,8 +93,19 @@ export const MoneySchema = z
 /** A UUIDv7 identifier. */
 export type Id = string;
 
-/** Zod schema for UUIDv7 ids (version 7). */
-export const IdSchema = z.string().uuid();
+/** UUIDv7 regular expression (lowercase canonical form). */
+const UUIDV7_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/** Zod schema for UUIDv7 ids (version 7, RFC 9562). Validates both version nibble (7) and variant bits (10xx). */
+export const IdSchema = z
+  .string()
+  .regex(UUIDV7_REGEX, "Id must be a canonical lowercase UUIDv7")
+  .refine((val) => val.charAt(14) === "7", {
+    message: "Id must be a UUIDv7 (version nibble = 7)",
+  })
+  .refine((val) => "89ab".includes(val.charAt(19)), {
+    message: "Id must be a UUIDv7 (variant bits = 10xx)",
+  });
 
 /** Default page size for cursor pagination. */
 export const DEFAULT_LIMIT = 20;
@@ -128,8 +150,12 @@ export function paginateCursor<T>(
   }
   const data = items.slice(offset, offset + limit);
   const nextOffset = offset + limit;
-  const next_cursor = nextOffset < total ? btoa(String(nextOffset)) : null;
-  return { data, next_cursor, has_more: nextOffset < total };
+  // has_more is true only when a full page came back AND there is still data after it.
+  // An empty page (offset past the end of a short/stale result set) must never set
+  // has_more, otherwise a client looping on the cursor never terminates.
+  const hasMore = data.length === limit && nextOffset < total;
+  const next_cursor = hasMore ? btoa(String(nextOffset)) : null;
+  return { data, next_cursor, has_more: hasMore };
 }
 
 /** A contract reference (opaque string). */

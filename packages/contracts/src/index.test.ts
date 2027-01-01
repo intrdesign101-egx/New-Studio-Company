@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { Decimal } from "decimal.js";
 
 import {
   problemJson,
   parseMoney,
   formatMoney,
   roundMoney,
+  majorToMinor,
+  minorToMajor,
   type Contract,
   type ProblemDetails,
   type Money,
@@ -121,12 +124,27 @@ describe("Money type", () => {
   });
 
   it("rounds to nearest minor unit using half-up rounding (away from zero on halves)", () => {
-    expect(roundMoney(100.4)).toBe(BigInt(100));
-    expect(roundMoney(100.5)).toBe(BigInt(101)); // half -> up
-    expect(roundMoney(100.6)).toBe(BigInt(101));
-    expect(roundMoney(101.5)).toBe(BigInt(102)); // half -> up
-    expect(roundMoney(-50.5)).toBe(BigInt(-51)); // away from zero
-    expect(roundMoney(-51.5)).toBe(BigInt(-52)); // away from zero
+    // roundMoney converts major units -> minor units (scale 100)
+    expect(roundMoney(100.4)).toBe(BigInt(10040));
+    expect(roundMoney(100.5)).toBe(BigInt(10050));
+    expect(roundMoney(100.555)).toBe(BigInt(10056)); // half-up on 3rd decimal
+    expect(roundMoney(100.6)).toBe(BigInt(10060));
+    expect(roundMoney(101.5)).toBe(BigInt(10150));
+    expect(roundMoney(-50.5)).toBe(BigInt(-5050));
+    expect(roundMoney("2.675")).toBe(BigInt(268)); // exact decimal, no float drift
+    expect(roundMoney(new Decimal("2.675"))).toBe(BigInt(268));
+    expect(roundMoney(new Decimal("0"))).toBe(BigInt(0));
+    expect(roundMoney(new Decimal("-0.005"))).toBe(BigInt(-1)); // away from zero
+  });
+
+  it("converts major <-> minor exactly", () => {
+    expect(majorToMinor("12.3456")).toBe("1235"); // half-up
+    expect(majorToMinor(new Decimal("12.3456"))).toBe("1235");
+    expect(majorToMinor(12.34)).toBe("1234");
+    expect(minorToMajor(BigInt(1234))).toBe("12.3400");
+    expect(minorToMajor("0")).toBe("0.0000");
+    expect(minorToMajor("-100")).toBe("-1.0000");
+    expect(minorToMajor("999999999")).toBe("9999999.9900");
   });
 
   it("supports large minor unit values", () => {
@@ -243,6 +261,19 @@ describe("Id schema (UUIDv7)", () => {
   it("accepts valid UUIDv7", () => {
     const id: Id = "0190a1b2-c3d4-7e5f-8a9b-0123456789ab";
     expect(IdSchema.parse(id)).toBe(id);
+  });
+
+  it("rejects UUIDv4 (wrong version nibble)", () => {
+    const v4: Id = "0190a1b2-c3d4-4e5f-8a9b-0123456789ab";
+    expect(() => IdSchema.parse(v4)).toThrow(/version nibble/);
+  });
+
+  it("rejects wrong variant bits", () => {
+    expect(() => IdSchema.parse("0190a1b2-c3d4-7e5f-0a9b-0123456789ab")).toThrow(/variant bits/);
+  });
+
+  it("rejects uppercase / non-canonical form", () => {
+    expect(() => IdSchema.parse("0190A1B2-C3D4-7E5F-8A9B-0123456789AB")).toThrow();
   });
 
   it("rejects invalid UUID", () => {

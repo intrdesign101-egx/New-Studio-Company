@@ -13,6 +13,6 @@
     "tsconfig.json"
   ],
   "scripts": {
-    "lint": "oxlint --type-aware . || true"
+    "lint": "oxlint --type-aware . --no-error-on-unmatched-pattern"
   }
 }

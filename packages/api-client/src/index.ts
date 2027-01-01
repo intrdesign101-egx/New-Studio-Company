@@ -8,11 +8,19 @@
  * The gateway (L2 API) implements the handlers; this client provides
  * type-safe calls from the frontend/mobile apps.
  */
-import axios, { AxiosInstance } from "axios";
-import type { AxiosRequestConfig, AxiosResponse } from "axios";
+import axios, {
+  AxiosHeaders,
+  type AxiosInstance,
+  type AxiosRequestConfig,
+  type AxiosRequestHeaders,
+  type AxiosResponse,
+} from "axios";
 
 /** Base URL for the platform gateway (configurable per environment). */
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+const BASE_URL = (() => {
+  const env = typeof process === "undefined" ? undefined : process.env;
+  return env?.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+})();
 
 /** Shared Axios instance with JSON content type. */
 let api: AxiosInstance;
@@ -25,7 +33,7 @@ export function getApi(): AxiosInstance {
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        "X-Request-Id": crypto.randomUUID(),
+        "X-Request-Id": newRequestId(),
       },
     });
   }
@@ -37,13 +45,9 @@ function newRequestId(): string {
 }
 
 function withRequestId(config?: AxiosRequestConfig): AxiosRequestConfig {
-  return {
-    ...config,
-    headers: {
-      "X-Request-Id": newRequestId(),
-      ...config?.headers,
-    },
-  };
+  const headers = new AxiosHeaders(config?.headers as AxiosRequestHeaders | undefined);
+  headers.set("X-Request-Id", newRequestId());
+  return { ...config, headers };
 }
 
 interface ProblemJson {

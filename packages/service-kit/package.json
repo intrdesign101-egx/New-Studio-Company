@@ -20,11 +20,12 @@
     "lint": "oxlint --type-aware"
   },
   "dependencies": {
+    "@neo-studio/contracts": "workspace:*",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@neo-studio/config-typescript": "workspace:*",
     "@types/node": "24.12.0",
-    "vitest": "catalog:"
+    "vitest": "4.1.12"
   }
 }

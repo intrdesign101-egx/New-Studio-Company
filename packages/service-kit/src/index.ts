@@ -1,7 +1,8 @@
 /**
  * Shared service infrastructure.
  *
- * Current scope: configuration schema, problem+json filter helpers.
+ * Current scope: configuration schema, request context, problem+json filter,
+ * idempotency, health status.
  * `service-kit` stays pure TS: no framework or ORM imports (ADR-0017, L3/L4).
  */
 export type { ServiceConfig } from "./config.js";
@@ -18,27 +19,54 @@ export interface HealthStatus {
   readonly checks: Readonly<Record<string, "ok" | "degraded" | "unhealthy">>;
 }
 
-/** Build a deterministic problem+json body (RFC 9457) without leaking internals. */
-export interface ProblemDetails {
-  readonly type: string;
-  readonly title: string;
-  readonly status: number;
-  readonly detail?: string;
-  readonly instance?: string;
-  readonly code: string;
-}
+/** Re-export problem+json from contracts to avoid duplication. */
+export type { ProblemDetails } from "@neo-studio/contracts";
+export { problemJson } from "@neo-studio/contracts";
 
-export function problemJson(
-  status: number,
-  code: string,
-  title: string,
-  options: { readonly detail?: string; readonly instance?: string } = {},
-): ProblemDetails {
-  const base: ProblemDetails = { type: "about:blank", title, status, code };
-  if (options.detail === undefined && options.instance === undefined) return base;
-  return {
-    ...base,
-    ...(options.instance === undefined ? {} : { instance: options.instance }),
-    ...(options.detail === undefined ? {} : { detail: options.detail }),
-  };
-}
+/** Request context utilities (correlation ID, headers). */
+export type { RequestContext } from "./request-context.js";
+export {
+  generateCorrelationId,
+  extractCorrelationId,
+  ensureCorrelationId,
+} from "./request-context.js";
+
+/** Problem+json filter utilities. */
+export type { BusinessError, ProblemFilterOptions } from "./problem-filter.js";
+export {
+  isBusinessError,
+  toProblemDetails,
+  defaultProblemFilterOptions,
+} from "./problem-filter.js";
+
+/** Idempotency utilities. */
+export type { IdempotencyRecord, IdempotencyResult } from "./idempotency.js";
+export {
+  InMemoryIdempotencyStore,
+  hashPayload,
+  extractIdempotencyKey,
+  isValidIdempotencyKey,
+  idempotencyConflictProblem,
+} from "./idempotency.js";
+
+/** Logger utilities (pino options + redaction). */
+export type { LogLevel, LoggerOptions } from "./logger.js";
+export { REDACTED_FIELDS, redactPaths, parseLogLevel, buildLoggerOptions } from "./logger.js";
+
+/** Health utilities. */
+export { buildLiveStatus, buildReadyStatus, healthHttpStatus } from "./health.js";
+export type { DependencyCheck } from "./health.js";
+
+/** Outbox (transactional) utilities. */
+export type {
+  EventEnvelope,
+  OutboxRecord,
+  OutboxPublishResult,
+  OutboxPublisher,
+  OutboxRepository,
+} from "./outbox.js";
+export { createEventEnvelope, outboxPublishProblem } from "./outbox.js";
+
+/** Graceful shutdown utilities. */
+export type { ShutdownTask, ShutdownOptions } from "./shutdown.js";
+export { runShutdown } from "./shutdown.js";
