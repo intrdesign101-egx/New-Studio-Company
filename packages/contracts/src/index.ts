@@ -133,8 +133,12 @@ export function paginateCursor<T>(
   }
   const data = items.slice(offset, offset + limit);
   const nextOffset = offset + limit;
-  const next_cursor = nextOffset < total ? btoa(String(nextOffset)) : null;
-  return { data, next_cursor, has_more: nextOffset < total };
+  // has_more is true only when a full page came back AND there is still data after it.
+  // An empty page (offset past the end of a short/stale result set) must never set
+  // has_more, otherwise a client looping on the cursor never terminates.
+  const hasMore = data.length === limit && nextOffset < total;
+  const next_cursor = hasMore ? btoa(String(nextOffset)) : null;
+  return { data, next_cursor, has_more: hasMore };
 }
 
 /** A contract reference (opaque string). */
