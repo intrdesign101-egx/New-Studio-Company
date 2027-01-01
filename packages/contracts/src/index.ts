@@ -83,7 +83,12 @@ export const MoneySchema = z
 export type Id = string;
 
 /** Zod schema for UUIDv7 ids (version 7). */
-export const IdSchema = z.string().uuid();
+export const IdSchema = z
+  .string()
+  .uuid()
+  .refine((val) => val[14] === "7", {
+    message: "Id must be a UUIDv7 (version nibble = 7)",
+  });
 
 /** Default page size for cursor pagination. */
 export const DEFAULT_LIMIT = 20;

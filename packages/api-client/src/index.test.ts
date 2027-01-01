@@ -1,23 +1,49 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
-vi.mock("axios", () => ({
-  default: {
-    create: vi.fn(),
-  },
-}));
+vi.mock("axios", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("axios")>();
+  return {
+    ...actual,
+    default: {
+      ...actual.default,
+      create: vi.fn(),
+      isAxiosError: vi.fn(
+        (e: unknown): e is { response?: { data: unknown; status: number } } =>
+          typeof e === "object" &&
+          e !== null &&
+          "isAxiosError" in e &&
+          (e as { isAxiosError?: boolean }).isAxiosError === true,
+      ),
+    },
+    AxiosHeaders: actual.AxiosHeaders,
+    isAxiosError: vi.fn(
+      (e: unknown): e is { response?: { data: unknown; status: number } } =>
+        typeof e === "object" &&
+        e !== null &&
+        "isAxiosError" in e &&
+        (e as { isAxiosError?: boolean }).isAxiosError === true,
+    ),
+  };
+});
 
 import axios from "axios";
 
-type MockFn = ReturnType<typeof vi.fn>;
-
 interface MockAxiosInstance {
-  get: MockFn;
-  post: MockFn;
-  put: MockFn;
-  delete: MockFn;
+  get: ReturnType<typeof vi.fn>;
+  post: ReturnType<typeof vi.fn>;
+  put: ReturnType<typeof vi.fn>;
+  delete: ReturnType<typeof vi.fn>;
   interceptors: {
-    request: { use: MockFn; eject: MockFn; clear: MockFn };
-    response: { use: MockFn; eject: MockFn; clear: MockFn };
+    request: {
+      use: ReturnType<typeof vi.fn>;
+      eject: ReturnType<typeof vi.fn>;
+      clear: ReturnType<typeof vi.fn>;
+    };
+    response: {
+      use: ReturnType<typeof vi.fn>;
+      eject: ReturnType<typeof vi.fn>;
+      clear: ReturnType<typeof vi.fn>;
+    };
   };
   defaults: { headers: Record<string, unknown> };
 }
@@ -36,13 +62,15 @@ function makeInstance(): MockAxiosInstance {
   };
 }
 
-let mockedCreate: MockFn;
+let mockedCreate: ReturnType<typeof vi.fn>;
+let currentInstance: MockAxiosInstance;
 
 beforeEach(async () => {
   vi.resetModules();
-  mockedCreate = vi.mocked(axios.create) as unknown as MockFn;
+  mockedCreate = vi.mocked(axios.create);
+  currentInstance = makeInstance();
   mockedCreate.mockReset();
-  mockedCreate.mockReturnValue(makeInstance());
+  mockedCreate.mockReturnValue(currentInstance);
 });
 
 afterEach(() => {
@@ -79,9 +107,8 @@ describe("api-client typed functions", () => {
 
   describe("request wrapper", () => {
     async function withInstance() {
-      const { request, getApi } = await importModule();
-      const api = getApi() as unknown as MockAxiosInstance;
-      return { request, api };
+      const { request } = await importModule();
+      return { request, api: currentInstance };
     }
 
     it("calls the underlying axios method with the path and body", async () => {
@@ -301,8 +328,8 @@ describe("api-client typed functions", () => {
 
   describe("get", () => {
     it("delegates to request with method get", async () => {
-      const { get, getApi } = await importModule();
-      const api = getApi() as unknown as MockAxiosInstance;
+      const { get } = await importModule();
+      const api = currentInstance;
       api.get.mockResolvedValue({ status: 200, data: [{ id: 1 }] });
       const result = await get<{ id: number }[]>("/projects");
       expect(result).toEqual([{ id: 1 }]);
@@ -311,8 +338,8 @@ describe("api-client typed functions", () => {
 
   describe("post", () => {
     it("delegates to request with method post and sends body", async () => {
-      const { post, getApi } = await importModule();
-      const api = getApi() as unknown as MockAxiosInstance;
+      const { post } = await importModule();
+      const api = currentInstance;
       const body = { name: "Project A" };
       api.post.mockResolvedValue({ status: 201, data: { id: 7 } });
       const result = await post("/projects", body);
@@ -321,8 +348,8 @@ describe("api-client typed functions", () => {
     });
 
     it("post with config", async () => {
-      const { post, getApi } = await importModule();
-      const api = getApi() as unknown as MockAxiosInstance;
+      const { post } = await importModule();
+      const api = currentInstance;
       const body = { name: "Project A" };
       api.post.mockResolvedValue({ status: 201, data: { id: 7 } });
       await post("/projects", body, { headers: { "X-Custom": "val" } });
@@ -332,8 +359,8 @@ describe("api-client typed functions", () => {
 
   describe("put", () => {
     it("delegates to request with method put and sends body", async () => {
-      const { put, getApi } = await importModule();
-      const api = getApi() as unknown as MockAxiosInstance;
+      const { put } = await importModule();
+      const api = currentInstance;
       const body = { name: "Project B" };
       api.put.mockResolvedValue({ status: 200, data: { id: 8 } });
       const result = await put("/projects/8", body);
@@ -342,8 +369,8 @@ describe("api-client typed functions", () => {
     });
 
     it("put with config", async () => {
-      const { put, getApi } = await importModule();
-      const api = getApi() as unknown as MockAxiosInstance;
+      const { put } = await importModule();
+      const api = currentInstance;
       const body = { name: "Project B" };
       api.put.mockResolvedValue({ status: 200, data: { id: 8 } });
       await put("/projects/8", body, { headers: { "X-Custom": "val" } });
@@ -353,16 +380,16 @@ describe("api-client typed functions", () => {
 
   describe("del", () => {
     it("delegates to request with method delete", async () => {
-      const { del, getApi } = await importModule();
-      const api = getApi() as unknown as MockAxiosInstance;
+      const { del } = await importModule();
+      const api = currentInstance;
       api.delete.mockResolvedValue({ status: 204, data: undefined });
       const result = await del("/projects/8");
       expect(result).toBeUndefined();
     });
 
     it("delete with config", async () => {
-      const { del, getApi } = await importModule();
-      const api = getApi() as unknown as MockAxiosInstance;
+      const { del } = await importModule();
+      const api = currentInstance;
       api.delete.mockResolvedValue({ status: 204, data: undefined });
       await del("/projects/8", { headers: { "X-Custom": "val" } });
       expect(api.delete).toHaveBeenCalledWith("/projects/8", expect.any(Object));

@@ -245,6 +245,11 @@ describe("Id schema (UUIDv7)", () => {
     expect(IdSchema.parse(id)).toBe(id);
   });
 
+  it("rejects UUIDv4 (wrong version nibble)", () => {
+    const v4: Id = "0190a1b2-c3d4-4e5f-8a9b-0123456789ab";
+    expect(() => IdSchema.parse(v4)).toThrow(/version nibble/);
+  });
+
   it("rejects invalid UUID", () => {
     expect(() => IdSchema.parse("not-a-uuid")).toThrow();
   });
