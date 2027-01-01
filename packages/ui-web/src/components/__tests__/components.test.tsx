@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { Button } from "../button.js";
 import { Input } from "../input.js";
+import { Button as BarrelButton, Input as BarrelInput } from "../../index.js";
 import { renderToString } from "react-dom/server";
 
 describe("Button component", () => {
@@ -86,5 +87,26 @@ describe("Input component", () => {
     const html = renderToString(<Input />);
     expect(html).not.toContain("ml-");
     expect(html).not.toContain("pl-");
+  });
+});
+
+describe("Barrel exports (index.ts)", () => {
+  it("exports Button component", () => {
+    expect(BarrelButton).toBeDefined();
+    expect(typeof BarrelButton).toBe("function");
+  });
+
+  it("exports Input component", () => {
+    expect(BarrelInput).toBeDefined();
+    expect(typeof BarrelInput).toBe("function");
+  });
+
+  it("re-exports same components as direct imports", async () => {
+    // Import from barrel and compare identity with direct imports from component files
+    const barrelModule = await import("../../index.js");
+    const buttonModule = await import("../button.js");
+    const inputModule = await import("../input.js");
+    expect(barrelModule.Button).toBe(buttonModule.Button);
+    expect(barrelModule.Input).toBe(inputModule.Input);
   });
 });

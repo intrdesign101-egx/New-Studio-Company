@@ -58,18 +58,19 @@ export function formatMoney(m: Money): string {
   return m.toString();
 }
 
-/** Round a monetary amount to minor units using half-up rounding (away from zero on halves). */
+/** Round a monetary amount to minor units using half-up rounding (away from zero on halves).
+ * Uses integer arithmetic by scaling to 4 decimal places to avoid floating-point precision issues.
+ * Example: 2.675 → 26750 (scaled by 10000) → integer arithmetic → 2675 → BigInt(2675). */
 export function roundMoney(amount: number): Money {
-  const abs = Math.abs(amount);
-  const floor = Math.floor(abs);
-  const frac = abs - floor;
-  let rounded: number;
-  if (frac >= 0.5) {
-    rounded = floor + 1;
-  } else {
-    rounded = floor;
-  }
-  return BigInt(amount < 0 ? -rounded : rounded);
+  // Scale by 10000 to preserve 4 decimal places (matching numeric(19,4) precision)
+  const scaled = Math.round(amount * 10000);
+  // Integer division and modulo to extract whole and fractional parts
+  const absScaled = Math.abs(scaled);
+  const whole = Math.floor(absScaled / 10000);
+  const frac = absScaled % 10000;
+  // Half-up: round up if fractional part >= 5000 (i.e., 0.5 in 4-decimal scale)
+  const roundedWhole = frac >= 5000 ? whole + 1 : whole;
+  return BigInt(amount < 0 ? -roundedWhole : roundedWhole);
 }
 
 /** Zod schema for Money (integer string of minor units). */
