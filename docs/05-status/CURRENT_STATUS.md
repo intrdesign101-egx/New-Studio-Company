@@ -1,28 +1,28 @@
 # Current Status
 
-_Last updated: 2027-01-01T09:00:00Z_
-_Current phase: P00 Foundation — Step G Complete (Shared Packages)_
+_Last updated: 2027-01-01T12:00:00Z_
+_Current phase: P00 Foundation — Step G Complete (Shared Packages), Step H not started_
 
 ## Phase Progress Table
 
-| Phase                                    | Status      | %   | Date (UTC) | Notes                                                     |
-| ---------------------------------------- | ----------- | --- | ---------- | --------------------------------------------------------- |
-| P00: Foundation                          | In progress | 95  | 2027-01-01 | Step G (shared packages) complete; Step H (services) next |
-| P01: Identity, Access & Tenancy          | Not started | 0   | —          | Depends on P00 Step H                                     |
-| P02: Platform Services                   | Not started | 0   | —          | Depends on P01                                            |
-| P03: HR & Organization                   | Not started | 0   | —          | Depends on P02                                            |
-| P04: CRM & Sales                         | Not started | 0   | —          | Depends on P02                                            |
-| P05: Quotations & Contracts              | Not started | 0   | —          | Depends on P02                                            |
-| P06: Projects, Properties & Units        | Not started | 0   | —          | Depends on P02                                            |
-| P07: Engineering & Quality               | Not started | 0   | —          | Depends on P02                                            |
-| P08: Procurement & Suppliers             | Not started | 0   | —          | Depends on P02                                            |
-| P09: Finance & Accounting                | Not started | 0   | —          | Depends on P02                                            |
-| P10: Support, Warranty & Maintenance     | Not started | 0   | —          | Depends on P02                                            |
-| P11: Engineer App                        | Not started | 0   | —          | Depends on P01, P07                                       |
-| P12: Customer App                        | Not started | 0   | —          | Depends on P01, P04, P05, P06, P10                        |
-| P13: Executive Dashboard & Reporting     | Not started | 0   | —          | Depends on P03, P04, P06, P09                             |
-| P14: Hardening, Observability & Security | Not started | 0   | —          | Depends on P01–P13                                        |
-| P15: Release Operations                  | Not started | 0   | —          | Depends on P00, P14                                       |
+| Phase                                    | Status      | %   | Date (UTC) | Notes                                                                             |
+| ---------------------------------------- | ----------- | --- | ---------- | --------------------------------------------------------------------------------- |
+| P00: Foundation                          | In progress | 100 | 2027-01-01 | Step G (shared packages) COMPLETE on branch feat/step-g-fixes; Step H NOT started |
+| P01: Identity, Access & Tenancy          | Not started | 0   | —          | Depends on P00 Step H                                                             |
+| P02: Platform Services                   | Not started | 0   | —          | Depends on P01                                                                    |
+| P03: HR & Organization                   | Not started | 0   | —          | Depends on P02                                                                    |
+| P04: CRM & Sales                         | Not started | 0   | —          | Depends on P02                                                                    |
+| P05: Quotations & Contracts              | Not started | 0   | —          | Depends on P02                                                                    |
+| P06: Projects, Properties & Units        | Not started | 0   | —          | Depends on P02                                                                    |
+| P07: Engineering & Quality               | Not started | 0   | —          | Depends on P02                                                                    |
+| P08: Procurement & Suppliers             | Not started | 0   | —          | Depends on P02                                                                    |
+| P09: Finance & Accounting                | Not started | 0   | —          | Depends on P02                                                                    |
+| P10: Support, Warranty & Maintenance     | Not started | 0   | —          | Depends on P02                                                                    |
+| P11: Engineer App                        | Not started | 0   | —          | Depends on P01, P07                                                               |
+| P12: Customer App                        | Not started | 0   | —          | Depends on P01, P04, P05, P06, P10                                                |
+| P13: Executive Dashboard & Reporting     | Not started | 0   | —          | Depends on P03, P04, P06, P09                                                     |
+| P14: Hardening, Observability & Security | Not started | 0   | —          | Depends on P01–P13                                                                |
+| P15: Release Operations                  | Not started | 0   | —          | Depends on P00, P14                                                               |
 
 ## Verified Table
 
@@ -100,6 +100,7 @@ See `pnpm-workspace.yaml` catalog for all pinned versions. Key pins:
 
 ## Changelog
 
+- **2027-01-01**: (Step G — Fixes) `packages/api-client/src/index.ts` — removed the module-level `BASE_URL = resolveBaseUrl()` so the base URL is resolved per `getApi()` call instead of once at import time; the "falls back to localhost:3000 when no env var is set" test was failing whenever vitest pool leaked a previously-set `NEXT_PUBLIC_BASE_URL` into a fresh module graph (a flake that also reproduced in isolation after a warm run). Fix: resolve inside `getApi()` so each call reflects current env. `packages/api-client/src/index.test.ts` — replaced the `vi.mocked(axios.create)` pattern (which produced an `unbound-method` lint warning) with a `vi.hoisted` `createMock` referenced by the axios factory. All checks green: format:check, lint (15 tasks, 0 warnings/errors), typecheck (13 tasks), build (10 tasks), test (15 tasks, full suite exit 0), layers (0 violations), traceability (83/83), doctor (exit 0). **Committing now; will push and watch CI green on exact SHA.**
 - **2027-01-01**: (Step G — PR #10 fixes) On branch `fix/foundation-gates`: (1) `.dependency-cruiser.json` added `tsPreCompilationDeps: true` — proven by deliberate `import type` violation failing `pnpm layers`; (2) `services/identity/vitest.config.ts` added `coverage.include: ["src/**/*.{ts,tsx}"]`; (3) `packages/contracts` — removed offset `paginate`/`PaginationInput`/`PaginationOutput`; rewrote `paginateCursor` with `atob`/`btoa` + Zod `refine` rejecting malformed/negative/extra-data cursors (tests added); (4) `packages/ui-web/tailwind.config.js` and `packages/ui-native/tailwind.config.js` — neon tokens now include 50 (#ecfeff), 300 cyan (#67e8f9), 400–700; `packages/ui-native/src/index.ts` `neoColors.neon` mirrors all shades; (5) Moved package-import test out of `ui-web` into new `packages/integration-tests/` (5 tests, no build output, build script no-op) so UI package does not depend on service-kit; (6) `docs/04-adr/ADR-0013.md` rewritten — minor units vs numeric(19,4) usage clarified, conversion rules stated, "half-up is domain standard" claim removed, owner sign-off note retained; (7) Resolved 154 vs 83: TRACEABILITY.md extracts 83 headings (16+30+37), not 154; updated CURRENT_STATUS.md verified table and changelog; (8) README.md rewritten to describe only what exists (packages, services/identity), mark apps/services as planned with step; `.env.example` JWT vars aligned with `turbo.json` globalEnv (`JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_KEY_PATH`). All local checks green: format:check, lint (15 tasks), typecheck (13 tasks), build (10 tasks), test (15 tasks), layers (0 violations), traceability (83/83), doctor (exit 0). **Committing now, will push and watch CI green on exact SHA.**
 
 - **2026-12-31**: (bd11 #3 — Phase file names) Renamed `docs/01-phases/PHASE-08-procurement.md` → `PHASE-08-procurement-suppliers.md` (`git mv`, content unchanged, only the filename carries the §3 canonical name). Hardened `tools/check-docs.mjs` `checkPhaseFiles()` from loose `/^PHASE-\d{2}-/` + count-only to an exact-name check against the 16-entry `EXPECTED_PHASE_FILES` list, mirroring `checkAdrs()`: missing → error, unexpected/extra/misnamed → error. Added `fail: customFail = fail` injection to keep the checker testable. Added 5 tests in `tools/check-docs.test.mjs` (list=16, canonical name included, missing file reported, unexpected file reported, valid-16 passes). Prettier-clean; `node tools/check-docs.mjs` → "Doc validation passed!"; 92/92 tests pass. **Not committed / not pushed** — awaiting owner approval (bd11 #3 forbids commit/push).

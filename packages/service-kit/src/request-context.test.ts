@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { IdSchema } from "@neo-studio/contracts";
 import {
   generateCorrelationId,
   extractCorrelationId,
@@ -16,6 +17,11 @@ describe("request-context", () => {
       const id1 = generateCorrelationId();
       const id2 = generateCorrelationId();
       expect(id1).not.toBe(id2);
+    });
+
+    it("returns a valid UUIDv7 accepted by IdSchema", () => {
+      const id = generateCorrelationId();
+      expect(IdSchema.parse(id)).toBe(id);
     });
   });
 

@@ -5,7 +5,7 @@
  * service's `db/` (L5); this module defines the event envelope, the outbox
  * row shape, and the publisher contract.
  */
-import type { ProblemDetails } from "@neo-studio/contracts";
+import { problemJson, type ProblemDetails } from "@neo-studio/contracts";
 
 /** Event envelope (see docs/03-architecture/EVENTS.md). */
 export interface EventEnvelope<TPayload> {
@@ -80,11 +80,5 @@ export function createEventEnvelope<TPayload>(options: {
 
 /** Build a problem+json body for an outbox publish failure (log-safe, no stack). */
 export function outboxPublishProblem(detail: string): ProblemDetails {
-  return {
-    type: "about:blank",
-    title: "Outbox Publish Failed",
-    status: 502,
-    code: "OUTBOX_PUBLISH_FAILED",
-    detail,
-  };
+  return problemJson(502, "OUTBOX_PUBLISH_FAILED", "Outbox Publish Failed", { detail });
 }

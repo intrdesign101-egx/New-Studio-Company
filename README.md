@@ -30,4 +30,4 @@ See `CLAUDE.md` for the session contract and protocol. See `docs/05-status/NEXT_
 
 ## Status
 
-Foundation (Step G) in progress on branch `fix/foundation-gates`. See `docs/05-status/CURRENT_STATUS.md`.
+Foundation (Step G) in progress on branch `feat/step-g-fixes`. See `docs/05-status/CURRENT_STATUS.md`. Step G is NOT complete; do not start Step H.

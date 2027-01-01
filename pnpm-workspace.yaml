@@ -107,6 +107,13 @@ minimumReleaseAgeExclude:
   - "conventional-changelog-conventionalcommits@10.4.3"
   - "conventional-commits-parser@7.1.6"
   - "file-entry-cache@11.1.7"
+  # NestJS 12.8.0: the framework is required by service-kit's framework export;
+  # published within the 7-day cooldown and held at the pinned version.
+  - "@nestjs/common@12.8.0"
+  - "@nestjs/core@12.8.0"
+  - "@nestjs/platform-fastify@12.8.0"
+  - "@nestjs/terminus@12.2.1"
+  - "nestjs-pino@5.3.2"
 
 # Block exotic subdeps and enforce trust policy (§0.9).
 blockExoticSubdeps: true

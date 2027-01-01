@@ -7,6 +7,6 @@
     "declaration": true,
     "sourceMap": true
   },
-  "include": ["src/index.ts", "src/helpers/rtl.ts"],
+  "include": ["src/index.ts", "src/i18n.ts", "src/resources.ts", "src/helpers/rtl.ts"],
   "exclude": ["node_modules", "dist", "coverage"]
 }

@@ -6,8 +6,6 @@ import {
   parseMoney,
   formatMoney,
   roundMoney,
-  majorToMinor,
-  minorToMajor,
   type Contract,
   type ProblemDetails,
   type Money,
@@ -99,80 +97,85 @@ describe("problemJson (RFC 9457)", () => {
 });
 
 describe("Money type", () => {
-  it("is a bigint representing minor units", () => {
-    const m: Money = BigInt("1500"); // $15.00 in minor units
-    expect(typeof m).toBe("bigint");
+  it("is a string representing EGP pounds with 2 decimals", () => {
+    const m: Money = "135.00";
+    expect(typeof m).toBe("string");
   });
 
-  it("parses integer strings", () => {
-    expect(parseMoney("100")).toBe(BigInt(100));
-    expect(parseMoney("-50")).toBe(BigInt(-50));
-    expect(parseMoney("0")).toBe(BigInt(0));
+  it("parses decimal strings with exactly 2 decimals", () => {
+    expect(parseMoney("135.00")).toBe("135.00");
+    expect(parseMoney("-50.00")).toBe("-50.00");
+    expect(parseMoney("0.00")).toBe("0.00");
   });
 
-  it("rejects non-integer strings", () => {
-    expect(() => parseMoney("1.5")).toThrow("Money must be an integer string of minor units");
-    expect(() => parseMoney("abc")).toThrow("Money must be an integer string of minor units");
-    expect(() => parseMoney("10.5")).toThrow("Money must be an integer string of minor units");
-    expect(() => parseMoney("0.99")).toThrow("Money must be an integer string of minor units");
+  it("rejects invalid money strings", () => {
+    expect(() => parseMoney("135")).toThrow(
+      "Money must be a decimal string with exactly 2 decimal places (EGP pounds)",
+    );
+    expect(() => parseMoney("abc")).toThrow(
+      "Money must be a decimal string with exactly 2 decimal places (EGP pounds)",
+    );
+    expect(() => parseMoney("135.5")).toThrow(
+      "Money must be a decimal string with exactly 2 decimal places (EGP pounds)",
+    );
+    expect(() => parseMoney("135.999")).toThrow(
+      "Money must be a decimal string with exactly 2 decimal places (EGP pounds)",
+    );
   });
 
   it("formats back to string", () => {
-    expect(formatMoney(BigInt("100"))).toBe("100");
-    expect(formatMoney(BigInt("-50"))).toBe("-50");
-    expect(formatMoney(BigInt("0"))).toBe("0");
+    expect(formatMoney("135.00")).toBe("135.00");
+    expect(formatMoney("-50.00")).toBe("-50.00");
+    expect(formatMoney("0.00")).toBe("0.00");
   });
 
-  it("rounds to nearest minor unit using half-up rounding (away from zero on halves)", () => {
-    // roundMoney converts major units -> minor units (scale 100)
-    expect(roundMoney(100.4)).toBe(BigInt(10040));
-    expect(roundMoney(100.5)).toBe(BigInt(10050));
-    expect(roundMoney(100.555)).toBe(BigInt(10056)); // half-up on 3rd decimal
-    expect(roundMoney(100.6)).toBe(BigInt(10060));
-    expect(roundMoney(101.5)).toBe(BigInt(10150));
-    expect(roundMoney(-50.5)).toBe(BigInt(-5050));
-    expect(roundMoney("2.675")).toBe(BigInt(268)); // exact decimal, no float drift
-    expect(roundMoney(new Decimal("2.675"))).toBe(BigInt(268));
-    expect(roundMoney(new Decimal("0"))).toBe(BigInt(0));
-    expect(roundMoney(new Decimal("-0.005"))).toBe(BigInt(-1)); // away from zero
+  it("rounds to 2 decimals using half-up", () => {
+    expect(roundMoney("135.00")).toBe("135.00");
+    expect(roundMoney("135.004")).toBe("135.00");
+    expect(roundMoney("135.005")).toBe("135.01");
+    expect(roundMoney("135.006")).toBe("135.01");
+    expect(roundMoney("-50.5")).toBe("-50.50");
+    expect(roundMoney("2.675")).toBe("2.68");
+    expect(roundMoney(new Decimal("2.675"))).toBe("2.68");
+    expect(roundMoney(new Decimal("0"))).toBe("0.00");
+    expect(roundMoney(new Decimal("-0.005"))).toBe("-0.01");
   });
 
-  it("converts major <-> minor exactly", () => {
-    expect(majorToMinor("12.3456")).toBe("1235"); // half-up
-    expect(majorToMinor(new Decimal("12.3456"))).toBe("1235");
-    expect(majorToMinor(12.34)).toBe("1234");
-    expect(minorToMajor(BigInt(1234))).toBe("12.3400");
-    expect(minorToMajor("0")).toBe("0.0000");
-    expect(minorToMajor("-100")).toBe("-1.0000");
-    expect(minorToMajor("999999999")).toBe("9999999.9900");
+  it("VAT example: 14% on 135.00 = 18.90, total = 153.90", () => {
+    const base = new Decimal("135.00");
+    const vat = base.mul("0.14").toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+    const total = base.plus(vat).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+    expect(vat.toFixed(2)).toBe("18.90");
+    expect(total.toFixed(2)).toBe("153.90");
   });
 
-  it("supports large minor unit values", () => {
-    const large = BigInt("999999999"); // ~$10 million in minor units
-    expect(formatMoney(large)).toBe("999999999");
+  it("MoneySchema accepts decimal strings and rejects numbers-as-strings", () => {
+    expect(MoneySchema.parse("135.00")).toBe("135.00");
+    expect(() => MoneySchema.parse("135")).toThrow();
+    expect(() => MoneySchema.parse("abc")).toThrow();
   });
 });
 
 describe("CursorPagination", () => {
-  it("paginates items from the start with default limit", () => {
-    const items = ["a", "b", "c"];
-    const result: CursorPaginationOutput<string> = paginateCursor(items, {}, 3);
-    expect(result.data).toEqual(["a", "b", "c"]);
-    expect(result.next_cursor).toBeNull();
-    expect(result.has_more).toBe(false);
-  });
-
-  it("returns a cursor when there are more pages", () => {
-    const items = Array.from({ length: 25 }, (_, i) => `item-${i}`);
-    const result: CursorPaginationOutput<string> = paginateCursor(items, {}, 50);
-    expect(result.data).toHaveLength(20);
+  it("paginates a full first page and reports has_more", () => {
+    const items = Array.from({ length: 11 }, (_, i) => `item-${i}`); // limit 10 + 1
+    const result: CursorPaginationOutput<string> = paginateCursor(items, { limit: 10 }, 30);
+    expect(result.data).toHaveLength(10);
+    expect(result.data[0]).toBe("item-0");
     expect(result.has_more).toBe(true);
     expect(result.next_cursor).not.toBeNull();
   });
 
+  it("returns the final page without an extra row", () => {
+    const items = ["item-20", "item-21", "item-22", "item-23", "item-24"]; // 5 rows, no +1
+    const result: CursorPaginationOutput<string> = paginateCursor(items, { limit: 10 }, 30);
+    expect(result.data).toHaveLength(5);
+    expect(result.has_more).toBe(false);
+    expect(result.next_cursor).toBeNull();
+  });
+
   it("returns null next_cursor when no more pages", () => {
-    const items = Array.from({ length: 30 }, (_, i) => `item-${i}`);
-    // cursor decodes to offset 25, leaving 5 items returned on the next page
+    const items = ["item-25", "item-26", "item-27", "item-28", "item-29"];
     const nextCursor = btoa("25");
     const result: CursorPaginationOutput<string> = paginateCursor(
       items,
@@ -185,7 +188,7 @@ describe("CursorPagination", () => {
   });
 
   it("respects custom limit up to max", () => {
-    const items = Array.from({ length: 30 }, (_, i) => `item-${i}`);
+    const items = Array.from({ length: 11 }, (_, i) => `item-${i}`);
     const result: CursorPaginationOutput<string> = paginateCursor(items, { limit: 10 }, 30);
     expect(result.data).toHaveLength(10);
     expect(result.has_more).toBe(true);
@@ -196,7 +199,7 @@ describe("CursorPagination", () => {
   });
 
   it("rejects a cursor that is not an opaque encoded offset", () => {
-    const items = Array.from({ length: 30 }, (_, i) => `item-${i}`);
+    const items = Array.from({ length: 5 }, (_, i) => `item-${i}`);
     expect(() => paginateCursor(items, { cursor: "not-a-cursor" }, 30)).toThrow();
     expect(() => paginateCursor(items, { cursor: "bnVh" }, 30)).toThrow(); // decodes to non-numeric
     expect(() => paginateCursor(items, { cursor: "!!!" }, 30)).toThrow(); // not valid base64
@@ -204,16 +207,21 @@ describe("CursorPagination", () => {
   });
 
   it("rejects a cursor that carries extra data", () => {
-    const items = Array.from({ length: 30 }, (_, i) => `item-${i}`);
+    const items = Array.from({ length: 5 }, (_, i) => `item-${i}`);
     expect(() => paginateCursor(items, { cursor: btoa("25&admin") }, 30)).toThrow();
   });
 
-  it("resumes from a cursor", () => {
-    const items = Array.from({ length: 30 }, (_, i) => `item-${i}`);
-    const first: CursorPaginationOutput<string> = paginateCursor(items, { limit: 10 }, 30);
+  it("resumes from a cursor (page 2 is not empty)", () => {
+    // First page fetched 11 rows (limit 10 + 1); second page must start at item-10.
+    const secondPage = Array.from({ length: 11 }, (_, i) => `item-${i + 10}`);
+    const first: CursorPaginationOutput<string> = paginateCursor(
+      Array.from({ length: 11 }, (_, i) => `item-${i}`),
+      { limit: 10 },
+      30,
+    );
     expect(first.next_cursor).not.toBeNull();
     const second: CursorPaginationOutput<string> = paginateCursor(
-      items,
+      secondPage,
       { cursor: first.next_cursor as string, limit: 10 },
       30,
     );
@@ -230,6 +238,14 @@ describe("CursorPagination", () => {
       "item-19",
     ]);
     expect(second.has_more).toBe(true);
+  });
+
+  it("handles a short final page on the last cursor", () => {
+    const items = ["a", "b", "c"];
+    const result: CursorPaginationOutput<string> = paginateCursor(items, {}, 3);
+    expect(result.data).toEqual(["a", "b", "c"]);
+    expect(result.next_cursor).toBeNull();
+    expect(result.has_more).toBe(false);
   });
 });
 
@@ -282,12 +298,12 @@ describe("Id schema (UUIDv7)", () => {
 });
 
 describe("MoneySchema", () => {
-  it("parses valid integer strings", () => {
-    expect(MoneySchema.parse("100")).toBe(BigInt(100));
-    expect(MoneySchema.parse("-50")).toBe(BigInt(-50));
+  it("parses valid decimal strings", () => {
+    expect(MoneySchema.parse("100.00")).toBe("100.00");
+    expect(MoneySchema.parse("-50.00")).toBe("-50.00");
   });
 
-  it("rejects fractional strings", () => {
+  it("rejects fractional strings with wrong precision", () => {
     expect(() => MoneySchema.parse("10.5")).toThrow();
   });
 

@@ -15,12 +15,44 @@ import axios, {
   type AxiosRequestHeaders,
   type AxiosResponse,
 } from "axios";
+import { type ProblemDetails } from "@neo-studio/contracts";
 
 /** Base URL for the platform gateway (configurable per environment). */
-const BASE_URL = (() => {
-  const env = typeof process === "undefined" ? undefined : process.env;
-  return env?.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
-})();
+function resolveBaseUrl(): string {
+  const env =
+    typeof process === "undefined"
+      ? undefined
+      : (process.env as Record<string, string | undefined>);
+  // Next.js (web) exposes NEXT_PUBLIC_BASE_URL; Expo (mobile) exposes EXPO_PUBLIC_BASE_URL.
+  const next = env?.NEXT_PUBLIC_BASE_URL;
+  const expo = env?.EXPO_PUBLIC_BASE_URL;
+  if (next && next.length > 0) return next;
+  if (expo && expo.length > 0) return expo;
+  return "http://localhost:3000";
+}
+
+/** Typed error preserving RFC 9457 problem+json fields. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly title: string;
+  readonly detail?: string;
+  readonly type?: string;
+  readonly instance?: string;
+
+  constructor(problem: ProblemDetails, fallbackStatus: number) {
+    const status = problem.status ?? fallbackStatus;
+    const title = problem.title || `Request failed with status ${status}`;
+    super(title);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = problem.code;
+    this.title = title;
+    this.detail = problem.detail;
+    this.type = problem.type;
+    this.instance = problem.instance;
+  }
+}
 
 /** Shared Axios instance with JSON content type. */
 let api: AxiosInstance;
@@ -28,7 +60,7 @@ let api: AxiosInstance;
 export function getApi(): AxiosInstance {
   if (!api) {
     api = axios.create({
-      baseURL: BASE_URL,
+      baseURL: resolveBaseUrl(),
       timeout: 10000,
       headers: {
         "Content-Type": "application/json",
@@ -50,18 +82,9 @@ function withRequestId(config?: AxiosRequestConfig): AxiosRequestConfig {
   return { ...config, headers };
 }
 
-interface ProblemJson {
-  type?: string;
-  title?: string;
-  status?: number;
-  code?: string;
-  detail?: string;
-}
-
-function toError(response: AxiosResponse | undefined, fallbackStatus: number): Error {
-  const problem = (response?.data ?? {}) as ProblemJson;
-  const status = problem.status ?? response?.status ?? fallbackStatus;
-  return new Error(problem.title || `Request failed with status ${status}`);
+function toError(response: AxiosResponse | undefined, fallbackStatus: number): ApiError {
+  const problem = (response?.data ?? {}) as ProblemDetails;
+  return new ApiError(problem, response?.status ?? fallbackStatus);
 }
 
 /** Request wrapper with problem+json error handling. */
@@ -90,7 +113,12 @@ export async function request<T>(
     return response.data as T;
   } catch (err) {
     if (axios.isAxiosError(err) && err.response) {
-      throw toError(err.response, err.response.status);
+      throw toError(err.response as AxiosResponse, err.response.status);
+    }
+    if (err instanceof ApiError) throw err;
+    // axios error without response (network)
+    if (axios.isAxiosError(err)) {
+      throw new Error(err.message || "Network Error");
     }
     throw err;
   }
@@ -120,4 +148,5 @@ export async function del<T>(path: string, config?: AxiosRequestConfig): Promise
   return request<T>("delete", path, config);
 }
 
-export type { AxiosRequestConfig };
+export type { AxiosRequestConfig, ProblemDetails };
+export { ProblemDetailsSchema } from "@neo-studio/contracts";
