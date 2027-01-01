@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -9,10 +8,6 @@ import {
   type Contract,
   type ProblemDetails,
   type Money,
-  PaginationInputSchema,
-  PaginationOutputSchema,
-  paginate,
-  type PaginationOutput,
   CursorPaginationInputSchema,
   paginateCursor,
   type CursorPaginationOutput,
@@ -140,38 +135,6 @@ describe("Money type", () => {
   });
 });
 
-describe("Pagination", () => {
-  it("paginates items with defaults", () => {
-    const items = ["a", "b", "c"];
-    const result: PaginationOutput<string> = paginate(items, 3, {});
-    expect(result.items).toEqual(["a", "b", "c"]);
-    expect(result.total).toBe(3);
-    expect(result.page).toBe(1);
-    expect(result.pageSize).toBe(20);
-    expect(result.totalPages).toBe(1);
-  });
-
-  it("applies custom page and pageSize", () => {
-    const items = ["a", "b", "c", "d", "e"];
-    const result: PaginationOutput<string> = paginate(items, 5, { page: 2, pageSize: 2 });
-    expect(result.page).toBe(2);
-    expect(result.pageSize).toBe(2);
-    expect(result.totalPages).toBe(3);
-  });
-
-  it("builds the pagination output schema", () => {
-    const schema = PaginationOutputSchema(z.string());
-    const result = schema.parse({ items: ["a"], total: 1, page: 1, pageSize: 20, totalPages: 1 });
-    expect(result.items).toEqual(["a"]);
-    expect(result.totalPages).toBe(1);
-  });
-
-  it("PaginationInputSchema applies defaults and bounds", () => {
-    expect(PaginationInputSchema.parse({})).toEqual({ page: 1, pageSize: 20 });
-    expect(() => PaginationInputSchema.parse({ pageSize: 101 })).toThrow();
-  });
-});
-
 describe("CursorPagination", () => {
   it("paginates items from the start with default limit", () => {
     const items = ["a", "b", "c"];
@@ -192,7 +155,7 @@ describe("CursorPagination", () => {
   it("returns null next_cursor when no more pages", () => {
     const items = Array.from({ length: 30 }, (_, i) => `item-${i}`);
     // cursor decodes to offset 25, leaving 5 items returned on the next page
-    const nextCursor = Buffer.from(String(25), "utf8").toString("base64");
+    const nextCursor = btoa("25");
     const result: CursorPaginationOutput<string> = paginateCursor(
       items,
       { cursor: nextCursor, limit: 25 },
@@ -212,6 +175,19 @@ describe("CursorPagination", () => {
 
   it("clips limit to MAX_LIMIT", () => {
     expect(() => CursorPaginationInputSchema.parse({ limit: 101 })).toThrow();
+  });
+
+  it("rejects a cursor that is not an opaque encoded offset", () => {
+    const items = Array.from({ length: 30 }, (_, i) => `item-${i}`);
+    expect(() => paginateCursor(items, { cursor: "not-a-cursor" }, 30)).toThrow();
+    expect(() => paginateCursor(items, { cursor: "bnVh" }, 30)).toThrow(); // decodes to non-numeric
+    expect(() => paginateCursor(items, { cursor: "!!!" }, 30)).toThrow(); // not valid base64
+    expect(() => paginateCursor(items, { cursor: "-1" }, 30)).toThrow(); // negative
+  });
+
+  it("rejects a cursor that carries extra data", () => {
+    const items = Array.from({ length: 30 }, (_, i) => `item-${i}`);
+    expect(() => paginateCursor(items, { cursor: btoa("25&admin") }, 30)).toThrow();
   });
 
   it("resumes from a cursor", () => {

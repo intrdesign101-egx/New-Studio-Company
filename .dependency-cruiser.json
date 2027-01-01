@@ -2,7 +2,8 @@
   "options": {
     "doNotFollow": {
       "path": "node_modules|@react-native/debugger-frontend"
-    }
+    },
+    "tsPreCompilationDeps": true
   },
   "forbidden": [
     {

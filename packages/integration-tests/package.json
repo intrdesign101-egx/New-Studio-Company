@@ -1,0 +1,27 @@
+{
+  "name": "@neo-studio/integration-tests",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Cross-package smoke tests: every built package is importable by name.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "build": "node -e \"process.exit(0)\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "lint": "oxlint --type-aware"
+  },
+  "devDependencies": {
+    "@neo-studio/api-client": "workspace:*",
+    "@neo-studio/config-typescript": "workspace:*",
+    "@neo-studio/contracts": "workspace:*",
+    "@neo-studio/i18n": "workspace:*",
+    "@neo-studio/service-kit": "workspace:*",
+    "@neo-studio/ui-native": "workspace:*",
+    "@neo-studio/ui-web": "workspace:*",
+    "@types/node": "24.12.0",
+    "vitest": "4.1.12",
+    "@vitest/coverage-v8": "4.1.12",
+    "oxlint": "1.99.0"
+  }
+}

@@ -84,57 +84,6 @@ export type Id = string;
 /** Zod schema for UUIDv7 ids (version 7). */
 export const IdSchema = z.string().uuid();
 
-/** Pagination input for list endpoints. */
-export interface PaginationInput {
-  readonly page?: number;
-  readonly pageSize?: number;
-}
-
-/** Pagination output for list endpoints. */
-export interface PaginationOutput<T> {
-  readonly items: ReadonlyArray<T>;
-  readonly total: number;
-  readonly page: number;
-  readonly pageSize: number;
-  readonly totalPages: number;
-}
-
-/** Zod schema for pagination input. */
-export const PaginationInputSchema = z.object({
-  page: z.number().int().min(1).default(1),
-  pageSize: z.number().int().min(1).max(100).default(20),
-});
-
-/** Zod schema for pagination output. */
-export const PaginationOutputSchema = <T>(
-  itemSchema: z.ZodType<T>,
-): z.ZodType<PaginationOutput<T>> =>
-  z.object({
-    items: z.array(itemSchema),
-    total: z.number().int().min(0),
-    page: z.number().int().min(1),
-    pageSize: z.number().int().min(1).max(100),
-    totalPages: z.number().int().min(0),
-  });
-
-/** Build a paginated result from items and total count. */
-export function paginate<T>(
-  items: ReadonlyArray<T>,
-  total: number,
-  input: PaginationInput,
-): PaginationOutput<T> {
-  const page = input.page ?? 1;
-  const pageSize = input.pageSize ?? 20;
-  const totalPages = Math.ceil(total / pageSize);
-  return {
-    items,
-    total,
-    page,
-    pageSize,
-    totalPages,
-  };
-}
-
 /** Default page size for cursor pagination. */
 export const DEFAULT_LIMIT = 20;
 
@@ -148,9 +97,20 @@ export interface CursorPaginationOutput<T> {
   readonly has_more: boolean;
 }
 
+/** Validate that a cursor is an opaque base64-encoded non-negative integer offset. */
+function isValidCursor(value: string): boolean {
+  try {
+    const decoded = atob(value);
+    if (!/^\d+$/.test(decoded)) return false;
+    return Number(decoded) >= 0;
+  } catch {
+    return false;
+  }
+}
+
 /** Zod schema for cursor-pagination input. */
 export const CursorPaginationInputSchema = z.object({
-  cursor: z.string().optional(),
+  cursor: z.string().refine(isValidCursor, "Invalid cursor").optional(),
   limit: z.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
 });
 
@@ -163,12 +123,11 @@ export function paginateCursor<T>(
   const { cursor, limit } = CursorPaginationInputSchema.parse(input);
   let offset = 0;
   if (cursor !== undefined) {
-    offset = Number(Buffer.from(cursor, "base64").toString("utf8"));
+    offset = Number(atob(cursor));
   }
   const data = items.slice(offset, offset + limit);
   const nextOffset = offset + limit;
-  const next_cursor =
-    nextOffset < total ? Buffer.from(String(nextOffset), "utf8").toString("base64") : null;
+  const next_cursor = nextOffset < total ? btoa(String(nextOffset)) : null;
   return { data, next_cursor, has_more: nextOffset < total };
 }
 
