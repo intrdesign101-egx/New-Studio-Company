@@ -1,28 +1,28 @@
 # Current Status
 
 _Last updated: 2027-01-01T12:00:00Z_
-_Current phase: P00 Foundation — Step G Complete (Shared Packages), Step H not started_
+_Current phase: P00 Foundation — Step G In Progress (Shared Packages), Step H not started_
 
 ## Phase Progress Table
 
-| Phase                                    | Status      | %   | Date (UTC) | Notes                                                                             |
-| ---------------------------------------- | ----------- | --- | ---------- | --------------------------------------------------------------------------------- |
-| P00: Foundation                          | In progress | 100 | 2027-01-01 | Step G (shared packages) COMPLETE on branch feat/step-g-fixes; Step H NOT started |
-| P01: Identity, Access & Tenancy          | Not started | 0   | —          | Depends on P00 Step H                                                             |
-| P02: Platform Services                   | Not started | 0   | —          | Depends on P01                                                                    |
-| P03: HR & Organization                   | Not started | 0   | —          | Depends on P02                                                                    |
-| P04: CRM & Sales                         | Not started | 0   | —          | Depends on P02                                                                    |
-| P05: Quotations & Contracts              | Not started | 0   | —          | Depends on P02                                                                    |
-| P06: Projects, Properties & Units        | Not started | 0   | —          | Depends on P02                                                                    |
-| P07: Engineering & Quality               | Not started | 0   | —          | Depends on P02                                                                    |
-| P08: Procurement & Suppliers             | Not started | 0   | —          | Depends on P02                                                                    |
-| P09: Finance & Accounting                | Not started | 0   | —          | Depends on P02                                                                    |
-| P10: Support, Warranty & Maintenance     | Not started | 0   | —          | Depends on P02                                                                    |
-| P11: Engineer App                        | Not started | 0   | —          | Depends on P01, P07                                                               |
-| P12: Customer App                        | Not started | 0   | —          | Depends on P01, P04, P05, P06, P10                                                |
-| P13: Executive Dashboard & Reporting     | Not started | 0   | —          | Depends on P03, P04, P06, P09                                                     |
-| P14: Hardening, Observability & Security | Not started | 0   | —          | Depends on P01–P13                                                                |
-| P15: Release Operations                  | Not started | 0   | —          | Depends on P00, P14                                                               |
+| Phase                                    | Status      | %   | Date (UTC) | Notes                                                                                |
+| ---------------------------------------- | ----------- | --- | ---------- | ------------------------------------------------------------------------------------ |
+| P00: Foundation                          | In progress | 100 | 2027-01-01 | Step G (shared packages) IN PROGRESS on branch feat/step-g-fixes; Step H NOT started |
+| P01: Identity, Access & Tenancy          | Not started | 0   | —          | Depends on P00 Step H                                                                |
+| P02: Platform Services                   | Not started | 0   | —          | Depends on P01                                                                       |
+| P03: HR & Organization                   | Not started | 0   | —          | Depends on P02                                                                       |
+| P04: CRM & Sales                         | Not started | 0   | —          | Depends on P02                                                                       |
+| P05: Quotations & Contracts              | Not started | 0   | —          | Depends on P02                                                                       |
+| P06: Projects, Properties & Units        | Not started | 0   | —          | Depends on P02                                                                       |
+| P07: Engineering & Quality               | Not started | 0   | —          | Depends on P02                                                                       |
+| P08: Procurement & Suppliers             | Not started | 0   | —          | Depends on P02                                                                       |
+| P09: Finance & Accounting                | Not started | 0   | —          | Depends on P02                                                                       |
+| P10: Support, Warranty & Maintenance     | Not started | 0   | —          | Depends on P02                                                                       |
+| P11: Engineer App                        | Not started | 0   | —          | Depends on P01, P07                                                                  |
+| P12: Customer App                        | Not started | 0   | —          | Depends on P01, P04, P05, P06, P10                                                   |
+| P13: Executive Dashboard & Reporting     | Not started | 0   | —          | Depends on P03, P04, P06, P09                                                        |
+| P14: Hardening, Observability & Security | Not started | 0   | —          | Depends on P01–P13                                                                   |
+| P15: Release Operations                  | Not started | 0   | —          | Depends on P00, P14                                                                  |
 
 ## Verified Table
 
