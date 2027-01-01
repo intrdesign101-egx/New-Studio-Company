@@ -1,1 +1,1 @@
-export { rtl, cnRtl } from "./helpers/rtel";
+export { rtl, cnRtl } from "./helpers/rtl.js";

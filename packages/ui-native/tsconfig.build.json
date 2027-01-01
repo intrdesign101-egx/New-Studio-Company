@@ -1,0 +1,12 @@
+{
+  "extends": "@neo-studio/config-typescript/base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": true,
+    "rootDir": "src",
+    "sourceMap": true,
+    "jsx": "react-jsx"
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "exclude": ["node_modules", "dist", "coverage"]
+}

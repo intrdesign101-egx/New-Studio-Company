@@ -58,19 +58,16 @@ export function formatMoney(m: Money): string {
   return m.toString();
 }
 
-/** Round a monetary amount to minor units using banker's rounding (half to even). */
+/** Round a monetary amount to minor units using half-up rounding (away from zero on halves). */
 export function roundMoney(amount: number): Money {
   const abs = Math.abs(amount);
   const floor = Math.floor(abs);
   const frac = abs - floor;
   let rounded: number;
-  if (frac > 0.5) {
+  if (frac >= 0.5) {
     rounded = floor + 1;
-  } else if (frac < 0.5) {
-    rounded = floor;
   } else {
-    // exactly half: round to nearest even
-    rounded = floor % 2 === 0 ? floor : floor + 1;
+    rounded = floor;
   }
   return BigInt(amount < 0 ? -rounded : rounded);
 }
@@ -109,7 +106,9 @@ export const PaginationInputSchema = z.object({
 });
 
 /** Zod schema for pagination output. */
-export const PaginationOutputSchema = <T>(itemSchema: z.ZodType<T>): z.ZodTypeAny =>
+export const PaginationOutputSchema = <T>(
+  itemSchema: z.ZodType<T>,
+): z.ZodType<PaginationOutput<T>> =>
   z.object({
     items: z.array(itemSchema),
     total: z.number().int().min(0),
@@ -134,6 +133,43 @@ export function paginate<T>(
     pageSize,
     totalPages,
   };
+}
+
+/** Default page size for cursor pagination. */
+export const DEFAULT_LIMIT = 20;
+
+/** Maximum page size for cursor pagination. */
+export const MAX_LIMIT = 100;
+
+/** Cursor-paginated output. */
+export interface CursorPaginationOutput<T> {
+  readonly data: ReadonlyArray<T>;
+  readonly next_cursor: string | null;
+  readonly has_more: boolean;
+}
+
+/** Zod schema for cursor-pagination input. */
+export const CursorPaginationInputSchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
+});
+
+/** Build a cursor-paginated result from items, input and total count. */
+export function paginateCursor<T>(
+  items: ReadonlyArray<T>,
+  input: { readonly cursor?: string; readonly limit?: number },
+  total: number,
+): CursorPaginationOutput<T> {
+  const { cursor, limit } = CursorPaginationInputSchema.parse(input);
+  let offset = 0;
+  if (cursor !== undefined) {
+    offset = Number(Buffer.from(cursor, "base64").toString("utf8"));
+  }
+  const data = items.slice(offset, offset + limit);
+  const nextOffset = offset + limit;
+  const next_cursor =
+    nextOffset < total ? Buffer.from(String(nextOffset), "utf8").toString("base64") : null;
+  return { data, next_cursor, has_more: nextOffset < total };
 }
 
 /** A contract reference (opaque string). */

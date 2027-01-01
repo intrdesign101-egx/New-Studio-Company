@@ -431,12 +431,24 @@ importers:
         specifier: 3.4.17
         version: 3.4.17
     devDependencies:
+      "@neo-studio/api-client":
+        specifier: workspace:*
+        version: link:../api-client
       "@neo-studio/config-eslint":
         specifier: workspace:*
         version: link:../config-eslint
       "@neo-studio/config-typescript":
         specifier: workspace:*
         version: link:../config-typescript
+      "@neo-studio/contracts":
+        specifier: workspace:*
+        version: link:../contracts
+      "@neo-studio/i18n":
+        specifier: workspace:*
+        version: link:../i18n
+      "@neo-studio/service-kit":
+        specifier: workspace:*
+        version: link:../service-kit
       "@types/node":
         specifier: 24.12.0
         version: 24.12.0

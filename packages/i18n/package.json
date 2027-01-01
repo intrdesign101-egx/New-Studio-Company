@@ -5,10 +5,19 @@
   "description": "Arabic/English i18n resources + RTL helpers for web and native.",
   "license": "UNLICENSED",
   "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
     "./ar": "./locales/ar.json",
     "./en": "./locales/en.json",
-    "./rtel": "./src/index.ts"
+    "./rtl": {
+      "types": "./dist/helpers/rtl.d.ts",
+      "import": "./dist/helpers/rtl.js"
+    }
   },
   "files": [
     "locales/ar.json",
@@ -16,6 +25,7 @@
     "src"
   ],
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "lint": "oxlint --type-aware",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --coverage"
@@ -25,7 +35,6 @@
     "@types/node": "24.12.0",
     "vitest": "4.1.12",
     "@vitest/coverage-v8": "4.1.12",
-    "jsdom": "^26.0.0",
     "jsdom": "^26.0.0"
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rtl, cnRtl } from "./index";
+import { rtl, cnRtl } from "./index.js";
 
 describe("RTL helpers", () => {
   it("rtl maps start to ms logical property", () => {

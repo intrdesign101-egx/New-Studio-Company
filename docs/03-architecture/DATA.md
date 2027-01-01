@@ -10,7 +10,7 @@
 ## Money
 
 - Store money as **integer minor units** (piastres for EGP) or `numeric(19,4)`. Floating point (`real`/`double precision`) is forbidden for money.
-- Rounding rules are defined once in `packages/contracts` (money utilities + DB constraints) and are tested; the banker's vs half-up decision is recorded in ADR-0013.
+- Rounding rules are defined once in `packages/contracts` (money utilities + DB constraints) and are tested; rounding is **half-up** (away from zero on halves) for EGP piastres, e.g. `roundMoney(100.5)` → `101`, `roundMoney(-50.5)` → `-51`. **Pending owner confirmation**: the half-up vs banker's decision is recorded in ADR-0013 but needs explicit owner sign-off before production use — flagged as assumption pending owner confirmation.
 - Finance enforces **double-entry bookkeeping**: every `journal_entry` has balanced `journal_lines` (debits = credits).
 - Journal entries are linked to source documents and are **append-only** — never edited or deleted.
 - A Purchase Request/Order is **not** an accounting expense; expense is recognised on invoice/accrual (ADR-0013).

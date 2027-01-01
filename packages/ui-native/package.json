@@ -5,6 +5,8 @@
   "description": "NativeWind tokens + primitives for mobile (Expo 58 / React Native 0.89). Restyle point for L1 UI.",
   "license": "UNLICENSED",
   "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
   "dependencies": {
     "react-native": "0.89.0",
     "expo": "58.0.0",

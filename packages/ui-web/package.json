@@ -2,9 +2,17 @@
   "name": "@neo-studio/ui-web",
   "version": "0.0.0",
   "private": true,
-  "description": "Tailwind preset/tokens + primitives for web (Button, Input, Select, Card, Table, Modal, Toast, EmptyState, ErrorState, Skeleton…). Restyle point for L1 UI.",
+  "description": "Tailwind preset/tokens + primitives for web (Button, Input, Select, Card, Table, Modal, Toast, EmptyState, ErrorState, Skeleton\u2026). Restyle point for L1 UI.",
   "license": "UNLICENSED",
   "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "dependencies": {
     "tailwindcss": "3.4.17",
     "nativewind": "4.2.7",
@@ -20,10 +28,14 @@
     "postcss": "8.5.10",
     "autoprefixer": "10.4.10",
     "vitest": "4.1.12",
-    "@vitest/coverage-v8": "4.1.12"
+    "@vitest/coverage-v8": "4.1.12",
+    "@neo-studio/contracts": "workspace:*",
+    "@neo-studio/service-kit": "workspace:*",
+    "@neo-studio/i18n": "workspace:*",
+    "@neo-studio/api-client": "workspace:*"
   },
   "scripts": {
-    "build": "tailwindcss -i ./src/input.css -o ./dist/output.css",
+    "build": "tsc -p tsconfig.build.json && tailwindcss -i ./src/input.css -o ./dist/output.css",
     "lint": "oxlint --type-aware",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --coverage"

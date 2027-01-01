@@ -1,4 +1,9 @@
 {
+  "options": {
+    "doNotFollow": {
+      "path": "node_modules|@react-native/debugger-frontend"
+    }
+  },
   "forbidden": [
     {
       "name": "business-may-not-import-data",

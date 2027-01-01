@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { Button } from "../button";
-import { Input } from "../input";
+import { Button } from "../button.js";
+import { Input } from "../input.js";
 import { renderToString } from "react-dom/server";
-import React from "react";
 
 describe("Button component", () => {
   it("renders default variant and size classes", () => {
@@ -68,7 +67,8 @@ describe("Input component", () => {
 
   it("applies base Tailwind classes", () => {
     const html = renderToString(<Input />);
-    expect(html).toContain("border-neon-300 focus-visible:ring-neon-500");
+    expect(html).toContain("border-neon-300");
+    expect(html).toContain("focus-visible:ring-neon-500");
     expect(html).toContain("block w-full rounded-md");
   });
 

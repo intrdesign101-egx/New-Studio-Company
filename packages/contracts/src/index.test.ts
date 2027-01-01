@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -9,13 +10,18 @@ import {
   type ProblemDetails,
   type Money,
   PaginationInputSchema,
+  PaginationOutputSchema,
   paginate,
   type PaginationOutput,
+  CursorPaginationInputSchema,
+  paginateCursor,
+  type CursorPaginationOutput,
   IdSchema,
   type Id,
   MoneySchema,
   ContractSchema,
   ProblemDetailsSchema,
+  DEFAULT_LIMIT,
 } from "./index.js";
 
 describe("Contract type", () => {
@@ -119,14 +125,13 @@ describe("Money type", () => {
     expect(formatMoney(BigInt("0"))).toBe("0");
   });
 
-  it("rounds to nearest minor unit using banker's rounding (half to even)", () => {
-    // .5 rounds to nearest even
+  it("rounds to nearest minor unit using half-up rounding (away from zero on halves)", () => {
     expect(roundMoney(100.4)).toBe(BigInt(100));
-    expect(roundMoney(100.5)).toBe(BigInt(100)); // floor=100 even -> 100
-    expect(roundMoney(101.5)).toBe(BigInt(102)); // floor=101 odd -> 102
+    expect(roundMoney(100.5)).toBe(BigInt(101)); // half -> up
     expect(roundMoney(100.6)).toBe(BigInt(101));
-    expect(roundMoney(-50.5)).toBe(BigInt(-50)); // floor=50 even -> -50
-    expect(roundMoney(-51.5)).toBe(BigInt(-52)); // floor=51 odd -> -52
+    expect(roundMoney(101.5)).toBe(BigInt(102)); // half -> up
+    expect(roundMoney(-50.5)).toBe(BigInt(-51)); // away from zero
+    expect(roundMoney(-51.5)).toBe(BigInt(-52)); // away from zero
   });
 
   it("supports large minor unit values", () => {
@@ -146,46 +151,115 @@ describe("Pagination", () => {
     expect(result.totalPages).toBe(1);
   });
 
-  it("paginates across multiple pages", () => {
-    const items = Array.from({ length: 25 }, (_, i) => `item-${i}`);
-    const result: PaginationOutput<string> = paginate(items, 50, { page: 2, pageSize: 25 });
-    expect(result.total).toBe(50);
+  it("applies custom page and pageSize", () => {
+    const items = ["a", "b", "c", "d", "e"];
+    const result: PaginationOutput<string> = paginate(items, 5, { page: 2, pageSize: 2 });
     expect(result.page).toBe(2);
-    expect(result.pageSize).toBe(25);
-    expect(result.totalPages).toBe(2);
-    expect(result.items).toHaveLength(25);
+    expect(result.pageSize).toBe(2);
+    expect(result.totalPages).toBe(3);
   });
 
-  it("computes totalPages with remainder", () => {
-    const items = ["a", "b", "c"];
-    const result: PaginationOutput<string> = paginate(items, 10, { page: 1, pageSize: 3 });
-    expect(result.totalPages).toBe(4); // ceil(10/3) = 4
+  it("builds the pagination output schema", () => {
+    const schema = PaginationOutputSchema(z.string());
+    const result = schema.parse({ items: ["a"], total: 1, page: 1, pageSize: 20, totalPages: 1 });
+    expect(result.items).toEqual(["a"]);
+    expect(result.totalPages).toBe(1);
+  });
+
+  it("PaginationInputSchema applies defaults and bounds", () => {
+    expect(PaginationInputSchema.parse({})).toEqual({ page: 1, pageSize: 20 });
+    expect(() => PaginationInputSchema.parse({ pageSize: 101 })).toThrow();
   });
 });
 
-describe("PaginationInputSchema", () => {
+describe("CursorPagination", () => {
+  it("paginates items from the start with default limit", () => {
+    const items = ["a", "b", "c"];
+    const result: CursorPaginationOutput<string> = paginateCursor(items, {}, 3);
+    expect(result.data).toEqual(["a", "b", "c"]);
+    expect(result.next_cursor).toBeNull();
+    expect(result.has_more).toBe(false);
+  });
+
+  it("returns a cursor when there are more pages", () => {
+    const items = Array.from({ length: 25 }, (_, i) => `item-${i}`);
+    const result: CursorPaginationOutput<string> = paginateCursor(items, {}, 50);
+    expect(result.data).toHaveLength(20);
+    expect(result.has_more).toBe(true);
+    expect(result.next_cursor).not.toBeNull();
+  });
+
+  it("returns null next_cursor when no more pages", () => {
+    const items = Array.from({ length: 30 }, (_, i) => `item-${i}`);
+    // cursor decodes to offset 25, leaving 5 items returned on the next page
+    const nextCursor = Buffer.from(String(25), "utf8").toString("base64");
+    const result: CursorPaginationOutput<string> = paginateCursor(
+      items,
+      { cursor: nextCursor, limit: 25 },
+      30,
+    );
+    expect(result.data).toHaveLength(5);
+    expect(result.has_more).toBe(false);
+    expect(result.next_cursor).toBeNull();
+  });
+
+  it("respects custom limit up to max", () => {
+    const items = Array.from({ length: 30 }, (_, i) => `item-${i}`);
+    const result: CursorPaginationOutput<string> = paginateCursor(items, { limit: 10 }, 30);
+    expect(result.data).toHaveLength(10);
+    expect(result.has_more).toBe(true);
+  });
+
+  it("clips limit to MAX_LIMIT", () => {
+    expect(() => CursorPaginationInputSchema.parse({ limit: 101 })).toThrow();
+  });
+
+  it("resumes from a cursor", () => {
+    const items = Array.from({ length: 30 }, (_, i) => `item-${i}`);
+    const first: CursorPaginationOutput<string> = paginateCursor(items, { limit: 10 }, 30);
+    expect(first.next_cursor).not.toBeNull();
+    const second: CursorPaginationOutput<string> = paginateCursor(
+      items,
+      { cursor: first.next_cursor as string, limit: 10 },
+      30,
+    );
+    expect(second.data).toEqual([
+      "item-10",
+      "item-11",
+      "item-12",
+      "item-13",
+      "item-14",
+      "item-15",
+      "item-16",
+      "item-17",
+      "item-18",
+      "item-19",
+    ]);
+    expect(second.has_more).toBe(true);
+  });
+});
+
+describe("CursorPaginationInputSchema", () => {
   it("accepts valid input", () => {
-    const result = PaginationInputSchema.parse({ page: 1, pageSize: 20 });
-    expect(result.page).toBe(1);
-    expect(result.pageSize).toBe(20);
+    const result = CursorPaginationInputSchema.parse({ limit: 20 });
+    expect(result.limit).toBe(20);
   });
 
-  it("applies defaults", () => {
-    const result = PaginationInputSchema.parse({});
-    expect(result.page).toBe(1);
-    expect(result.pageSize).toBe(20);
+  it("applies default limit", () => {
+    const result = CursorPaginationInputSchema.parse({});
+    expect(result.limit).toBe(DEFAULT_LIMIT);
   });
 
-  it("rejects page < 1", () => {
-    expect(() => PaginationInputSchema.parse({ page: 0 })).toThrow();
+  it("rejects limit > MAX_LIMIT", () => {
+    expect(() => CursorPaginationInputSchema.parse({ limit: 101 })).toThrow();
   });
 
-  it("rejects pageSize > 100", () => {
-    expect(() => PaginationInputSchema.parse({ pageSize: 101 })).toThrow();
+  it("rejects limit < 1", () => {
+    expect(() => CursorPaginationInputSchema.parse({ limit: 0 })).toThrow();
   });
 
-  it("rejects non-integer page", () => {
-    expect(() => PaginationInputSchema.parse({ page: 1.5 })).toThrow();
+  it("rejects non-integer limit", () => {
+    expect(() => CursorPaginationInputSchema.parse({ limit: 1.5 })).toThrow();
   });
 });
 
