@@ -26,7 +26,7 @@
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
     "postcss": "8.5.10",
-    "autoprefixer": "10.4.10",
+    "autoprefixer": "10.7.1",
     "vitest": "4.1.12",
     "@vitest/coverage-v8": "4.1.12",
     "@neo-studio/contracts": "workspace:*",
