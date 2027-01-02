@@ -45,6 +45,9 @@ jobs:
       - name: Run layer check
         run: pnpm layers
 
+      - name: Prove every layer rule fails on a violation
+        run: node --test tools/check-layers.test.mjs
+
   traceability:
     name: traceability-check
     runs-on: ubuntu-latest

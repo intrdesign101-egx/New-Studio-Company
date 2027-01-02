@@ -1,11 +1,10 @@
 /**
  * doctor.mjs — verify the toolchain and gate files are set up correctly.
  *
- * This is referenced by `pnpm doctor` in root package.json scripts.
+ * This is referenced by `pnpm run doctor` in root package.json scripts.
  * It checks:
- *   1. .github/workflows/ci.yml exists and has required jobs
- *   2. .github/workflows/security.yml exists and has required jobs
- *   3. .dependency-cruiser.cjs exists and is valid JSON
+ *   1-2. every workflow file exists and declares its jobs
+ *   3. .dependency-cruiser.json exists and is valid JSON
  *   4. BOOTSTRAP_PROMPT.md contains §0.9 security supply-chain policy
  *   5. Key infrastructure files are present
  *
@@ -31,35 +30,26 @@ function ok(msg) {
   console.log(`✅ ${msg}`);
 }
 
-// 1. Check ci.yml
-try {
-  const ciPath = path.resolve(cwd, ".github/workflows/ci.yml");
-  if (!existsSync(ciPath)) fail(".github/workflows/ci.yml not found");
-  const ciContent = readFileSync(ciPath, "utf-8");
-  if (!ciContent.includes("install-and-format")) fail("ci.yml missing 'install-and-format' job");
-  if (!ciContent.includes("lint")) fail("ci.yml missing 'lint' job");
-  if (!ciContent.includes("typecheck")) fail("ci.yml missing 'typecheck' job");
-  if (!ciContent.includes("test")) fail("ci.yml missing 'test' job");
-  if (!ciContent.includes("build")) fail("ci.yml missing 'build' job");
-  if (!ciContent.includes("commitlint")) fail("ci.yml missing 'commitlint' job");
-  if (!ciContent.includes("format:check")) fail("ci.yml missing 'format:check' job");
-  ok(".github/workflows/ci.yml present with all jobs");
-} catch (e) {
-  fail(".github/workflows/ci.yml check failed: " + e.message);
-}
-
-// 2. Check security.yml
-try {
-  const secPath = path.resolve(cwd, ".github/workflows/security.yml");
-  if (!existsSync(secPath)) fail(".github/workflows/security.yml not found");
-  const secContent = readFileSync(secPath, "utf-8");
-  if (!secContent.includes("gitleaks")) fail("security.yml missing gitleaks job");
-  if (!secContent.includes("Semgrep CE")) fail("security.yml missing Semgrep CE job");
-  if (!secContent.includes("Trivy fs")) fail("security.yml missing Trivy fs job");
-  if (!secContent.includes("pnpm audit")) fail("security.yml missing pnpm audit job");
-  ok(".github/workflows/security.yml present with all 4 supply-chain jobs");
-} catch (e) {
-  fail(".github/workflows/security.yml check failed: " + e.message);
+// 1. Every workflow exists and still declares its jobs (§0.10).
+const workflows = {
+  "ci.yml": ["install-and-format", "build", "commitlint"],
+  "code-quality.yml": ["lint", "typecheck"],
+  "tests.yml": ["test"],
+  "monorepo-validation.yml": ["layers", "traceability"],
+  "docs-validation.yml": ["validate"],
+  "secret-scanning.yml": ["gitleaks"],
+  "sast.yml": ["semgrep"],
+  "security.yml": ["trivy-fs", "pnpm-audit"],
+  "license-compliance.yml": ["licenses"],
+};
+for (const [file, jobs] of Object.entries(workflows)) {
+  const workflowPath = path.resolve(cwd, ".github/workflows", file);
+  if (!existsSync(workflowPath)) fail(`.github/workflows/${file} not found`);
+  const content = readFileSync(workflowPath, "utf-8");
+  for (const job of jobs) {
+    if (!new RegExp(`^  ${job}:\\s*$`, "m").test(content)) fail(`${file} missing job: ${job}`);
+  }
+  ok(`${file}: ${jobs.join(", ")}`);
 }
 
 // 3. Check .dependency-cruiser.json
@@ -69,7 +59,7 @@ try {
   JSON.parse(readFileSync(dcPath, "utf-8"));
   ok(".dependency-cruiser.json exists and is valid JSON");
 } catch (e) {
-  fail(".dependency-cruiser.cjs check failed: " + e.message);
+  fail(".dependency-cruiser.json check failed: " + e.message);
 }
 
 // 4. Check BOOTSTRAP_PROMPT.md has §0.9

@@ -21,14 +21,14 @@ const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, "..");
 const TRACEABILITY_PATH = path.join(ROOT, "docs", "01-phases", "TRACEABILITY.md");
 
-test("extracts 83 requirement headings total", () => {
+test("extracts 58 requirement headings total", () => {
   const reqs = getAllRequirements();
-  assert.equal(reqs.length, 83);
+  assert.equal(reqs.length, 58);
   const counts = {};
   for (const r of reqs) counts[r.label] = (counts[r.label] || 0) + 1;
   assert.equal(counts["ERP_COMPANY.md"], 16);
-  assert.equal(counts["CUSTOMER_APP.md"], 30);
-  assert.equal(counts["ENGINEER_APP.md"], 37);
+  assert.equal(counts["CUSTOMER_APP.md"], 20);
+  assert.equal(counts["ENGINEER_APP.md"], 22);
   // Sign Up heading is extracted from CUSTOMER_APP.md
   const signUpReqs = reqs.filter((r) => r.heading.includes("Sign Up"));
   assert.equal(signUpReqs.length, 1);
@@ -91,4 +91,9 @@ test("parseRows ignores header and separator", () => {
   const rows = parseRows(sec);
   assert.equal(rows.size, 1);
   assert.equal(rows.get("foo"), "Phase 02");
+});
+
+test("numbered list items inside a section are not requirement headings", () => {
+  const headings = getAllRequirements().map((r) => r.heading);
+  assert.ok(!headings.some((h) => /^\d+\. أعمال/.test(h)));
 });
