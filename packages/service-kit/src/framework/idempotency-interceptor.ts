@@ -17,6 +17,23 @@ import {
 } from "../idempotency.js";
 import { problemJson } from "@neo-studio/contracts";
 
+/** Scope a client idempotency key by authenticated identity + method + route.
+ *
+ * Two different users sending the same key get independent records, and the
+ * same user cannot reuse a key across routes. Identity is taken from the
+ * authenticated request context only (never from a client header).
+ */
+export function scopeIdempotencyKey(
+  identity: { readonly tenantId?: string; readonly id?: string; readonly sub?: string } | undefined,
+  method: string,
+  route: string,
+  clientKey: string,
+): string {
+  const tenantId = identity?.tenantId ?? "anon";
+  const userId = identity?.id ?? identity?.sub ?? "anon";
+  return `${tenantId}:${userId}:${method}:${route}:${clientKey}`;
+}
+
 export interface IdempotencyInterceptorOptions {
   readonly store?: InMemoryIdempotencyStore;
   readonly headerNames?: readonly string[];
@@ -37,18 +54,27 @@ export class IdempotencyInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest() as {
       method: string;
+      url?: string;
+      route?: { path?: string };
       headers: Record<string, string>;
       body?: unknown;
+      user?: { tenantId?: string; id?: string; sub?: string };
     };
 
     if (this.skipSafeMethods && ["GET", "HEAD", "OPTIONS"].includes(request.method)) {
       return next.handle();
     }
 
-    const key = this.extractKey(request.headers);
-    if (!key) return next.handle();
+    const clientKey = this.extractKey(request.headers);
+    if (!clientKey) return next.handle();
 
-    if (!isValidIdempotencyKey(key)) {
+    // Scope the idempotency record by authenticated identity (tenant + user)
+    // + method + route + client key. Identity comes from the authenticated
+    // request context, never from a client-supplied header.
+    const route = request.route?.path ?? request.url ?? "";
+    const key = scopeIdempotencyKey(request.user, request.method, route, clientKey);
+
+    if (!isValidIdempotencyKey(clientKey)) {
       const err = problemJson(400, "INVALID_IDEMPOTENCY_KEY", "Invalid Idempotency Key", {
         detail: "Idempotency key must be a valid UUID or base64url string",
       });

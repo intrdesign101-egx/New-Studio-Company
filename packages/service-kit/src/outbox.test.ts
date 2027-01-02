@@ -70,9 +70,11 @@ describe("outbox", () => {
       },
     ];
     const published: string[] = [];
+    const producers: string[] = [];
     const publisher: OutboxPublisher = {
       publish: async (env) => {
         published.push(env.type);
+        producers.push(env.producer);
       },
     };
     let failedId: string | undefined;
@@ -85,11 +87,13 @@ describe("outbox", () => {
         failedId = `failed:${id}`;
       },
     };
-    const result = await publishOutboxBatch(repository, publisher, 10);
+    const result = await publishOutboxBatch(repository, publisher, "test-service", 10);
     expect(result.published).toBe(2);
     expect(result.failed).toBe(0);
     expect(published).toEqual(["identity.user.created", "identity.user.deleted"]);
     expect(failedId).toBe("1,2");
+    // The real service name (not a placeholder) is the producer on every envelope.
+    expect(producers).toEqual(["test-service", "test-service"]);
   });
 
   it("records failures and marks rows failed", async () => {
@@ -119,7 +123,7 @@ describe("outbox", () => {
         failed.push(`${id}:${err}`);
       },
     };
-    const result = await publishOutboxBatch(repository, publisher, 10);
+    const result = await publishOutboxBatch(repository, publisher, "test-service", 10);
     expect(result.published).toBe(0);
     expect(result.failed).toBe(1);
     expect(result.errors).toEqual(["broker down"]);

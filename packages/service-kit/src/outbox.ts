@@ -83,10 +83,15 @@ export function outboxPublishProblem(detail: string): ProblemDetails {
   return problemJson(502, "OUTBOX_PUBLISH_FAILED", "Outbox Publish Failed", { detail });
 }
 
-/** Publish a batch of unpublished outbox rows via the publisher port. */
+/** Publish a batch of unpublished outbox rows via the publisher port.
+ *
+ * `producer` is the service name written into the event envelope's
+ * `producer` field (must be the real service name, never a placeholder).
+ */
 export async function publishOutboxBatch(
   repository: OutboxRepository,
   publisher: OutboxPublisher,
+  producer: string,
   limit = 50,
 ): Promise<OutboxPublishResult> {
   const rows = await repository.fetchUnpublished(limit);
@@ -102,7 +107,7 @@ export async function publishOutboxBatch(
         version: row.eventVersion,
         occurredAt: row.occurredAt,
         correlationId: row.correlationId,
-        producer: "service",
+        producer,
         payload: row.payload,
       };
       await publisher.publish(envelope);

@@ -56,6 +56,11 @@ The following are open and block phases if not decided: **OD-7 tenancy** (P01), 
 | G-4 | Missing API contract definitions           | L2 API layer                | Open         | High — DTO mappings and Zod schemas not extracted from requirements                                                                                                 | Contracts extracted per phase in `packages/contracts`                       | Owner | P01–P05           | None yet                                                                                           |
 | G-6 | OpenAPI generation for api-client deferred | L1 UI / packages/api-client | Open         | High — typed client currently hand-written; OpenAPI-generated client deferred to Step H                                                                             | Hand-written client until Step H; generator integration in Step H           | Owner | Step H (services) | `packages/api-client/src/index.ts` (hand-written)                                                  |
 
+### Service-kit notes (Step G)
+
+- **In-memory idempotency store must be replaced by a shared store (Redis) before >1 instance.** `InMemoryIdempotencyStore` is process-local; concurrent instances would each keep their own records, breaking idempotency guarantees. `IdempotencyInterceptor` accepts a custom `store` so a Redis-backed implementation can be injected later. (Status: open, blocking P00 Step H / first multi-instance deploy.)
+- **Drizzle outbox schema helper is intentionally kept in pure TS (`outbox-schema.ts`) rather than a Drizzle module.** `service-kit` must remain pure TS (ADR-0017); a Drizzle-flavoured helper would import an ORM into L3. Services own their `db/` (L5) and may translate `OUTBOX_COLUMNS` / `outboxCreateTableSql()` into Drizzle tables locally. (Status: decided — pure TS helper is the contract.)
+
 ### Notes on Next Steps claims
 
 - **Step C complete (154 headings mapped)**: `tools/check-traceability.mjs` exists; the CI run for `pnpm traceability` has not been re-verified in this session — treat as **NOT VERIFIED** until a green CI run is recorded in `CURRENT_STATUS.md`.

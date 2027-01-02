@@ -4,21 +4,56 @@ import type { CallHandler, ExecutionContext } from "@nestjs/common";
 import { of, throwError } from "rxjs";
 
 import { IdempotencyInterceptor } from "../idempotency-interceptor.js";
-import { InMemoryIdempotencyStore, hashPayload } from "../../idempotency.js";
+import {
+  InMemoryIdempotencyStore,
+  hashPayload,
+  type IdempotencyRecord,
+} from "../../idempotency.js";
+import { scopeIdempotencyKey } from "../idempotency-interceptor.js";
 
-const VALID_KEY = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
+const VALID_KEY = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEF";
+
+interface TestUser {
+  tenantId?: string;
+  id?: string;
+  sub?: string;
+}
 
 function makeExecutionContext(
   method: string,
   headers: Record<string, string> = {},
   body?: unknown,
+  user?: TestUser,
+  routePath = "/orders",
 ): ExecutionContext {
-  const request = { method, headers, body };
+  const request: Record<string, unknown> = { method, headers, body };
+  if (user !== undefined) request.user = user;
+  request.route = { path: routePath };
   return {
     getClass: () => class MockController {},
     getHandler: () => async () => undefined,
     switchToHttp: () => ({ getRequest: () => request }),
   } as unknown as ExecutionContext;
+}
+
+const USER_A: TestUser = { tenantId: "t1", id: "user-a" };
+
+/** Pre-populate the store with a record keyed by the same scope the interceptor uses. */
+async function seedCompleted(
+  store: InMemoryIdempotencyStore,
+  user: TestUser,
+  key: string,
+  payloadHash: string,
+  response: unknown,
+  statusCode = 201,
+): Promise<IdempotencyRecord> {
+  const scoped = scopeIdempotencyKey(user, "POST", "/orders", key);
+  await store.store(scoped, payloadHash, response, statusCode);
+  const scopedRecord = await store.check(scoped, payloadHash);
+  if (scopedRecord.status !== "replay" || scopedRecord.record === undefined) {
+    throw new Error("expected a completed record");
+  }
+  return scopedRecord.record;
 }
 
 function makeHandler(response: unknown = { ok: true }): CallHandler {
@@ -122,10 +157,16 @@ describe("IdempotencyInterceptor", () => {
     it("returns 409 IDEMPOTENCY_IN_PROGRESS when key is in-progress", async () => {
       const payloadHash = hashPayload({ test: "data" });
 
-      // Pre-populate store with an in-progress record.
-      await store.reserve(VALID_KEY, payloadHash);
+      // Pre-populate store with an in-progress record under the same scope.
+      const scoped = scopeIdempotencyKey(USER_A, "POST", "/orders", VALID_KEY);
+      await store.reserve(scoped, payloadHash);
 
-      const ctx = makeExecutionContext("POST", { "idempotency-key": VALID_KEY }, { test: "data" });
+      const ctx = makeExecutionContext(
+        "POST",
+        { "idempotency-key": VALID_KEY },
+        { test: "data" },
+        USER_A,
+      );
 
       await expect(
         interceptor.intercept(ctx, makeHandler({ ok: true })).toPromise(),
@@ -142,9 +183,14 @@ describe("IdempotencyInterceptor", () => {
     it("returns stored response for completed request with matching payload", async () => {
       const storedResponse = { id: 123, created: true };
 
-      await store.store(VALID_KEY, hashPayload({ test: "data" }), storedResponse, 201);
+      await seedCompleted(store, USER_A, VALID_KEY, hashPayload({ test: "data" }), storedResponse);
 
-      const ctx = makeExecutionContext("POST", { "idempotency-key": VALID_KEY }, { test: "data" });
+      const ctx = makeExecutionContext(
+        "POST",
+        { "idempotency-key": VALID_KEY },
+        { test: "data" },
+        USER_A,
+      );
 
       const result = await interceptor.intercept(ctx, makeHandler({ ok: true })).toPromise();
       expect(result).toEqual(storedResponse);
@@ -153,9 +199,14 @@ describe("IdempotencyInterceptor", () => {
 
   describe("conflict (different payload, same key)", () => {
     it("returns 409 IDEMPOTENCY_CONFLICT when payload differs", async () => {
-      await store.store(VALID_KEY, hashPayload({ test: "data1" }), { id: 1 }, 200);
+      await seedCompleted(store, USER_A, VALID_KEY, hashPayload({ test: "data1" }), { id: 1 }, 200);
 
-      const ctx = makeExecutionContext("POST", { "idempotency-key": VALID_KEY }, { test: "data2" });
+      const ctx = makeExecutionContext(
+        "POST",
+        { "idempotency-key": VALID_KEY },
+        { test: "data2" },
+        USER_A,
+      );
 
       await expect(
         interceptor.intercept(ctx, makeHandler({ ok: true })).toPromise(),
@@ -168,18 +219,177 @@ describe("IdempotencyInterceptor", () => {
     });
   });
 
+  describe("identity scoping", () => {
+    it("does not share a response between two users with the same key", async () => {
+      const store = new InMemoryIdempotencyStore();
+      const interceptor = new IdempotencyInterceptor({ store });
+
+      const first = await interceptor
+        .intercept(
+          makeExecutionContext(
+            "POST",
+            { "idempotency-key": VALID_KEY },
+            { n: 1 },
+            {
+              tenantId: "t1",
+              id: "user-a",
+            },
+          ),
+          makeHandler({ owner: "a" }),
+        )
+        .toPromise();
+      expect(first).toEqual({ owner: "a" });
+
+      const second = await interceptor
+        .intercept(
+          makeExecutionContext(
+            "POST",
+            { "idempotency-key": VALID_KEY },
+            { n: 1 },
+            {
+              tenantId: "t1",
+              id: "user-b",
+            },
+          ),
+          makeHandler({ owner: "b" }),
+        )
+        .toPromise();
+      expect(second).toEqual({ owner: "b" });
+      // Both records exist independently.
+      expect(store.size()).toBe(2);
+    });
+
+    it("does not share a response between tenants", async () => {
+      const store = new InMemoryIdempotencyStore();
+      const interceptor = new IdempotencyInterceptor({ store });
+
+      await interceptor
+        .intercept(
+          makeExecutionContext(
+            "POST",
+            { "idempotency-key": VALID_KEY },
+            { n: 1 },
+            {
+              tenantId: "tenant-a",
+              id: "user-1",
+            },
+          ),
+          makeHandler({ tenant: "a" }),
+        )
+        .toPromise();
+
+      const result = await interceptor
+        .intercept(
+          makeExecutionContext(
+            "POST",
+            { "idempotency-key": VALID_KEY },
+            { n: 1 },
+            {
+              tenantId: "tenant-b",
+              id: "user-1",
+            },
+          ),
+          makeHandler({ tenant: "b" }),
+        )
+        .toPromise();
+      expect(result).toEqual({ tenant: "b" });
+    });
+
+    it("does not reuse a key across routes", async () => {
+      const store = new InMemoryIdempotencyStore();
+      const interceptor = new IdempotencyInterceptor({ store });
+
+      await interceptor
+        .intercept(
+          makeExecutionContext(
+            "POST",
+            { "idempotency-key": VALID_KEY },
+            { n: 1 },
+            {
+              tenantId: "t1",
+              id: "user-a",
+            },
+          ),
+          makeHandler({ route: "one" }),
+        )
+        .toPromise();
+
+      const second = await interceptor
+        .intercept(
+          makeExecutionContext(
+            "POST",
+            { "idempotency-key": VALID_KEY },
+            { n: 1 },
+            { tenantId: "t1", id: "user-a" },
+            "/other",
+          ),
+          makeHandler({ route: "two" }),
+        )
+        .toPromise();
+      expect(second).toEqual({ route: "two" });
+      expect(store.size()).toBe(2);
+    });
+
+    it("scopes records to one user within the same tenant and route", async () => {
+      const store = new InMemoryIdempotencyStore();
+      const interceptor = new IdempotencyInterceptor({ store });
+
+      const userA = await interceptor
+        .intercept(
+          makeExecutionContext(
+            "POST",
+            { "idempotency-key": VALID_KEY },
+            { n: 1 },
+            {
+              tenantId: "t1",
+              id: "user-a",
+            },
+          ),
+          makeHandler({ owner: "a" }),
+        )
+        .toPromise();
+      expect(userA).toEqual({ owner: "a" });
+
+      // Same user, same route, different payload with same key -> conflict.
+      const conflict = await interceptor
+        .intercept(
+          makeExecutionContext(
+            "POST",
+            { "idempotency-key": VALID_KEY },
+            { n: 2 },
+            {
+              tenantId: "t1",
+              id: "user-a",
+            },
+          ),
+          makeHandler({ owner: "a2" }),
+        )
+        .toPromise()
+        .catch((e: unknown) => (e as { response: { code: string } }).response.code);
+      expect(conflict).toBe("IDEMPOTENCY_CONFLICT");
+    });
+  });
+
   describe("store on success, release on error", () => {
     it("stores response on successful handler execution", async () => {
       const payloadHash = hashPayload({ test: "data" });
 
-      const ctx = makeExecutionContext("POST", { "idempotency-key": VALID_KEY }, { test: "data" });
+      const ctx = makeExecutionContext(
+        "POST",
+        { "idempotency-key": VALID_KEY },
+        { test: "data" },
+        USER_A,
+      );
       const result = await interceptor
         .intercept(ctx, makeHandler({ id: 42, status: "created" }))
         .toPromise();
       expect(result).toEqual({ id: 42, status: "created" });
 
-      // Verify stored in store.
-      const check = await store.check(VALID_KEY, payloadHash);
+      // Verify stored in store (scoped key).
+      const check = await store.check(
+        scopeIdempotencyKey(USER_A, "POST", "/orders", VALID_KEY),
+        payloadHash,
+      );
       expect(check.status).toBe("replay");
       if (check.record === undefined) {
         throw new Error("expected an idempotency record after successful run");
@@ -190,14 +400,22 @@ describe("IdempotencyInterceptor", () => {
     it("releases key when handler throws an error", async () => {
       const payloadHash = hashPayload({ test: "data" });
 
-      const ctx = makeExecutionContext("POST", { "idempotency-key": VALID_KEY }, { test: "data" });
+      const ctx = makeExecutionContext(
+        "POST",
+        { "idempotency-key": VALID_KEY },
+        { test: "data" },
+        USER_A,
+      );
 
       await expect(
         interceptor.intercept(ctx, makeErrorHandler(new Error("Handler failed"))).toPromise(),
       ).rejects.toThrow("Handler failed");
 
-      // Key should be released (no record exists).
-      const check = await store.check(VALID_KEY, payloadHash);
+      // Key should be released (no record exists) for the scoped key.
+      const check = await store.check(
+        scopeIdempotencyKey(USER_A, "POST", "/orders", VALID_KEY),
+        payloadHash,
+      );
       expect(check.status).toBe("new");
     });
   });
@@ -213,7 +431,9 @@ describe("IdempotencyInterceptor", () => {
         "POST",
         { "custom-idempotency-key": VALID_KEY },
         { test: "data" },
+        USER_A,
       );
+      // The custom header interceptor uses the same store and scope derivation.
 
       const result = await customInterceptor.intercept(ctx, makeHandler({ ok: true })).toPromise();
       expect(result).toEqual({ ok: true });
