@@ -23,17 +23,21 @@ export async function runShutdown(
   const completed: string[] = [];
   const failed: string[] = [];
   for (const task of tasks) {
+    let timer: NodeJS.Timeout | undefined;
     try {
       await Promise.race([
         task.run(),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("shutdown timeout")), timeoutMs),
+        new Promise<never>(
+          (_, reject) =>
+            (timer = setTimeout(() => reject(new Error("shutdown timeout")), timeoutMs)),
         ),
       ]);
       completed.push(task.name);
       options.onShutdown?.(task.name);
     } catch {
       failed.push(task.name);
+    } finally {
+      clearTimeout(timer);
     }
   }
   return { completed, failed };

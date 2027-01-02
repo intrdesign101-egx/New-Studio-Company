@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { logicalMargin, logicalPadding, logicalSpace, neoColors, rtl, cnRtl } from "./index.js";
+
+// React Native cannot load under Node.
+vi.mock("react-native", () => ({}));
 
 describe("ui-native design tokens", () => {
   it("neoColors exposes neutral and neon palettes", () => {

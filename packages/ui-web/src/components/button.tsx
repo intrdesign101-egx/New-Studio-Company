@@ -19,9 +19,9 @@ export const Button = ({
 }: ButtonProps) => {
   const variants: Record<string, string> = {
     default: "bg-neon-600 text-white hover:bg-neon-700",
-    destructive: "bg-red-500 text-white hover:bg-red-600",
+    destructive: "bg-danger-500 text-white hover:bg-danger-600",
     outline: "border border-neon-600 text-neon-600 hover:bg-neon-50",
-    secondary: "bg-neutral-100 text-neutral-800 hover:bg-neutral-200",
+    secondary: "bg-neo-100 text-neo-800 hover:bg-neo-200",
     ghost: "text-neon-600 hover:bg-neon-50",
   };
 

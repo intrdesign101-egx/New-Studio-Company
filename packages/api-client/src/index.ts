@@ -15,7 +15,8 @@ import axios, {
   type AxiosRequestHeaders,
   type AxiosResponse,
 } from "axios";
-import { type ProblemDetails } from "@neo-studio/contracts";
+import { HealthStatusSchema, type ProblemDetails } from "@neo-studio/contracts";
+import type { z } from "zod";
 
 /** Base URL for the platform gateway (configurable per environment). */
 function resolveBaseUrl(): string {
@@ -91,7 +92,9 @@ function newRequestId(): string {
 
 function withRequestId(config?: AxiosRequestConfig): AxiosRequestConfig {
   const headers = new AxiosHeaders(config?.headers as AxiosRequestHeaders | undefined);
-  headers.set("X-Request-Id", newRequestId());
+  const id = newRequestId();
+  headers.set("X-Request-Id", id);
+  headers.set("X-Correlation-Id", id);
   return { ...config, headers };
 }
 
@@ -120,7 +123,7 @@ export async function request<T>(
     } else {
       response = await instance.put(path, body, cfg);
     }
-    if (response.status >= 400) {
+    if (response.status >= 400 && !config?.validateStatus?.(response.status)) {
       throw toError(response, response.status);
     }
     return response.data as T;
@@ -159,6 +162,22 @@ export async function put<T, B = unknown>(
 
 export async function del<T>(path: string, config?: AxiosRequestConfig): Promise<T> {
   return request<T>("delete", path, config);
+}
+
+export type HealthStatus = z.infer<typeof HealthStatusSchema>;
+
+/** `GET /health/live` */
+export async function getLiveness(config?: AxiosRequestConfig): Promise<HealthStatus> {
+  return HealthStatusSchema.parse(await get<unknown>("/health/live", config));
+}
+
+/** `GET /health/ready`. A 503 carries a status body, so it is returned, not thrown. */
+export async function getReadiness(config?: AxiosRequestConfig): Promise<HealthStatus> {
+  const body = await get<unknown>("/health/ready", {
+    ...config,
+    validateStatus: (status) => status === 200 || status === 503,
+  });
+  return HealthStatusSchema.parse(body);
 }
 
 export type { AxiosRequestConfig, ProblemDetails };

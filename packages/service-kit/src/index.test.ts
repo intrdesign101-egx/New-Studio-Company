@@ -8,7 +8,7 @@ describe("problemJson (RFC 9457) from service-kit", () => {
     const body: ProblemDetails = problemJson(400, "VALIDATION_FAILED", "Validation Failed");
 
     expect(body).toEqual({
-      type: "about:blank",
+      type: "https://api.neo-studio.com/errors/invalid-input",
       title: "Validation Failed",
       status: 400,
       code: "VALIDATION_FAILED",
@@ -63,10 +63,11 @@ describe("problemJson (RFC 9457) from service-kit", () => {
     }
   });
 
-  it("type is always about:blank", () => {
-    for (const status of [400, 403, 500]) {
-      expect(problemJson(status, "CODE", "Title").type).toBe("about:blank");
-    }
+  it("uses the catalogue type, or about:blank outside it", () => {
+    expect(problemJson(403, "CODE", "Title").type).toBe(
+      "https://api.neo-studio.com/errors/forbidden",
+    );
+    expect(problemJson(502, "CODE", "Title").type).toBe("about:blank");
   });
 });
 

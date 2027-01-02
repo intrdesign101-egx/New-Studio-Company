@@ -272,7 +272,7 @@ describe("idempotency", () => {
 
     it("follows RFC 9457 structure", () => {
       const problem = idempotencyConflictProblem("key123");
-      expect(problem.type).toBe("about:blank");
+      expect(problem.type).toBe("https://api.neo-studio.com/errors/conflict");
       expect(problem.code).toBe("IDEMPOTENCY_CONFLICT");
     });
   });
@@ -288,7 +288,7 @@ describe("idempotency", () => {
 
     it("follows RFC 9457 structure", () => {
       const problem = idempotencyInProgressProblem("key123");
-      expect(problem.type).toBe("about:blank");
+      expect(problem.type).toBe("https://api.neo-studio.com/errors/conflict");
       expect(problem.code).toBe("IDEMPOTENCY_IN_PROGRESS");
     });
   });

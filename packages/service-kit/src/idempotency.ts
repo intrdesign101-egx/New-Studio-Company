@@ -28,10 +28,19 @@ export type IdempotencyResult =
   | { readonly status: "replay"; record: IdempotencyRecord }
   | { readonly status: "conflict"; record: IdempotencyRecord };
 
-/** In-memory store for idempotency keys (replace with Redis in production). */
+/** Port for idempotency storage; a shared store replaces the in-memory one per service. */
+export type IdempotencyStore = Pick<
+  InMemoryIdempotencyStore,
+  "check" | "reserve" | "store" | "release"
+>;
+
+const SWEEP_INTERVAL_MS = 60_000;
+
+/** In-memory store: single instance only, lost on restart. */
 export class InMemoryIdempotencyStore {
   private readonly _store = new Map<string, IdempotencyRecord>();
   private readonly ttlMs: number;
+  private lastSweep = Date.now();
 
   constructor(ttlMs = 86_400_000) {
     this.ttlMs = ttlMs;
@@ -65,6 +74,10 @@ export class InMemoryIdempotencyStore {
     payloadHash: string,
   ): Promise<IdempotencyResult | { status: "reserved" }> {
     const now = Date.now();
+    if (now - this.lastSweep >= SWEEP_INTERVAL_MS) {
+      this.lastSweep = now;
+      this.sweep(now);
+    }
     const existing = this._store.get(key);
     if (existing !== undefined) {
       if (now > existing.expiresAt) {
@@ -118,9 +131,12 @@ export class InMemoryIdempotencyStore {
     }
   }
 
-  /** Remove expired entries (call periodically). */
+  /** Remove expired entries. `reserve` also does this at most once a minute. */
   async cleanup(): Promise<number> {
-    const now = Date.now();
+    return this.sweep(Date.now());
+  }
+
+  private sweep(now: number): number {
     let removed = 0;
     for (const [key, record] of this._store.entries()) {
       if (now > record.expiresAt) {
@@ -168,11 +184,11 @@ export function isValidIdempotencyKey(key: string): boolean {
   if (looksLikeUuid) {
     return uuidRegex.test(key);
   }
-  if (key.includes("-")) {
+  // A truncated or mangled UUID must not pass as a base64url key.
+  if (/^[0-9a-f]+(-[0-9a-f]+)+$/i.test(key)) {
     return false;
   }
-  const base64UrlRegex = /^[A-Za-z0-9_-]{22,}$/;
-  return base64UrlRegex.test(key);
+  return /^[A-Za-z0-9_-]{22,128}$/.test(key);
 }
 
 /** Problem+json for idempotency conflict. */

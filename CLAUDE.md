@@ -16,7 +16,7 @@ This file is the session contract. Read it, then work only on `docs/05-status/NE
 
 - Next.js 16 App Router (web), React 19, TypeScript 7.1.2 strict, pnpm 12.26, Turborepo 2.11, Node 24.24 LTS.
 - NestJS on Fastify for services, Drizzle ORM + drizzle-kit, Zod validation, RabbitMQ + transactional outbox, Redis cache/rate limit, S3-compatible storage, Mailpit in dev.
-- Expo 58 / React Native 0.89 / expo-router 58.1.2 / NativeWind 4.2.7, EAS Build + EAS Submit.
+- Expo 58 / React Native 0.88.2 / expo-router 58.1.2 / NativeWind 4.2.7, EAS Build + EAS Submit.
 - Tests: Vitest, Playwright for web e2e, Testcontainers/CI service containers for DB integration.
 
 ## The five layers and import rules (ADR-0017, enforced by `pnpm layers` -> dependency-cruiser)
