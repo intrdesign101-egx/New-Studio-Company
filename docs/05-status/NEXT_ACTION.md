@@ -1,48 +1,33 @@
 # Next Action
 
-## Step G — Shared Packages ✅ COMPLETE
+## Step H — Services & Gateway (single next step)
 
-**Goal**: Build the shared packages under `packages/` per §2.3/§6: `config-typescript`, `config-eslint`, `contracts`, `service-kit`, `i18n`, `ui-web`, `ui-native`, `api-client`.
+**Goal**: Build the first real services (`gateway`, `identity`) following the five-layer architecture (L1–L5), completing the deferred stubs owned by Step H (persistent idempotency store, DB outbox, security headers, CORS, rate limiting, framework-specific ESLint rules for Nest).
 
-**What was done**:
+**What was done in previous steps (context only)**:
 
-1. ✅ Created and wired shared packages: `config-typescript`, `config-eslint`, `contracts`, `service-kit`, `i18n`, `ui-web`, `ui-native`, `api-client`.
-2. ✅ Implemented `contracts` unit tests (money rounding per ADR-0013, cursor pagination, problem+json).
-3. ✅ Implemented `service-kit` core: NestJS bootstrap, zod-validated config, pino logger, correlation id, problem+json exception filter, health module, idempotency interceptor, outbox schema.
-4. ✅ Fixed `ProblemExceptionFilter` to preserve canonical codes/titles for 404 (`NOT_FOUND`) and 409 (`CONFLICT`, `IDEMPOTENCY_IN_PROGRESS`, `IDEMPOTENCY_CONFLICT`).
-5. ✅ Added real HTTP integration test in `bootstrap.test.ts` asserting 404 problem+json response with `code: "NOT_FOUND"`.
-6. ✅ Scoped idempotency keys by `tenantId`, `userId`, `method`, and `route` to prevent cross-resource collisions.
-7. ✅ Resolved gitleaks CI failures by adding `[extend] useDefault = true` and allowlisting the historical test fixture commit.
-8. ✅ All gate checks green on SHA `6d61fae` (all 9 workflows success: PR #13), and docs update green on SHA `13070b3`.
-
-**Gate**: CI green on exact SHA `13070b3` (PR #13). ✅
-
----
-
-## Step H — Services & Gateway ✅ NEXT ACTION (single next step)
-
-**Goal**: Build the first services (`gateway`, `identity`) following the five-layer architecture (L1–L5) and the service generator `gen-service.mjs`.
+- Steps A–G complete on `main` (commit `c3ca9b6`, CI green on all 10 workflows). Shared packages `config-typescript`, `config-eslint`, `contracts`, `service-kit`, `i18n`, `ui-web`, `ui-native`, `api-client` are built and tested. `services/identity` exists as a skeleton (health endpoints + first migration tables). `gateway` skeleton exists (health only).
 
 **Exact files/areas to touch**:
 
-- **Generator**: `tools/gen-service.mjs` (scaffold `api/`, `business/`, `data/`, `db/` with Drizzle schema and Zod DTOs).
+- **Generator**: `tools/gen-service.mjs` — scaffold `api/`, `business/`, `data/`, `db/` with Drizzle schema + Zod DTOs; add CI test that generates a throwaway service and typechecks/builds it.
 - **Identity Service** (`services/identity`):
-  - L5: Drizzle schema (`users`, `tenants`, `roles`, `permissions`, `outbox`, `audit_trail`).
-  - L4: Repositories (Drizzle) + Outbox relay.
-  - L3: Use cases (Auth, User Management, Tenant Provisioning) + RBAC assignment policies.
-  - L2: REST API (Fastify) + Argon2id password hashing + JWT EdDSA signing + JWKS.
+  - L5: Drizzle schema — `users`, `tenants`, `roles`, `permissions`, `outbox`, `audit_trail`, `idempotency_keys` (persistent, tenant+user+method+route scoped). Migrations via drizzle-kit.
+  - L4: Drizzle repositories implementing `business/ports` (UserRepo, TenantRepo, RoleRepo, IdempotencyStore, OutboxRepo); outbox relay publisher.
+  - L3: Use cases — Auth (login, refresh, logout, me), User Management, Tenant Provisioning, RBAC assignment policies. Pure TS domain core. AuthZ enforced here.
+  - L2: Fastify controllers + Zod DTOs + Argon2id password hashing + EdDSA JWT signing + JWKS endpoint. RFC 9457 problem+json. Correlation id. AuthZ tests incl. negative cases.
 - **Gateway Service** (`services/gateway`):
-  - L2: Request proxying, global rate limiting (Redis), correlation ID propagation.
-  - Auth: JWT verification via Identity JWKS.
+  - L2: Request proxying to identity, global rate limiting (Redis), correlation ID propagation, security headers (CSP, HSTS, etc.), CORS (no `*` with credentials), JWT verification via Identity JWKS.
 - **Integration**:
-  - `pnpm db:migrate` — apply Identity migrations.
-  - Integration tests against Postgres service container.
+  - `pnpm db:migrate` applies identity migrations to a real Postgres.
+  - Integration tests against Postgres service container (`/health/live`, `/health/ready`, login/me/refresh happy + negative).
+  - Persistent `IdempotencyStore` replaces the in-memory stub (deferred stub row "Completed in Step H").
 
 **Commands**:
 
 ```
 pnpm install --frozen-lockfile
-pnpm gen:service identity
+pnpm gen:service identity   # only if regenerating; identity already scaffolded
 pnpm -r lint
 pnpm -r typecheck
 pnpm -r test
@@ -50,6 +35,7 @@ pnpm -r build
 pnpm layers
 pnpm traceability
 pnpm doctor
+pnpm db:migrate
 git add -A
 git commit -m "feat(phase-00-step-h): identity gateway services and generator"
 git push origin main
@@ -57,14 +43,20 @@ git push origin main
 
 **Acceptance criteria**:
 
-- `gen-service.mjs` creates a valid service that builds and passes `layers` check.
-- `identity` service has real auth endpoints (login, me, refresh) with negative AuthZ tests.
-- `gateway` proxies requests and propagates correlation IDs.
+- `gen-service.mjs` creates a valid service that builds and passes the `layers` check (CI generator test).
+- `identity` service has real auth endpoints (login, me, refresh) with negative AuthZ tests (other user's resource, wrong tenant, expired/rotated token).
+- `gateway` proxies requests and propagates correlation IDs; applies security headers and rate limiting.
 - Integration tests pass against a real Postgres container.
-- `pnpm layers` reports 0 violations.
+- Persistent idempotency store replaces the in-memory stub; outbox repository + relay exist.
+- `pnpm layers` reports 0 violations; `pnpm traceability` 83/83.
+- All deferred stubs tagged "Step H" in `CURRENT_STATUS.md` are either implemented or explicitly re-deferred with a reason.
 
 **What NOT to do**:
 
-- Do not start Step I (ERP Web App) until Step H is green on CI.
+- Do not start Step I (Infra / Docker build validation) until Step H is green on CI.
 - Do not bypass `layers` or `traceability` checks.
-- Do not merge PR #13 yet (Step G completion is being committed to the same branch).
+- Do not weaken/delete/bypass tests or CI to pass.
+- Do not collect or store National ID unless a requirement needs it (default: do not collect).
+- Do not expose the internal scoped idempotency key in 409 responses (fix `idempotencyConflictProblem` / `idempotencyInProgressProblem` in `packages/service-kit/src/idempotency.ts`).
+
+**After this → next step**: Step I — Infra (`compose.dev.yml`, Postgres init, Dockerfile, `stack:*`, `db:migrate`, k8s skeleton).

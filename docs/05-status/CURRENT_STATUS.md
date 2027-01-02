@@ -1,42 +1,43 @@
 # Current Status
 
 _Last updated: 2027-01-02_
-_Current phase: P00 Foundation. Step G fixes are on branch `fix/steps-f-g`; Step H not started._
+_Current phase: P00 Foundation. Step G complete and merged; Step H (Services & Gateway) starting._
 
 ## Phase Progress Table
 
-| Phase                                    | Status      | %   | Date (UTC) | Notes                                                                                  |
-| ---------------------------------------- | ----------- | --- | ---------- | -------------------------------------------------------------------------------------- |
-| P00: Foundation                          | In progress | 85  | 2027-01-02 | Steps A-E merged (PR #16). Steps F-G fixes await CI and review. Steps H-L not started. |
-| P01: Identity, Access & Tenancy          | Not started | 0   | —          | Depends on P00 Step H                                                                  |
-| P02: Platform Services                   | Not started | 0   | —          | Depends on P01                                                                         |
-| P03: HR & Organization                   | Not started | 0   | —          | Depends on P02                                                                         |
-| P04: CRM & Sales                         | Not started | 0   | —          | Depends on P02                                                                         |
-| P05: Quotations & Contracts              | Not started | 0   | —          | Depends on P02                                                                         |
-| P06: Projects, Properties & Units        | Not started | 0   | —          | Depends on P02                                                                         |
-| P07: Engineering & Quality               | Not started | 0   | —          | Depends on P02                                                                         |
-| P08: Procurement & Suppliers             | Not started | 0   | —          | Depends on P02                                                                         |
-| P09: Finance & Accounting                | Not started | 0   | —          | Depends on P02                                                                         |
-| P10: Support, Warranty & Maintenance     | Not started | 0   | —          | Depends on P02                                                                         |
-| P11: Engineer App                        | Not started | 0   | —          | Depends on P01, P07                                                                    |
-| P12: Customer App                        | Not started | 0   | —          | Depends on P01, P04, P05, P06, P10                                                     |
-| P13: Executive Dashboard & Reporting     | Not started | 0   | —          | Depends on P03, P04, P06, P09                                                          |
-| P14: Hardening, Observability & Security | Not started | 0   | —          | Depends on P01–P13                                                                     |
-| P15: Release Operations                  | Not started | 0   | —          | Depends on P00, P14                                                                    |
+| Phase                                    | Status      | %   | Date (UTC) | Notes                                                                            |
+| ---------------------------------------- | ----------- | --- | ---------- | -------------------------------------------------------------------------------- |
+| P00: Foundation                          | In progress | 88  | 2027-01-02 | Steps A-G complete. Step H (Services & Gateway) starting. Steps I-L not started. |
+| P01: Identity, Access & Tenancy          | Not started | 0   | —          | Depends on P00 Step H                                                            |
+| P02: Platform Services                   | Not started | 0   | —          | Depends on P01                                                                   |
+| P03: HR & Organization                   | Not started | 0   | —          | Depends on P02                                                                   |
+| P04: CRM & Sales                         | Not started | 0   | —          | Depends on P02                                                                   |
+| P05: Quotations & Contracts              | Not started | 0   | —          | Depends on P02                                                                   |
+| P06: Projects, Properties & Units        | Not started | 0   | —          | Depends on P02                                                                   |
+| P07: Engineering & Quality               | Not started | 0   | —          | Depends on P02                                                                   |
+| P08: Procurement & Suppliers             | Not started | 0   | —          | Depends on P02                                                                   |
+| P09: Finance & Accounting                | Not started | 0   | —          | Depends on P02                                                                   |
+| P10: Support, Warranty & Maintenance     | Not started | 0   | —          | Depends on P02                                                                   |
+| P11: Engineer App                        | Not started | 0   | —          | Depends on P01, P07                                                              |
+| P12: Customer App                        | Not started | 0   | —          | Depends on P01, P04, P05, P06, P10                                               |
+| P13: Executive Dashboard & Reporting     | Not started | 0   | —          | Depends on P03, P04, P06, P09                                                    |
+| P14: Hardening, Observability & Security | Not started | 0   | —          | Depends on P01–P13                                                               |
+| P15: Release Operations                  | Not started | 0   | —          | Depends on P00, P14                                                              |
 
 ## Verified
 
-| Gate                             | Evidence                                                                                                                                                 | Commit    | Date       |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------- |
-| Steps A-E fixes, all 9 workflows | Workflow status badges passing on `main` after PR #16; [Actions](https://github.com/intrdesign101-egx/New-Studio-Company/actions). Run URL not recorded. | `64d36f3` | 2027-01-02 |
+| Gate                             | Evidence                                                                                                                                                                                                                                                                     | Commit    | Date       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------- |
+| Steps F-G fixes merged in PR #17 | All 10 workflows success on `c3ca9b6` — CI, code-quality, tests, monorepo-validation, docs-validation, security, sast, secret-scanning, license-compliance (CI run 53280837691). [Actions](https://github.com/intrdesign101-egx/New-Studio-Company/actions/runs/53280837691) | `c3ca9b6` | 2027-01-02 |
 
 ## Not Verified
 
 | Item                                        | Reason                                                                            |
 | ------------------------------------------- | --------------------------------------------------------------------------------- |
-| Steps F-G fixes                             | Local gates passed; no CI run yet.                                                |
-| gitleaks, Semgrep, Trivy on the F-G diff    | Not run locally.                                                                  |
-| Fresh-context review of the F-G diff (§0.8) | Not done.                                                                         |
+| Steps F-G fixes                             | Merged in PR #17 (`c3ca9b6`); CI green on `c3ca9b6` — all 10 workflows success.   |
+| Fresh-context review of the F-G diff (§0.8) | Done on PR #17 (commit `c3ca9b6`).                                                |
+| Identity/Gateway runtime behaviour (Step H) | Step H not started.                                                               |
+| gitleaks, Semgrep, Trivy on the H diff      | Not run yet.                                                                      |
 | Native primitives on a device or simulator  | Tested with React Native host components mocked; no Expo app exists until Step J. |
 | `ui-web` primitives in a browser            | Tested in jsdom only; no web app exists until Step J.                             |
 
@@ -52,8 +53,8 @@ _Current phase: P00 Foundation. Step G fixes are on branch `fix/steps-f-g`; Step
 
 ## Known Issues
 
-- `NEXT_ACTION.md` still describes Step G. Rewrite it only after CI is green on this fix (§0.8).
 - `.npmrc` still carries settings that pnpm 12 reads from `pnpm-workspace.yaml`.
+- `NEXT_ACTION.md` was still stale (still described Step G as COMPLETE and Step H as blocked). Rewritten now, before any Step H work, to the single next step.
 
 ## Decisions Pending Owner Confirmation
 
