@@ -4,3 +4,4 @@ useDefault = true
 [allowlist]
 description = "Idempotency interceptor test fixture UUID (not a real secret)"
 regexes = ['''a1b2c3d4-e5f6-7890-abcd-ef1234567890''']
+commits = ["d3604a9c9f2d382a769b14482439f68bef2f7bfc"]
