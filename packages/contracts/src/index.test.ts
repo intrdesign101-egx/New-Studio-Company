@@ -108,19 +108,14 @@ describe("Money type", () => {
     expect(parseMoney("0.00")).toBe("0.00");
   });
 
+  it("normalises integer and 1-decimal inputs to 2 decimals", () => {
+    expect(parseMoney("135")).toBe("135.00");
+    expect(parseMoney("135.5")).toBe("135.50");
+  });
+
   it("rejects invalid money strings", () => {
-    expect(() => parseMoney("135")).toThrow(
-      "Money must be a decimal string with exactly 2 decimal places (EGP pounds)",
-    );
-    expect(() => parseMoney("abc")).toThrow(
-      "Money must be a decimal string with exactly 2 decimal places (EGP pounds)",
-    );
-    expect(() => parseMoney("135.5")).toThrow(
-      "Money must be a decimal string with exactly 2 decimal places (EGP pounds)",
-    );
-    expect(() => parseMoney("135.999")).toThrow(
-      "Money must be a decimal string with exactly 2 decimal places (EGP pounds)",
-    );
+    expect(() => parseMoney("abc")).toThrow("Money must be a decimal string in EGP pounds");
+    expect(() => parseMoney("135.999")).toThrow("Money must be a decimal string in EGP pounds");
   });
 
   it("formats back to string", () => {
@@ -149,9 +144,10 @@ describe("Money type", () => {
     expect(total.toFixed(2)).toBe("153.90");
   });
 
-  it("MoneySchema accepts decimal strings and rejects numbers-as-strings", () => {
+  it("MoneySchema accepts decimal strings and normalises integers to 2 decimals", () => {
     expect(MoneySchema.parse("135.00")).toBe("135.00");
-    expect(() => MoneySchema.parse("135")).toThrow();
+    expect(MoneySchema.parse("135")).toBe("135.00");
+    expect(MoneySchema.parse("135.5")).toBe("135.50");
     expect(() => MoneySchema.parse("abc")).toThrow();
   });
 });
@@ -303,8 +299,8 @@ describe("MoneySchema", () => {
     expect(MoneySchema.parse("-50.00")).toBe("-50.00");
   });
 
-  it("rejects fractional strings with wrong precision", () => {
-    expect(() => MoneySchema.parse("10.5")).toThrow();
+  it("normalises 1-decimal strings", () => {
+    expect(MoneySchema.parse("10.5")).toBe("10.50");
   });
 
   it("rejects non-numeric strings", () => {

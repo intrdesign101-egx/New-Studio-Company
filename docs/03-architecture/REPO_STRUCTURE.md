@@ -51,7 +51,7 @@ Full tree per §6 of the master build prompt, with the purpose of every folder. 
 ├─ packages/              # shared libraries, exported via package `exports` (no relative cross-package imports)
 │  ├─ config-typescript/  # tsconfig bases: strict, noUncheckedIndexedAccess, noImplicitOverride
 │  ├─ config-eslint/      # flat-config presets: base, node, nest, next, expo (+ security rules)
-│  ├─ contracts/          # Zod: ids (UUIDv7), money (integer minor units / numeric(19,4)), pagination, problem+json, shared enums; Arabic search normaliser; typed event catalog; money utilities + rounding rules
+│  ├─ contracts/          # Zod: ids (UUIDv7), money (decimal EGP pounds / numeric(19,4)), pagination, problem+json, shared enums; Arabic search normaliser; typed event catalog; money utilities + rounding rules
 │  ├─ service-kit/        # Nest bootstrap, zod-validated config, pino logger, request context, problem+json filter, health module, idempotency interceptor, outbox schema+publisher, authz policy library (from P1), graceful shutdown
 │  ├─ i18n/               # ar/en resources + RTL helpers (web + native)
 │  ├─ ui-web/             # Tailwind preset/tokens + primitives (restyle point for web); design tokens only, cn/cva

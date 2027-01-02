@@ -47,6 +47,9 @@ export {
   extractIdempotencyKey,
   isValidIdempotencyKey,
   idempotencyConflictProblem,
+  idempotencyInProgressProblem,
+  // re-export release for testing/advanced usage
+  // eslint-disable-next-line no-restricted-exports
 } from "./idempotency.js";
 
 /** Logger utilities (pino options + redaction). */

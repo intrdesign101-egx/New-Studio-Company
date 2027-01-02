@@ -48,10 +48,11 @@ export type Money = string;
 
 /** Parse a Money value from a decimal string (EGP pounds, 2 decimals). */
 export function parseMoney(input: string): Money {
-  if (!/^-?\d+\.\d{2}$/.test(input)) {
-    throw new Error("Money must be a decimal string with exactly 2 decimal places (EGP pounds)");
+  if (!/^-?\d+(\.\d{1,2})?$/.test(input)) {
+    throw new Error("Money must be a decimal string in EGP pounds");
   }
-  return input;
+  const d = new Decimal(input);
+  return d.toFixed(MONEY_SCALE);
 }
 
 /** Format a Money value as a decimal string (EGP pounds, 2 decimals). */
@@ -72,11 +73,8 @@ export function roundMoney(amount: string | Decimal): Money {
 /** Zod schema for Money (decimal string, 2 decimals). Rejects JS numbers. */
 export const MoneySchema = z
   .string()
-  .regex(
-    /^-?\d+\.\d{2}$/,
-    "Money must be a decimal string with exactly 2 decimal places (EGP pounds)",
-  )
-  .transform((val) => val);
+  .regex(/^-?\d+(\.\d{1,2})?$/, "Money must be a decimal string in EGP pounds")
+  .transform((val) => new Decimal(val).toFixed(MONEY_SCALE));
 
 /** A UUIDv7 identifier. */
 export type Id = string;

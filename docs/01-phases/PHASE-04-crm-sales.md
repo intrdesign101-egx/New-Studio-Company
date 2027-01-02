@@ -16,7 +16,7 @@ Deliver the first part of the `sales` service: leads, customers, assignment to s
 - Follow-up log of calls and meetings
 - Sales pipeline stages
 - Sales representative performance and lead-to-contract conversion metrics
-- Commission entity linked to a representative (integer minor units or numeric(19,4) per ADR-0013)
+- Commission entity linked to a representative (EGP pounds decimal strings, numeric(19,4) per ADR-0013)
 - Inbound contract request from the Customer App: basic user data, requested service or finishing type, optional project or property, details, reference number, confirmation, status tracking
 - Arabic search for leads and customers using the shared normaliser
 - Import of leads and customers from Excel/CSV: dry run, row-level validation report, idempotent re-run, audit log

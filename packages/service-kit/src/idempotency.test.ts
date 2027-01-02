@@ -5,6 +5,7 @@ import {
   extractIdempotencyKey,
   isValidIdempotencyKey,
   idempotencyConflictProblem,
+  idempotencyInProgressProblem,
 } from "./idempotency.js";
 
 describe("idempotency", () => {
@@ -99,9 +100,9 @@ describe("idempotency", () => {
       expect(store.size()).toBe(1);
 
       // The record exists but is not yet complete; a concurrent check sees it
-      // and must not return 'replay' or 'conflict' before the response is stored.
+      // and must return 'in-progress' before the response is stored.
       const check = await store.check("key-reserve", "hash1");
-      expect(check.status).toBe("replay");
+      expect(check.status).toBe("in-progress");
       expect(check.record?.response).toBeUndefined();
     });
 
@@ -113,11 +114,11 @@ describe("idempotency", () => {
       expect(store.size()).toBe(1);
     });
 
-    it("replays when the same payload is reserved twice", async () => {
+    it("returns 'in-progress' when the same payload is reserved twice (first not yet stored)", async () => {
       const first = await store.reserve("key-race2", "hash1");
       const second = await store.reserve("key-race2", "hash1");
       expect(first.status).toBe("reserved");
-      expect(second.status).toBe("replay");
+      expect(second.status).toBe("in-progress");
       expect(store.size()).toBe(1);
     });
 
@@ -135,6 +136,37 @@ describe("idempotency", () => {
       // After expiry the key is gone, so a fresh reservation is allowed.
       const result = await shortTtlStore.reserve("key-ttl", "hash1");
       expect(result.status).toBe("reserved");
+    });
+
+    it("releases a key on failure allowing retry", async () => {
+      await store.reserve("key-release", "hash1");
+      expect(store.size()).toBe(1);
+
+      // Release the key (simulates handler failure)
+      await store.release("key-release", "hash1");
+      expect(store.size()).toBe(0);
+
+      // New reservation should succeed
+      const result = await store.reserve("key-release", "hash1");
+      expect(result.status).toBe("reserved");
+    });
+
+    it("does not release key if payload hash differs", async () => {
+      await store.reserve("key-release2", "hash1");
+      await store.release("key-release2", "hash2");
+      expect(store.size()).toBe(1);
+    });
+
+    it("does not release key if status is completed", async () => {
+      await store.store("key-release3", "hash1", { ok: true }, 200);
+      await store.release("key-release3", "hash1");
+      expect(store.size()).toBe(1);
+    });
+
+    it("check returns 'in-progress' for concurrent requests with same key", async () => {
+      await store.reserve("key-concurrent", "hash1");
+      const result = await store.check("key-concurrent", "hash1");
+      expect(result.status).toBe("in-progress");
     });
   });
 
@@ -242,6 +274,22 @@ describe("idempotency", () => {
       const problem = idempotencyConflictProblem("key123");
       expect(problem.type).toBe("about:blank");
       expect(problem.code).toBe("IDEMPOTENCY_CONFLICT");
+    });
+  });
+
+  describe("idempotencyInProgressProblem", () => {
+    it("returns problem+json with status 409", () => {
+      const problem = idempotencyInProgressProblem("key123");
+      expect(problem.status).toBe(409);
+      expect(problem.code).toBe("IDEMPOTENCY_IN_PROGRESS");
+      expect(problem.title).toBe("Idempotency Key In Progress");
+      expect(problem.detail).toContain("key123");
+    });
+
+    it("follows RFC 9457 structure", () => {
+      const problem = idempotencyInProgressProblem("key123");
+      expect(problem.type).toBe("about:blank");
+      expect(problem.code).toBe("IDEMPOTENCY_IN_PROGRESS");
     });
   });
 });

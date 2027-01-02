@@ -152,30 +152,30 @@ graph TD
 
 ## ADR Summary
 
-| ADR      | Title                                                                           | Status                                                                              |
-| -------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| ADR-0001 | Monorepo (pnpm + Turborepo)                                                     | Accepted                                                                            |
-| ADR-0002 | Microservice boundaries & rollout order                                         | Accepted                                                                            |
-| ADR-0003 | NestJS + Fastify + TypeScript                                                   | Accepted                                                                            |
-| ADR-0004 | DB-per-service, Drizzle, UUIDv7 ids, `tenant_id` on business tables             | Accepted                                                                            |
-| ADR-0005 | Tenancy model                                                                   | Pending owner confirmation (default: single-tenant deployment, tenant-ready schema) |
-| ADR-0006 | AuthN (identity service, JWT + JWKS, refresh rotation, no NextAuth)             | Accepted                                                                            |
-| ADR-0007 | AuthZ (RBAC + assignment scoping via shared policy library)                     | Accepted                                                                            |
-| ADR-0008 | Messaging (RabbitMQ + transactional outbox)                                     | Accepted                                                                            |
-| ADR-0009 | API style (REST, OpenAPI, Zod, RFC 9457 problem+json, idempotency, concurrency) | Accepted                                                                            |
-| ADR-0010 | File storage (S3-compatible, signed URLs)                                       | Accepted                                                                            |
-| ADR-0011 | Mobile stack (Expo, Expo Router, NativeWind, EAS, online-only)                  | Accepted                                                                            |
-| ADR-0012 | Web stack (Next.js App Router, Tailwind, TanStack Query, RTL)                   | Accepted                                                                            |
-| ADR-0013 | Money & accounting (minor units or `numeric(19,4)`, double-entry invariants)    | Accepted                                                                            |
-| ADR-0014 | i18n/RTL (Arabic default, English)                                              | Accepted                                                                            |
-| ADR-0015 | Observability (OpenTelemetry, pino, correlation id)                             | Accepted                                                                            |
-| ADR-0016 | CI/CD (GitHub Actions, turbo caching, SHA-pinned actions)                       | Accepted                                                                            |
-| ADR-0017 | Five-layer architecture and dependency enforcement (§2.1)                       | Accepted                                                                            |
-| ADR-0018 | Verification model (local checks + CI final gate, residual risk)                | Accepted                                                                            |
-| ADR-0019 | Mobile versioning, force-update, API deprecation, EAS Update policy             | Accepted                                                                            |
-| ADR-0020 | Feature flags                                                                   | Accepted                                                                            |
-| ADR-0021 | Key management (JWT signing keys, field encryption, national ID)                | Accepted                                                                            |
-| ADR-0022 | Semgrep CE for CI static analysis                                               | Accepted                                                                            |
+| ADR      | Title                                                                                      | Status                                                                              |
+| -------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| ADR-0001 | Monorepo (pnpm + Turborepo)                                                                | Accepted                                                                            |
+| ADR-0002 | Microservice boundaries & rollout order                                                    | Accepted                                                                            |
+| ADR-0003 | NestJS + Fastify + TypeScript                                                              | Accepted                                                                            |
+| ADR-0004 | DB-per-service, Drizzle, UUIDv7 ids, `tenant_id` on business tables                        | Accepted                                                                            |
+| ADR-0005 | Tenancy model                                                                              | Pending owner confirmation (default: single-tenant deployment, tenant-ready schema) |
+| ADR-0006 | AuthN (identity service, JWT + JWKS, refresh rotation, no NextAuth)                        | Accepted                                                                            |
+| ADR-0007 | AuthZ (RBAC + assignment scoping via shared policy library)                                | Accepted                                                                            |
+| ADR-0008 | Messaging (RabbitMQ + transactional outbox)                                                | Accepted                                                                            |
+| ADR-0009 | API style (REST, OpenAPI, Zod, RFC 9457 problem+json, idempotency, concurrency)            | Accepted                                                                            |
+| ADR-0010 | File storage (S3-compatible, signed URLs)                                                  | Accepted                                                                            |
+| ADR-0011 | Mobile stack (Expo, Expo Router, NativeWind, EAS, online-only)                             | Accepted                                                                            |
+| ADR-0012 | Web stack (Next.js App Router, Tailwind, TanStack Query, RTL)                              | Accepted                                                                            |
+| ADR-0013 | Money & accounting (EGP pounds decimal strings + `numeric(19,4)`, double-entry invariants) | Accepted                                                                            |
+| ADR-0014 | i18n/RTL (Arabic default, English)                                                         | Accepted                                                                            |
+| ADR-0015 | Observability (OpenTelemetry, pino, correlation id)                                        | Accepted                                                                            |
+| ADR-0016 | CI/CD (GitHub Actions, turbo caching, SHA-pinned actions)                                  | Accepted                                                                            |
+| ADR-0017 | Five-layer architecture and dependency enforcement (§2.1)                                  | Accepted                                                                            |
+| ADR-0018 | Verification model (local checks + CI final gate, residual risk)                           | Accepted                                                                            |
+| ADR-0019 | Mobile versioning, force-update, API deprecation, EAS Update policy                        | Accepted                                                                            |
+| ADR-0020 | Feature flags                                                                              | Accepted                                                                            |
+| ADR-0021 | Key management (JWT signing keys, field encryption, national ID)                           | Accepted                                                                            |
+| ADR-0022 | Semgrep CE for CI static analysis                                                          | Accepted                                                                            |
 
 The full decision records live in `docs/04-adr/` (ADR-0001…ADR-0022). ADR-0017 is the governing layering rule and is enforced by `dependency-cruiser` in CI (`pnpm layers`).
 

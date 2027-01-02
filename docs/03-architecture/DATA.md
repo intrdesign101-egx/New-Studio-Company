@@ -486,6 +486,6 @@ erDiagram
 
 ## Open Decisions & Assumptions
 
-- **Money rounding (banker's vs half-up)**: assumed half-up for EGP piastres; to be confirmed in ADR-0013 — flagged as assumption pending owner confirmation.
+- **Money rounding (banker's vs half-up)**: half-up for EGP pounds (ADR-0013 owner-approved override); defined once in packages/contracts.
 - **Retention period for append-only audit/finance tables**: unspecified — recorded as an open decision in `GAPS_AND_OPEN_DECISIONS.md`.
 - **`updated_by` population**: assumed to be set from the authenticated request context at L2/L3; enforcement mechanism TBD.

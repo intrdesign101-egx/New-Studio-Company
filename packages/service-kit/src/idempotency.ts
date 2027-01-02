@@ -18,11 +18,13 @@ export interface IdempotencyRecord {
   readonly statusCode: number;
   readonly createdAt: number; // ms since epoch
   readonly expiresAt: number; // ms since epoch
+  readonly status: "in-progress" | "completed"; // tracks handler execution state
 }
 
 /** Result of an idempotency check. */
 export type IdempotencyResult =
   | { readonly status: "new"; record: undefined }
+  | { readonly status: "in-progress"; record: IdempotencyRecord }
   | { readonly status: "replay"; record: IdempotencyRecord }
   | { readonly status: "conflict"; record: IdempotencyRecord };
 
@@ -46,6 +48,9 @@ export class InMemoryIdempotencyStore {
     if (record.payloadHash !== payloadHash) {
       return { status: "conflict", record };
     }
+    if (record.status === "in-progress") {
+      return { status: "in-progress", record };
+    }
     return { status: "replay", record };
   }
 
@@ -66,6 +71,8 @@ export class InMemoryIdempotencyStore {
         this._store.delete(key);
       } else if (existing.payloadHash !== payloadHash) {
         return { status: "conflict", record: existing };
+      } else if (existing.status === "in-progress") {
+        return { status: "in-progress", record: existing };
       } else {
         return { status: "replay", record: existing };
       }
@@ -77,6 +84,7 @@ export class InMemoryIdempotencyStore {
       statusCode: 0,
       createdAt: now,
       expiresAt: now + this.ttlMs,
+      status: "in-progress",
     };
     this._store.set(key, record);
     return { status: "reserved" };
@@ -97,8 +105,17 @@ export class InMemoryIdempotencyStore {
       statusCode,
       createdAt: now,
       expiresAt: now + this.ttlMs,
+      status: "completed",
     };
     this._store.set(key, record);
+  }
+
+  /** Release a key that was reserved but failed to complete (marks as new so it can be retried). */
+  async release(key: string, payloadHash: string): Promise<void> {
+    const record = this._store.get(key);
+    if (record && record.payloadHash === payloadHash && record.status === "in-progress") {
+      this._store.delete(key);
+    }
   }
 
   /** Remove expired entries (call periodically). */
@@ -162,5 +179,12 @@ export function isValidIdempotencyKey(key: string): boolean {
 export function idempotencyConflictProblem(key: string): ReturnType<typeof problemJson> {
   return problemJson(409, "IDEMPOTENCY_CONFLICT", "Idempotency Key Conflict", {
     detail: `Idempotency key ${key} was already used with a different payload`,
+  });
+}
+
+/** Problem+json for idempotency key currently in progress (concurrent request). */
+export function idempotencyInProgressProblem(key: string): ReturnType<typeof problemJson> {
+  return problemJson(409, "IDEMPOTENCY_IN_PROGRESS", "Idempotency Key In Progress", {
+    detail: `Idempotency key ${key} is currently being processed by another request`,
   });
 }

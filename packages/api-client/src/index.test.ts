@@ -134,7 +134,7 @@ describe("api-client typed functions", () => {
       const cfg = mockedCreate.mock.calls[0]?.[0] as { headers?: Record<string, unknown> };
       expect(
         ((cfg as { headers?: Record<string, unknown> }).headers ?? {})["X-Request-Id"],
-      ).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      ).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     });
   });
 
@@ -251,6 +251,18 @@ describe("api-client typed functions", () => {
         message: "Network Error",
       });
       await expect(request("delete", "/projects/1")).rejects.toThrow("Network Error");
+    });
+
+    it("rethrows plain errors (non-axios, non-ApiError) from get", async () => {
+      const { request, api } = await withInstance();
+      api.get.mockRejectedValueOnce(new Error("plain error"));
+      await expect(request("get", "/projects")).rejects.toThrow("plain error");
+    });
+
+    it("rethrows plain errors (non-axios, non-ApiError) from post", async () => {
+      const { request, api } = await withInstance();
+      api.post.mockRejectedValueOnce({ some: "weird object" });
+      await expect(request("post", "/projects", undefined, {})).rejects.toThrow();
     });
 
     it("handles response with status >= 400 from get (resolved)", async () => {
