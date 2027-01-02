@@ -17,6 +17,8 @@ export const OUTBOX_COLUMNS: readonly OutboxColumn[] = [
   { name: "event_type", sqlType: "text", nullable: false },
   { name: "event_version", sqlType: "text", nullable: false },
   { name: "payload", sqlType: "jsonb", nullable: false },
+  { name: "tenant_id", sqlType: "uuid", nullable: false },
+  { name: "actor", sqlType: "jsonb", nullable: true },
   { name: "correlation_id", sqlType: "text", nullable: false },
   { name: "occurred_at", sqlType: "timestamptz", nullable: false },
   { name: "published_at", sqlType: "timestamptz", nullable: true },

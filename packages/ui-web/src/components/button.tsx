@@ -5,22 +5,17 @@
  * RTL aware via dir="rtl" on parent <html>.
  * Design tokens from config-typescript; styled with Tailwind.
  */
-type ButtonProps = {
+type ButtonProps = React.ComponentPropsWithRef<"button"> & {
   variant?: "default" | "destructive" | "outline" | "secondary" | "ghost";
   size?: "sm" | "md" | "lg";
-  className?: string;
-  onClick?: (event: unknown) => void;
-  disabled?: boolean;
-  children?: React.ReactNode;
 };
 
 export const Button = ({
   variant = "default",
   size = "md",
   className = "",
-  onClick,
-  disabled,
-  children,
+  type = "button",
+  ...props
 }: ButtonProps) => {
   const variants: Record<string, string> = {
     default: "bg-neon-600 text-white hover:bg-neon-700",
@@ -38,16 +33,14 @@ export const Button = ({
 
   return (
     <button
+      {...props}
+      type={type}
       className={[
         variants[variant],
         sizes[size],
         "inline-flex items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
         className,
       ].join(" ")}
-      onClick={onClick}
-      disabled={disabled}
-    >
-      {children}
-    </button>
+    />
   );
 };

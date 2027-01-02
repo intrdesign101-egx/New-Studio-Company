@@ -176,15 +176,15 @@ export function isValidIdempotencyKey(key: string): boolean {
 }
 
 /** Problem+json for idempotency conflict. */
-export function idempotencyConflictProblem(key: string): ReturnType<typeof problemJson> {
+export function idempotencyConflictProblem(_key: string): ReturnType<typeof problemJson> {
   return problemJson(409, "IDEMPOTENCY_CONFLICT", "Idempotency Key Conflict", {
-    detail: `Idempotency key ${key} was already used with a different payload`,
+    detail: "This idempotency key was already used with a different payload",
   });
 }
 
 /** Problem+json for idempotency key currently in progress (concurrent request). */
-export function idempotencyInProgressProblem(key: string): ReturnType<typeof problemJson> {
+export function idempotencyInProgressProblem(_key: string): ReturnType<typeof problemJson> {
   return problemJson(409, "IDEMPOTENCY_IN_PROGRESS", "Idempotency Key In Progress", {
-    detail: `Idempotency key ${key} is currently being processed by another request`,
+    detail: "A request with this idempotency key is still being processed",
   });
 }

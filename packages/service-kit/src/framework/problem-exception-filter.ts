@@ -11,6 +11,13 @@ export class ProblemExceptionFilter implements ExceptionFilter {
     }>();
     const status = exception instanceof HttpException ? exception.getStatus() : undefined;
     const problem = toProblemDetails(exception, status);
+    if (problem.status >= 500) {
+      // The client gets a generic body, so the cause must be kept in the logs.
+      const request = ctx.getRequest<{
+        log?: { error: (details: object, message: string) => void };
+      }>();
+      request.log?.error({ err: exception }, "Unhandled request error");
+    }
     response.header("content-type", "application/problem+json");
     response.status(problem.status).send(problem);
   }

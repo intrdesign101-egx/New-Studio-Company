@@ -6,6 +6,7 @@ import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { Module, ValidationPipe } from "@nestjs/common";
 import { buildLoggerOptions, parseLogLevel } from "../logger.js";
 import { defaultProblemFilterOptions } from "../problem-filter.js";
+import { ensureCorrelationId } from "../request-context.js";
 import { ProblemExceptionFilter } from "./problem-exception-filter.js";
 import { IdempotencyInterceptor } from "./idempotency-interceptor.js";
 import { HealthController } from "./health.controller.js";
@@ -21,6 +22,18 @@ export interface BootstrapOptions {
   readonly idempotency?: boolean;
 }
 
+const SAFE_REQUEST_ID = /^[A-Za-z0-9._-]{1,128}$/;
+
+/** Reuse the caller's request id when it is safe to log, otherwise create one. */
+function requestId(headers: Record<string, unknown>): string {
+  const incoming = headers["x-request-id"];
+  const safe: Record<string, string> =
+    typeof incoming === "string" && SAFE_REQUEST_ID.test(incoming)
+      ? { "x-request-id": incoming }
+      : {};
+  return ensureCorrelationId(safe).correlationId;
+}
+
 export async function bootstrapService(options: BootstrapOptions): Promise<NestFastifyApplication> {
   const environment = options.environment ?? "development";
   const logLevel = parseLogLevel(options.logLevel);
@@ -34,9 +47,22 @@ export async function bootstrapService(options: BootstrapOptions): Promise<NestF
 
   const app = await NestFactory.create<NestFastifyApplication>(
     BootstrapModule,
-    new FastifyAdapter({ logger: loggerOptions as never }),
+    new FastifyAdapter({
+      logger: loggerOptions as never,
+      requestIdHeader: false,
+      genReqId: (request: { headers: Record<string, unknown> }): string =>
+        requestId(request.headers),
+    }),
     { logger: false },
   );
+
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addHook("onRequest", (request, reply, done) => {
+      void reply.header("x-request-id", request.id);
+      done();
+    });
 
   if (options.problemFilter !== false) {
     app.useGlobalFilters(new ProblemExceptionFilter());

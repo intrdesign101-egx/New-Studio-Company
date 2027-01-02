@@ -62,6 +62,7 @@ export type { DependencyCheck } from "./health.js";
 
 /** Outbox (transactional) utilities. */
 export type {
+  EventActor,
   EventEnvelope,
   OutboxRecord,
   OutboxPublishResult,

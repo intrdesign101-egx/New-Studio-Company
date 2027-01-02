@@ -25,6 +25,9 @@ function resolveBaseUrl(): string {
   const expo = process.env.EXPO_PUBLIC_BASE_URL;
   if (next && next.length > 0) return next;
   if (expo && expo.length > 0) return expo;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Set NEXT_PUBLIC_BASE_URL or EXPO_PUBLIC_BASE_URL in production");
+  }
   return "http://localhost:3000";
 }
 
