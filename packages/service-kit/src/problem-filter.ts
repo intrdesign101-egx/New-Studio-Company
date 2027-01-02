@@ -30,7 +30,8 @@ export function isBusinessError(err: unknown): err is BusinessError {
 }
 
 /** Convert any thrown value to a ProblemDetails object. */
-export function toProblemDetails(err: unknown, defaultStatus = 500): ProblemDetails {
+export function toProblemDetails(err: unknown, statusOverride?: number): ProblemDetails {
+  const defaultStatus = statusOverride ?? 500;
   if (isBusinessError(err)) {
     const options: { readonly detail?: string; readonly instance?: string } = {
       ...(err.detail !== undefined ? { detail: err.detail } : {}),

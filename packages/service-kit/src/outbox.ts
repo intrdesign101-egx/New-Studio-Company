@@ -82,3 +82,41 @@ export function createEventEnvelope<TPayload>(options: {
 export function outboxPublishProblem(detail: string): ProblemDetails {
   return problemJson(502, "OUTBOX_PUBLISH_FAILED", "Outbox Publish Failed", { detail });
 }
+
+/** Publish a batch of unpublished outbox rows via the publisher port. */
+export async function publishOutboxBatch(
+  repository: OutboxRepository,
+  publisher: OutboxPublisher,
+  limit = 50,
+): Promise<OutboxPublishResult> {
+  const rows = await repository.fetchUnpublished(limit);
+  let published = 0;
+  let failed = 0;
+  const errors: string[] = [];
+  const publishedIds: string[] = [];
+  for (const row of rows) {
+    try {
+      const envelope: EventEnvelope<unknown> = {
+        id: row.id,
+        type: row.eventType,
+        version: row.eventVersion,
+        occurredAt: row.occurredAt,
+        correlationId: row.correlationId,
+        producer: "service",
+        payload: row.payload,
+      };
+      await publisher.publish(envelope);
+      publishedIds.push(row.id);
+      published++;
+    } catch (err) {
+      failed++;
+      const msg = err instanceof Error ? err.message : String(err);
+      errors.push(msg);
+      await repository.markFailed(row.id, msg);
+    }
+  }
+  if (publishedIds.length > 0) {
+    await repository.markPublished(publishedIds);
+  }
+  return { published, failed, errors };
+}

@@ -7,7 +7,7 @@ _Current phase: P00 Foundation — Step G In Progress (Shared Packages), Step H 
 
 | Phase                                    | Status      | %   | Date (UTC) | Notes                                                                                |
 | ---------------------------------------- | ----------- | --- | ---------- | ------------------------------------------------------------------------------------ |
-| P00: Foundation                          | In progress | 100 | 2027-01-01 | Step G (shared packages) IN PROGRESS on branch feat/step-g-fixes; Step H NOT started |
+| P00: Foundation                          | In progress | 90  | 2027-01-01 | Step G (shared packages) IN PROGRESS on branch feat/step-g-fixes; Step H NOT started |
 | P01: Identity, Access & Tenancy          | Not started | 0   | —          | Depends on P00 Step H                                                                |
 | P02: Platform Services                   | Not started | 0   | —          | Depends on P01                                                                       |
 | P03: HR & Organization                   | Not started | 0   | —          | Depends on P02                                                                       |

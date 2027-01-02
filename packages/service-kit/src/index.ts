@@ -68,7 +68,9 @@ export type {
   OutboxPublisher,
   OutboxRepository,
 } from "./outbox.js";
-export { createEventEnvelope, outboxPublishProblem } from "./outbox.js";
+export { createEventEnvelope, outboxPublishProblem, publishOutboxBatch } from "./outbox.js";
+export { OUTBOX_COLUMNS, outboxCreateTableSql, outboxIndexSql } from "./outbox-schema.js";
+export type { OutboxColumn } from "./outbox-schema.js";
 
 /** Graceful shutdown utilities. */
 export type { ShutdownTask, ShutdownOptions } from "./shutdown.js";

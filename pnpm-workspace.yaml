@@ -106,10 +106,6 @@ minimumReleaseAgeExclude:
   - "conventional-changelog-angular@9.4.3"
   - "conventional-changelog-conventionalcommits@10.4.3"
   - "conventional-commits-parser@7.1.6"
-  # NestJS ValidationPipe dependencies (class-validator, class-transformer)
-  # Published within the 7-day cooldown; needed for ValidationPipe to work.
-  - "class-validator@0.14.1"
-  - "class-transformer@0.5.1"
   - "file-entry-cache@11.1.7"
   # NestJS 12.8.0: the framework is required by service-kit's framework export;
   # published within the 7-day cooldown and held at the pinned version.
