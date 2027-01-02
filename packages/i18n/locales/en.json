@@ -13,5 +13,6 @@
   "requiredField": "This field is required",
   "invalidInput": "Invalid input",
   "saveSuccess": "Changes saved successfully",
-  "deleteSuccess": "Item deleted successfully"
+  "deleteSuccess": "Item deleted successfully",
+  "copiedToClipboard": "Copied to clipboard"
 }

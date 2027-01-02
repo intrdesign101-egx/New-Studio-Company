@@ -13,5 +13,6 @@
   "requiredField": "هذا الحقل مطلوب",
   "invalidInput": "إدخال غير صالح",
   "saveSuccess": "تم الحفظ بنجاح",
-  "deleteSuccess": "تم الحذف بنجاح"
+  "deleteSuccess": "تم الحذف بنجاح",
+  "copiedToClipboard": "تم نسخ النص إلى الحافظة"
 }

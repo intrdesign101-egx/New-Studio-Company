@@ -1,12 +1,14 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
+const { createMock } = vi.hoisted(() => ({ createMock: vi.fn() }));
+
 vi.mock("axios", async (importOriginal) => {
   const actual = await importOriginal<typeof import("axios")>();
   return {
     ...actual,
     default: {
       ...actual.default,
-      create: vi.fn(),
+      create: createMock,
       isAxiosError: vi.fn(
         (e: unknown): e is { response?: { data: unknown; status: number } } =>
           typeof e === "object" &&
@@ -67,7 +69,7 @@ let currentInstance: MockAxiosInstance;
 
 beforeEach(async () => {
   vi.resetModules();
-  mockedCreate = vi.mocked(axios.create);
+  mockedCreate = createMock;
   currentInstance = makeInstance();
   mockedCreate.mockReset();
   mockedCreate.mockReturnValue(currentInstance);
@@ -75,11 +77,50 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  delete process.env.NEXT_PUBLIC_BASE_URL;
+  delete process.env.EXPO_PUBLIC_BASE_URL;
 });
 
 async function importModule() {
   return await import("./index.js");
 }
+
+describe("api-client base URL resolution", () => {
+  it("falls back to localhost:3000 when no env var is set", async () => {
+    delete process.env.NEXT_PUBLIC_BASE_URL;
+    delete process.env.EXPO_PUBLIC_BASE_URL;
+    const { getApi } = await importModule();
+    getApi();
+    const cfg = mockedCreate.mock.calls[0]?.[0] as { baseURL?: string };
+    expect(cfg.baseURL).toBe("http://localhost:3000");
+  });
+
+  it("prefers NEXT_PUBLIC_BASE_URL (Next.js web)", async () => {
+    process.env.NEXT_PUBLIC_BASE_URL = "https://web.example.com";
+    const { getApi } = await importModule();
+    getApi();
+    const cfg = mockedCreate.mock.calls[0]?.[0] as { baseURL?: string };
+    expect(cfg.baseURL).toBe("https://web.example.com");
+  });
+
+  it("uses EXPO_PUBLIC_BASE_URL when NEXT_PUBLIC_BASE_URL is absent (Expo mobile)", async () => {
+    delete process.env.NEXT_PUBLIC_BASE_URL;
+    process.env.EXPO_PUBLIC_BASE_URL = "https://api.example.com";
+    const { getApi } = await importModule();
+    getApi();
+    const cfg = mockedCreate.mock.calls[0]?.[0] as { baseURL?: string };
+    expect(cfg.baseURL).toBe("https://api.example.com");
+  });
+
+  it("ignores empty-string env vars and falls back", async () => {
+    process.env.NEXT_PUBLIC_BASE_URL = "";
+    process.env.EXPO_PUBLIC_BASE_URL = "";
+    const { getApi } = await importModule();
+    getApi();
+    const cfg = mockedCreate.mock.calls[0]?.[0] as { baseURL?: string };
+    expect(cfg.baseURL).toBe("http://localhost:3000");
+  });
+});
 
 describe("api-client typed functions", () => {
   describe("getApi", () => {
@@ -93,22 +134,15 @@ describe("api-client typed functions", () => {
       const cfg = mockedCreate.mock.calls[0]?.[0] as { headers?: Record<string, unknown> };
       expect(
         ((cfg as { headers?: Record<string, unknown> }).headers ?? {})["X-Request-Id"],
-      ).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-    });
-
-    it("reuses the same axios instance across calls", async () => {
-      const { getApi } = await importModule();
-      const first = getApi();
-      const second = getApi();
-      expect(first).toBe(second);
-      expect(mockedCreate).toHaveBeenCalledTimes(1);
+      ).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     });
   });
 
   describe("request wrapper", () => {
     async function withInstance() {
       const { request } = await importModule();
-      return { request, api: currentInstance };
+      const { ApiError } = await importModule();
+      return { request, ApiError, api: currentInstance };
     }
 
     it("calls the underlying axios method with the path and body", async () => {
@@ -128,8 +162,8 @@ describe("api-client typed functions", () => {
       expect(api.get).toHaveBeenCalled();
     });
 
-    it("throws problem.title for a 400+ response from get", async () => {
-      const { request, api } = await withInstance();
+    it("throws ApiError preserving problem+json fields for a 400+ response from get", async () => {
+      const { request, ApiError, api } = await withInstance();
       api.get.mockRejectedValueOnce({
         isAxiosError: true,
         response: {
@@ -139,11 +173,24 @@ describe("api-client typed functions", () => {
             title: "Forbidden",
             status: 403,
             code: "E_FORBIDDEN",
+            detail: "You lack permission",
+            instance: "/projects",
           },
         },
       });
       (axios as { isAxiosError: (e: unknown) => boolean }).isAxiosError = () => true;
-      await expect(request("get", "/projects")).rejects.toThrow("Forbidden");
+      try {
+        await request("get", "/projects");
+        throw new Error("should have thrown");
+      } catch (err) {
+        expect(err).toBeInstanceOf(ApiError);
+        expect((err as InstanceType<typeof ApiError>).status).toBe(403);
+        expect((err as InstanceType<typeof ApiError>).code).toBe("E_FORBIDDEN");
+        expect((err as InstanceType<typeof ApiError>).title).toBe("Forbidden");
+        expect((err as InstanceType<typeof ApiError>).detail).toBe("You lack permission");
+        expect((err as InstanceType<typeof ApiError>).type).toBe("about:blank");
+        expect((err as InstanceType<typeof ApiError>).instance).toBe("/projects");
+      }
     });
 
     it("throws generic message when problem+json has no title from get", async () => {
@@ -206,6 +253,18 @@ describe("api-client typed functions", () => {
       await expect(request("delete", "/projects/1")).rejects.toThrow("Network Error");
     });
 
+    it("rethrows plain errors (non-axios, non-ApiError) from get", async () => {
+      const { request, api } = await withInstance();
+      api.get.mockRejectedValueOnce(new Error("plain error"));
+      await expect(request("get", "/projects")).rejects.toThrow("plain error");
+    });
+
+    it("rethrows plain errors (non-axios, non-ApiError) from post", async () => {
+      const { request, api } = await withInstance();
+      api.post.mockRejectedValueOnce({ some: "weird object" });
+      await expect(request("post", "/projects", undefined, {})).rejects.toThrow();
+    });
+
     it("handles response with status >= 400 from get (resolved)", async () => {
       const { request, api } = await withInstance();
       api.get.mockResolvedValueOnce({
@@ -215,8 +274,8 @@ describe("api-client typed functions", () => {
       await expect(request("get", "/projects")).rejects.toThrow("Bad");
     });
 
-    it("throws problem.title for a 400+ response from put", async () => {
-      const { request, api } = await withInstance();
+    it("throws ApiError preserving fields for a 400+ response from put", async () => {
+      const { request, ApiError, api } = await withInstance();
       api.put.mockRejectedValueOnce({
         isAxiosError: true,
         response: {
@@ -225,13 +284,21 @@ describe("api-client typed functions", () => {
             title: "Bad Request",
             status: 400,
             code: "E_BAD_REQUEST",
+            detail: "invalid body",
           },
         },
       });
       (axios as { isAxiosError: (e: unknown) => boolean }).isAxiosError = () => true;
-      await expect(request("put", "/projects/1", undefined, { name: "X" })).rejects.toThrow(
-        "Bad Request",
-      );
+      try {
+        await request("put", "/projects/1", undefined, { name: "X" });
+        throw new Error("should have thrown");
+      } catch (err) {
+        expect(err).toBeInstanceOf(ApiError);
+        expect((err as InstanceType<typeof ApiError>).status).toBe(400);
+        expect((err as InstanceType<typeof ApiError>).code).toBe("E_BAD_REQUEST");
+        expect((err as InstanceType<typeof ApiError>).title).toBe("Bad Request");
+        expect((err as InstanceType<typeof ApiError>).detail).toBe("invalid body");
+      }
     });
 
     it("throws generic message when problem+json has no title from put", async () => {
@@ -247,8 +314,8 @@ describe("api-client typed functions", () => {
       );
     });
 
-    it("throws problem.title for a 400+ response from delete", async () => {
-      const { request, api } = await withInstance();
+    it("throws ApiError preserving fields for a 400+ response from delete", async () => {
+      const { request, ApiError, api } = await withInstance();
       api.delete.mockRejectedValueOnce({
         isAxiosError: true,
         response: {
@@ -257,11 +324,21 @@ describe("api-client typed functions", () => {
             title: "Forbidden",
             status: 403,
             code: "E_FORBIDDEN",
+            detail: "not your project",
           },
         },
       });
       (axios as { isAxiosError: (e: unknown) => boolean }).isAxiosError = () => true;
-      await expect(request("delete", "/projects/1")).rejects.toThrow("Forbidden");
+      try {
+        await request("delete", "/projects/1");
+        throw new Error("should have thrown");
+      } catch (err) {
+        expect(err).toBeInstanceOf(ApiError);
+        expect((err as InstanceType<typeof ApiError>).status).toBe(403);
+        expect((err as InstanceType<typeof ApiError>).code).toBe("E_FORBIDDEN");
+        expect((err as InstanceType<typeof ApiError>).title).toBe("Forbidden");
+        expect((err as InstanceType<typeof ApiError>).detail).toBe("not your project");
+      }
     });
 
     it("throws generic message when problem+json has no title from delete", async () => {

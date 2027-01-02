@@ -5,7 +5,7 @@
  * service's `db/` (L5); this module defines the event envelope, the outbox
  * row shape, and the publisher contract.
  */
-import type { ProblemDetails } from "@neo-studio/contracts";
+import { problemJson, type ProblemDetails } from "@neo-studio/contracts";
 
 /** Event envelope (see docs/03-architecture/EVENTS.md). */
 export interface EventEnvelope<TPayload> {
@@ -80,11 +80,48 @@ export function createEventEnvelope<TPayload>(options: {
 
 /** Build a problem+json body for an outbox publish failure (log-safe, no stack). */
 export function outboxPublishProblem(detail: string): ProblemDetails {
-  return {
-    type: "about:blank",
-    title: "Outbox Publish Failed",
-    status: 502,
-    code: "OUTBOX_PUBLISH_FAILED",
-    detail,
-  };
+  return problemJson(502, "OUTBOX_PUBLISH_FAILED", "Outbox Publish Failed", { detail });
+}
+
+/** Publish a batch of unpublished outbox rows via the publisher port.
+ *
+ * `producer` is the service name written into the event envelope's
+ * `producer` field (must be the real service name, never a placeholder).
+ */
+export async function publishOutboxBatch(
+  repository: OutboxRepository,
+  publisher: OutboxPublisher,
+  producer: string,
+  limit = 50,
+): Promise<OutboxPublishResult> {
+  const rows = await repository.fetchUnpublished(limit);
+  let published = 0;
+  let failed = 0;
+  const errors: string[] = [];
+  const publishedIds: string[] = [];
+  for (const row of rows) {
+    try {
+      const envelope: EventEnvelope<unknown> = {
+        id: row.id,
+        type: row.eventType,
+        version: row.eventVersion,
+        occurredAt: row.occurredAt,
+        correlationId: row.correlationId,
+        producer,
+        payload: row.payload,
+      };
+      await publisher.publish(envelope);
+      publishedIds.push(row.id);
+      published++;
+    } catch (err) {
+      failed++;
+      const msg = err instanceof Error ? err.message : String(err);
+      errors.push(msg);
+      await repository.markFailed(row.id, msg);
+    }
+  }
+  if (publishedIds.length > 0) {
+    await repository.markPublished(publishedIds);
+  }
+  return { published, failed, errors };
 }

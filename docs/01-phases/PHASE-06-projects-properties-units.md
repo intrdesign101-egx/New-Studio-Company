@@ -15,7 +15,7 @@ Deliver the first part of the `projects` service: projects from approved contrac
 - Rooms inside a unit, each with a stable Room ID, area and dimensions when available
 - Configurable finishing-stage templates and stages per unit and room
 - Execution schedule
-- Project budget (integer minor units or numeric(19,4) per ADR-0013)
+- Project budget (EGP pounds decimal strings, numeric(19,4) per ADR-0013)
 - Tasks with description, dates, priority, instructions and assignee
 - Assignment of the responsible engineer and team to projects and units
 - Project and unit status tracking

@@ -2,7 +2,7 @@
   "name": "@neo-studio/service-kit",
   "version": "0.0.0",
   "private": true,
-  "description": "Shared service infrastructure: config validation, request context, problem+json filter, idempotency helpers.",
+  "description": "Shared service infrastructure: config validation, request context, problem+json filter, idempotency helpers, and (separate export) NestJS bootstrap.",
   "license": "UNLICENSED",
   "type": "module",
   "main": "dist/index.js",
@@ -11,6 +11,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./framework": {
+      "types": "./dist/framework/index.d.ts",
+      "import": "./dist/framework/index.js"
     }
   },
   "scripts": {
@@ -21,7 +25,18 @@
   },
   "dependencies": {
     "@neo-studio/contracts": "workspace:*",
-    "zod": "4.6.7"
+    "@nestjs/common": "12.8.0",
+    "@nestjs/core": "12.8.0",
+    "@nestjs/platform-fastify": "12.8.0",
+    "@nestjs/terminus": "12.2.1",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.14.1",
+    "nestjs-pino": "5.3.2",
+    "pino": "10.4.0",
+    "pino-http": "11.0.0",
+    "reflect-metadata": "0.2.2",
+    "zod": "4.6.7",
+    "rxjs": "7.8.2"
   },
   "devDependencies": {
     "@neo-studio/config-typescript": "workspace:*",

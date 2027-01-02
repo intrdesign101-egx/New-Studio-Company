@@ -43,52 +43,38 @@ export const ProblemDetailsSchema = z.object({
   instance: z.string().optional(),
 });
 
-/** Money represented as integer minor units (ADR-0013). */
-export type Money = bigint;
+/** Money represented as an EGP-pounds decimal string with 2 decimal places (ADR-0013, owner-approved override). */
+export type Money = string;
 
-/** Parse a Money value from a numeric string (minor units). */
+/** Parse a Money value from a decimal string (EGP pounds, 2 decimals). */
 export function parseMoney(input: string): Money {
-  if (!/^-?\d+$/.test(input)) {
-    throw new Error("Money must be an integer string of minor units");
+  if (!/^-?\d+(\.\d{1,2})?$/.test(input)) {
+    throw new Error("Money must be a decimal string in EGP pounds");
   }
-  return BigInt(input);
+  const d = new Decimal(input);
+  return d.toFixed(MONEY_SCALE);
 }
 
-/** Format a Money value as a string of minor units. */
+/** Format a Money value as a decimal string (EGP pounds, 2 decimals). */
 export function formatMoney(m: Money): string {
-  return m.toString();
+  return parseMoney(m); // validates and returns canonical
 }
 
-/** Minor units per major unit (EGP piastres). */
-export const MONEY_SCALE = 100;
+/** Decimal places for money (EGP pounds). */
+export const MONEY_SCALE = 2;
 
-/** Convert a numeric(19,4) major-unit value to Money (minor units) with half-up rounding (away from zero on halves).
- *  Uses decimal.js for exact arithmetic — never floating point. */
-export function roundMoney(amount: number | string | Decimal): Money {
+/** Round an amount to 2 decimal places using half-up (away from zero on halves). Returns a Money decimal string. */
+export function roundMoney(amount: string | Decimal): Money {
   const d = amount instanceof Decimal ? amount : new Decimal(amount);
-  // major -> minor: multiply by scale, then half-up round to integer
-  const minor = d.mul(MONEY_SCALE).toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
-  return BigInt(minor.toFixed(0));
+  const rounded = d.toDecimalPlaces(MONEY_SCALE, Decimal.ROUND_HALF_UP);
+  return rounded.toFixed(MONEY_SCALE);
 }
 
-/** Convert a numeric(19,4) major-unit value to minor units string (for DB numeric(19,4) -> minor). */
-export function majorToMinor(major: string | number | Decimal): string {
-  const d = major instanceof Decimal ? major : new Decimal(major);
-  const minor = d.mul(MONEY_SCALE).toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
-  return minor.toFixed(0);
-}
-
-/** Convert minor units (Money/bigint) to a numeric(19,4) major-unit string. */
-export function minorToMajor(minor: bigint | string): string {
-  const d = new Decimal(minor.toString()).div(MONEY_SCALE);
-  return d.toFixed(4);
-}
-
-/** Zod schema for Money (integer string of minor units). */
+/** Zod schema for Money (decimal string, 2 decimals). Rejects JS numbers. */
 export const MoneySchema = z
   .string()
-  .regex(/^-?\d+$/, "Money must be an integer string of minor units")
-  .transform((val) => BigInt(val));
+  .regex(/^-?\d+(\.\d{1,2})?$/, "Money must be a decimal string in EGP pounds")
+  .transform((val) => new Decimal(val).toFixed(MONEY_SCALE));
 
 /** A UUIDv7 identifier. */
 export type Id = string;
@@ -137,23 +123,27 @@ export const CursorPaginationInputSchema = z.object({
   limit: z.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
 });
 
-/** Build a cursor-paginated result from items, input and total count. */
+/** Build a cursor-paginated result from a fetched page of rows.
+ *
+ * Keyset pagination contract: the caller fetches `limit + 1` rows starting at
+ * the cursor offset and passes them here. The extra row (if present) signals
+ * `has_more`; it is never part of the returned page. This avoids the
+ * offset-slicing bug where page 2+ returned an empty array because the slice
+ * window was computed against the full collection instead of the fetched page.
+ */
 export function paginateCursor<T>(
   items: ReadonlyArray<T>,
   input: { readonly cursor?: string; readonly limit?: number },
-  total: number,
+  _total?: number,
 ): CursorPaginationOutput<T> {
   const { cursor, limit } = CursorPaginationInputSchema.parse(input);
   let offset = 0;
   if (cursor !== undefined) {
     offset = Number(atob(cursor));
   }
-  const data = items.slice(offset, offset + limit);
-  const nextOffset = offset + limit;
-  // has_more is true only when a full page came back AND there is still data after it.
-  // An empty page (offset past the end of a short/stale result set) must never set
-  // has_more, otherwise a client looping on the cursor never terminates.
-  const hasMore = data.length === limit && nextOffset < total;
+  const hasMore = items.length > limit;
+  const data = items.slice(0, limit);
+  const nextOffset = offset + data.length;
   const next_cursor = hasMore ? btoa(String(nextOffset)) : null;
   return { data, next_cursor, has_more: hasMore };
 }

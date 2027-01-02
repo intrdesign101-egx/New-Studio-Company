@@ -19,7 +19,7 @@ This file contains all domain-specific terms referenced across the three applica
 | ------------------- | --------------------------------------------------------------------------------- | ------------------- |
 | E.164 phones        | International phone format: +20 followed by national number                       | CLAUDE.md           |
 | Arabic-Indic digits | Eastern Arabic numerals (٠١٢٣٤٥٦٧٨٩); accepted on input and normalized            | CLAUDE.md           |
-| numeric(19,4)       | Database precision for money amounts; integer minor units or decimal              | ADR-0013, CLAUDE.md |
+| numeric(19,4)       | Database precision for money amounts; decimal EGP pounds                          | ADR-0013, CLAUDE.md |
 | Banker's rounding   | Rounding mode that rounds to nearest even number; used for financial calculations | CLAUDE.md           |
 
 ## Localization & Display
@@ -32,11 +32,11 @@ This file contains all domain-specific terms referenced across the three applica
 
 ## Money & Finance
 
-| Term                       | Definition                                                        | Reference |
-| -------------------------- | ----------------------------------------------------------------- | --------- |
-| Money: integer minor units | Amounts stored as smallest currency unit (e.g., piasters for EGP) | CLAUDE.md |
-| Money: numeric(19,4)       | Alternative money representation with 4 decimal places            | CLAUDE.md |
-| Banker's rounding          | Rounding rule defined once in packages/contracts and tested       | CLAUDE.md |
+| Term                      | Definition                                                   | Reference |
+| ------------------------- | ------------------------------------------------------------ | --------- |
+| Money: decimal EGP pounds | Amounts stored as decimal strings with 2 places (EGP pounds) | CLAUDE.md |
+| Money: numeric(19,4)      | Alternative money representation with 4 decimal places       | CLAUDE.md |
+| Banker's rounding         | Rounding rule defined once in packages/contracts and tested  | CLAUDE.md |
 
 ## Security
 

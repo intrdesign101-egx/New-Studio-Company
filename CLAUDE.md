@@ -69,7 +69,7 @@ This file is the session contract. Read it, then work only on `docs/05-status/NE
 - Strict TypeScript; no `any`, no `as unknown as`, no non-null `!` to dodge types, no `@ts-ignore`, no blanket `eslint-disable`.
 - Zod at every boundary; parameterised queries only; never string-concatenate SQL.
 - RFC 9457 problem+json errors; no internal leakage to clients; correlation id on every request.
-- Money: integer minor units or `numeric(19,4)` per ADR-0013; rounding rules defined once in `packages/contracts` and tested.
+- Money: EGP pounds as decimal strings ("135.00"), 2 decimals, `numeric(19,4)` in DB, `decimal.js` exact arithmetic, half-up rounding (ADR-0013 owner-approved override; no minor units/piastres, no JS numbers). Rounding rules defined once in `packages/contracts` and tested.
 - UTC storage, Africa/Cairo display, E.164 phones (`+20`), Arabic-Indic digits accepted on input and normalised.
 - RTL: `dir="rtl"` driven by locale, logical CSS properties (`ms-*`, `ps-*`, `start`/`end`), never `ml/pl` for directional spacing. Design tokens only (`cn`/`cva`).
 - No relative imports across workspace packages — use package `exports`.

@@ -9,8 +9,9 @@
 
 ## Money
 
-- Store money as **integer minor units** (piastres for EGP) or `numeric(19,4)`. Floating point (`real`/`double precision`) is forbidden for money.
-- Rounding rules are defined once in `packages/contracts` (money utilities + DB constraints) and are tested; rounding is **half-up** (away from zero on halves) for EGP piastres, e.g. `roundMoney(100.5)` → `101`, `roundMoney(-50.5)` → `-51`. **Pending owner confirmation**: the half-up vs banker's decision is recorded in ADR-0013 but needs explicit owner sign-off before production use — flagged as assumption pending owner confirmation.
+- Store money as **decimal strings in EGP pounds** (e.g. `"135.00"`), always 2 decimal places. Persisted as `numeric(19,4)`. Floating point (`real`/`double precision`) is forbidden for money; arithmetic uses `decimal.js` (exact) in `packages/contracts`.
+- Rounding rules are defined once in `packages/contracts` (money utilities + DB constraints) and are tested; rounding is **half-up** (away from zero on halves), e.g. `roundMoney("135.00")` → `"135.00"`, `14% VAT on 135.00` → `18.90`, total → `153.90`. **Pending owner confirmation**: half-up vs banker's recorded in ADR-0013.
+- Money is **never** represented as integer minor units, piastres, or JS numbers. APIs use decimal strings; the DB uses `numeric(19,4)`.
 - Finance enforces **double-entry bookkeeping**: every `journal_entry` has balanced `journal_lines` (debits = credits).
 - Journal entries are linked to source documents and are **append-only** — never edited or deleted.
 - A Purchase Request/Order is **not** an accounting expense; expense is recognised on invoice/accrual (ADR-0013).
@@ -485,6 +486,6 @@ erDiagram
 
 ## Open Decisions & Assumptions
 
-- **Money rounding (banker's vs half-up)**: assumed half-up for EGP piastres; to be confirmed in ADR-0013 — flagged as assumption pending owner confirmation.
+- **Money rounding (banker's vs half-up)**: half-up for EGP pounds (ADR-0013 owner-approved override); defined once in packages/contracts.
 - **Retention period for append-only audit/finance tables**: unspecified — recorded as an open decision in `GAPS_AND_OPEN_DECISIONS.md`.
 - **`updated_by` population**: assumed to be set from the authenticated request context at L2/L3; enforcement mechanism TBD.
