@@ -3,13 +3,13 @@ import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter } from "@nestjs/platform-fastify";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
-import { Module, ValidationPipe } from "@nestjs/common";
+import { Module } from "@nestjs/common";
 import { buildLoggerOptions, parseLogLevel } from "../logger.js";
 import { defaultProblemFilterOptions } from "../problem-filter.js";
 import { ensureCorrelationId } from "../request-context.js";
 import { ProblemExceptionFilter } from "./problem-exception-filter.js";
 import { IdempotencyInterceptor } from "./idempotency-interceptor.js";
-import { HealthController } from "./health.controller.js";
+import { createHealthController, type ReadinessProbe } from "./health.controller.js";
 
 export interface BootstrapOptions {
   readonly serviceName: string;
@@ -20,13 +20,15 @@ export interface BootstrapOptions {
   readonly environment?: "development" | "staging" | "production";
   readonly problemFilter?: boolean;
   readonly idempotency?: boolean;
+  /** Dependencies that `/health/ready` must reach (database, broker, ...). */
+  readonly readinessProbes?: readonly ReadinessProbe[];
 }
 
 const SAFE_REQUEST_ID = /^[A-Za-z0-9._-]{1,128}$/;
 
 /** Reuse the caller's request id when it is safe to log, otherwise create one. */
 function requestId(headers: Record<string, unknown>): string {
-  const incoming = headers["x-request-id"];
+  const incoming = headers["x-correlation-id"] ?? headers["x-request-id"];
   const safe: Record<string, string> =
     typeof incoming === "string" && SAFE_REQUEST_ID.test(incoming)
       ? { "x-request-id": incoming }
@@ -41,7 +43,7 @@ export async function bootstrapService(options: BootstrapOptions): Promise<NestF
 
   @Module({
     imports: [options.rootModule as never],
-    controllers: [HealthController],
+    controllers: [createHealthController(options.readinessProbes)],
   })
   class BootstrapModule {}
 
@@ -61,6 +63,7 @@ export async function bootstrapService(options: BootstrapOptions): Promise<NestF
     .getInstance()
     .addHook("onRequest", (request, reply, done) => {
       void reply.header("x-request-id", request.id);
+      void reply.header("x-correlation-id", request.id);
       done();
     });
 
@@ -72,14 +75,6 @@ export async function bootstrapService(options: BootstrapOptions): Promise<NestF
   if (options.idempotency !== false) {
     app.useGlobalInterceptors(new IdempotencyInterceptor());
   }
-
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
 
   app.enableShutdownHooks();
 

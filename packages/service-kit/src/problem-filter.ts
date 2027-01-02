@@ -42,8 +42,7 @@ export function toProblemDetails(err: unknown, statusOverride?: number): Problem
     return problemJson(err.status, err.code, err.title, options);
   }
 
-  // NestJS HttpException wraps a problem+json body created via problemJson.
-  // Preserve its real status/title/code instead of collapsing to INTERNAL_ERROR.
+  // NestJS HttpException: keep a problem body built by problemJson as it is.
   if (
     err !== null &&
     typeof err === "object" &&
@@ -60,45 +59,45 @@ export function toProblemDetails(err: unknown, statusOverride?: number): Problem
       "title" in response &&
       "code" in response
     ) {
-      const r = response as {
-        status: number;
-        title: string;
-        code: string;
-        detail?: string;
-        instance?: string;
-      };
+      const r = response as ProblemDetails;
       return problemJson(r.status, r.code, r.title, {
         ...(r.detail !== undefined ? { detail: r.detail } : {}),
         ...(r.instance !== undefined ? { instance: r.instance } : {}),
+        ...(r.invalidParams !== undefined ? { invalidParams: r.invalidParams } : {}),
       });
     }
-    const status = (err as { getStatus: () => number }).getStatus();
-    // Map common HTTP statuses to canonical problem codes/titles instead of
-    // leaking "HTTP_ERROR" / raw framework messages.
-    if (status === 404) {
-      return problemJson(404, "NOT_FOUND", "Not Found");
-    }
-    if (status === 409) {
-      return problemJson(409, "CONFLICT", "Conflict");
-    }
-    return problemJson(status, "HTTP_ERROR", (err as { message?: string }).message || "Http Error");
+    return canonicalProblem((err as { getStatus: () => number }).getStatus());
   }
 
-  // Fastify/NestJS route-not-found surfaces as an Error with statusCode 404.
+  // Fastify reports client errors (bad JSON, body too large, ...) with statusCode.
   if (err instanceof Error) {
     const statusCode = (err as { statusCode?: unknown }).statusCode;
-    if (statusCode === 404) {
-      return problemJson(404, "NOT_FOUND", "Not Found");
+    if (typeof statusCode === "number" && statusCode >= 400 && statusCode < 500) {
+      return canonicalProblem(statusCode);
     }
   }
 
-  // Known error types we can surface safely
-  if (err instanceof Error) {
-    return problemJson(defaultStatus, "INTERNAL_ERROR", "Internal Server Error");
-  }
-
-  // Unknown/primitive error
   return problemJson(defaultStatus, "INTERNAL_ERROR", "Internal Server Error");
+}
+
+const CANONICAL: Readonly<Record<number, readonly [code: string, title: string]>> = {
+  400: ["INVALID_INPUT", "Invalid Input"],
+  401: ["UNAUTHENTICATED", "Unauthenticated"],
+  403: ["FORBIDDEN", "Forbidden"],
+  404: ["NOT_FOUND", "Not Found"],
+  409: ["CONFLICT", "Conflict"],
+  413: ["PAYLOAD_TOO_LARGE", "Payload Too Large"],
+  415: ["UNSUPPORTED_MEDIA_TYPE", "Unsupported Media Type"],
+  422: ["UNPROCESSABLE", "Unprocessable"],
+  429: ["TOO_MANY_REQUESTS", "Too Many Requests"],
+};
+
+/** Fixed code and title per status, so framework messages never reach the client. */
+function canonicalProblem(status: number): ProblemDetails {
+  const known = CANONICAL[status];
+  if (known) return problemJson(status, known[0], known[1]);
+  if (status >= 500) return problemJson(status, "INTERNAL_ERROR", "Internal Server Error");
+  return problemJson(status, "HTTP_ERROR", "Request Failed");
 }
 
 /** Filter options for the problem filter. */

@@ -15,7 +15,7 @@ describe("Button component", () => {
 
   it("renders destructive variant", () => {
     const html = renderToString(<Button variant="destructive">Delete</Button>);
-    expect(html).toContain("bg-red-500 text-white hover:bg-red-600");
+    expect(html).toContain("bg-danger-500 text-white hover:bg-danger-600");
   });
 
   it("renders outline variant", () => {

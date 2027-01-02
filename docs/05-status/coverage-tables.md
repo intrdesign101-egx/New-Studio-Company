@@ -49,7 +49,7 @@ This document maps all §3.2 phase scope, §2.5 production-readiness, and TRACEA
 | ERP Company Requirements | `ERP_COMPANY.md`  | 46                   | 9                                | Phases 1-9    | PHASE-01 through PHASE-13 |
 | Customer App Sections    | `CUSTOMER_APP.md` | 64                   | 20                               | Phases 1-12   | PHASE-01 through PHASE-12 |
 | Engineer App Sections    | `ENGINEER_APP.md` | 44                   | 22                               | Phases 1-13   | PHASE-01 through PHASE-13 |
-| **Total**                | —                 | **154**              | **51**                           | —             | —                         |
+| **Total**                | —                 | **154**              | **58**                           | —             | —                         |
 
 #### ERP Company Requirements Mapping (9 headings → phases 1-9)
 
@@ -189,11 +189,11 @@ This document maps all §3.2 phase scope, §2.5 production-readiness, and TRACEA
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Total §3.2 Phase Scope entries                                 | 16 (Phases 00–15)                                                                                                                                                                                                                                             |
 | Total §2.5 Production-Readiness Items                          | 12                                                                                                                                                                                                                                                            |
-| Total TRACEABILITY Requirement Headings                        | 51 (9 ERP + 20 Customer + 22 Engineer headings)                                                                                                                                                                                                               |
+| Total TRACEABILITY Requirement Headings                        | 58 (16 ERP + 20 Customer + 22 Engineer headings)                                                                                                                                                                                                              |
 | Phase files with acceptance criteria matching in-scope bullets | 16 (PHASE-00: 11/11, PHASE-01: 11/11, PHASE-02: 7/7, PHASE-03: 8/8, PHASE-04: 7/7, PHASE-05: 8/8, PHASE-06: 8/8, PHASE-07: 5/5, PHASE-08: 7/7, PHASE-09: 10/10, PHASE-10: 7/7, PHASE-11: 7/7, PHASE-12: 9/9, PHASE-13: 7/7, PHASE-14: 12/12, PHASE-15: 11/11) |
 | Phase files partially covered                                  | 0 (all phases have acceptance criteria counts matching §3.2 in-scope bullets)                                                                                                                                                                                 |
 | Coverage gap: §2.5 items mapped to phase files                 | All 12 items mapped                                                                                                                                                                                                                                           |
-| Coverage gap: TRACEABILITY headings mapped                     | 100% (51/51 headings mapped)                                                                                                                                                                                                                                  |
+| Coverage gap: TRACEABILITY headings mapped                     | 100% (58/58 headings mapped)                                                                                                                                                                                                                                  |
 
 ## Next Steps for Coverage
 

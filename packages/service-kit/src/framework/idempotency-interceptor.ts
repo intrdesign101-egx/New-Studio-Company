@@ -10,6 +10,7 @@ import { switchMap } from "rxjs";
 
 import {
   InMemoryIdempotencyStore,
+  type IdempotencyStore,
   hashPayload,
   isValidIdempotencyKey,
   idempotencyConflictProblem,
@@ -35,13 +36,13 @@ export function scopeIdempotencyKey(
 }
 
 export interface IdempotencyInterceptorOptions {
-  readonly store?: InMemoryIdempotencyStore;
+  readonly store?: IdempotencyStore;
   readonly headerNames?: readonly string[];
   readonly skipSafeMethods?: boolean;
 }
 
 export class IdempotencyInterceptor implements NestInterceptor {
-  private readonly store: InMemoryIdempotencyStore;
+  private readonly store: IdempotencyStore;
   private readonly headerNames: readonly string[];
   private readonly skipSafeMethods: boolean;
 

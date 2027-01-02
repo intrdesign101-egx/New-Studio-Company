@@ -11,20 +11,20 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./preset": "./preset.js"
   },
   "dependencies": {
     "tailwindcss": "3.4.17",
-    "nativewind": "4.2.7",
-    "react": "19.0.0",
-    "react-dom": "19.0.0"
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@neo-studio/config-typescript": "workspace:*",
     "@neo-studio/config-eslint": "workspace:*",
     "@types/node": "24.12.0",
-    "@types/react": "19.0.0",
-    "@types/react-dom": "19.0.0",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
     "postcss": "8.5.10",
     "autoprefixer": "10.4.10",
     "vitest": "4.1.12",

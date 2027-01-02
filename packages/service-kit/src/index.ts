@@ -40,7 +40,7 @@ export {
 } from "./problem-filter.js";
 
 /** Idempotency utilities. */
-export type { IdempotencyRecord, IdempotencyResult } from "./idempotency.js";
+export type { IdempotencyRecord, IdempotencyResult, IdempotencyStore } from "./idempotency.js";
 export {
   InMemoryIdempotencyStore,
   hashPayload,

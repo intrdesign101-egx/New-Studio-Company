@@ -8,19 +8,23 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
-    "react-native": "0.89.0",
-    "expo": "58.0.0",
-    "expo-router": "58.1.2",
+    "react-native": "catalog:",
+    "expo": "catalog:",
+    "expo-router": "catalog:",
     "nativewind": "4.2.7",
-    "@neo-studio/i18n": "workspace:*"
+    "@neo-studio/i18n": "workspace:*",
+    "react": "catalog:"
   },
   "devDependencies": {
     "@neo-studio/config-typescript": "workspace:*",
     "@neo-studio/config-eslint": "workspace:*",
     "@types/node": "24.12.0",
-    "metro-react-native-babel-preset": "0.77.0",
     "vitest": "4.1.12",
-    "@vitest/coverage-v8": "4.1.12"
+    "@vitest/coverage-v8": "4.1.12",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "react-dom": "catalog:",
+    "jsdom": "^26.0.0"
   },
   "scripts": {
     "lint": "oxlint --type-aware",

@@ -17,7 +17,7 @@ export interface ServiceConfig {
 export const ServiceConfigSchema = z.object({
   apiUrl: z.string().url(),
   environment: z.enum(["development", "staging", "production"]),
-  port: z.number().int().min(1).max(65535).default(3000),
+  port: z.coerce.number().int().min(1).max(65535).default(3000),
   logLevel: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 

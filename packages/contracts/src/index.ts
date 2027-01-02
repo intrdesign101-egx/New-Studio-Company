@@ -15,21 +15,48 @@ export interface ProblemDetails {
   readonly detail?: string;
   readonly instance?: string;
   readonly code: string;
+  readonly invalidParams?: ReadonlyArray<InvalidParam>;
 }
+
+export interface InvalidParam {
+  readonly name: string;
+  readonly reason: string;
+}
+
+/** `type` URIs from the errors catalogue in API_STANDARDS.md. */
+const ERROR_TYPE_BASE = "https://api.neo-studio.com/errors/";
+const ERROR_TYPES: Readonly<Record<number, string>> = {
+  400: "invalid-input",
+  401: "unauthenticated",
+  403: "forbidden",
+  404: "not-found",
+  409: "conflict",
+  422: "unprocessable",
+  429: "too-many-requests",
+  500: "internal",
+};
 
 /** Build a deterministic problem+json body (RFC 9457) without leaking internals. */
 export function problemJson(
   status: number,
   code: string,
   title: string,
-  options: { readonly detail?: string; readonly instance?: string } = {},
+  options: {
+    readonly detail?: string;
+    readonly instance?: string;
+    readonly invalidParams?: ReadonlyArray<InvalidParam>;
+  } = {},
 ): ProblemDetails {
-  const base: ProblemDetails = { type: "about:blank", title, status, code };
-  if (options.detail === undefined && options.instance === undefined) return base;
+  const slug = ERROR_TYPES[status];
+  const type = slug === undefined ? "about:blank" : `${ERROR_TYPE_BASE}${slug}`;
   return {
-    ...base,
+    type,
+    title,
+    status,
+    code,
     ...(options.instance === undefined ? {} : { instance: options.instance }),
     ...(options.detail === undefined ? {} : { detail: options.detail }),
+    ...(options.invalidParams === undefined ? {} : { invalidParams: options.invalidParams }),
   };
 }
 
@@ -41,6 +68,15 @@ export const ProblemDetailsSchema = z.object({
   code: z.string().min(1),
   detail: z.string().optional(),
   instance: z.string().optional(),
+  invalidParams: z.array(z.object({ name: z.string(), reason: z.string() })).optional(),
+});
+
+/** Body of `/health/live` and `/health/ready`. */
+export const HealthStatusSchema = z.object({
+  status: z.enum(["ok", "degraded", "unhealthy"]),
+  version: z.string(),
+  uptimeSeconds: z.number().int().min(0),
+  checks: z.record(z.string(), z.enum(["ok", "degraded", "unhealthy"])),
 });
 
 /** Decimal string with at most 15 integer digits, so it fits `numeric(19,4)`. */
@@ -130,9 +166,9 @@ export const CursorPaginationInputSchema = z.object({
   limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
 });
 
-/** Build a cursor-paginated result from a fetched page of rows.
+/** Build an offset-cursor page from rows fetched for it.
  *
- * Keyset pagination contract: the caller fetches `limit + 1` rows starting at
+ * The caller fetches `limit + 1` rows starting at
  * the cursor offset and passes them here. The extra row (if present) signals
  * `has_more`; it is never part of the returned page. This avoids the
  * offset-slicing bug where page 2+ returned an empty array because the slice
