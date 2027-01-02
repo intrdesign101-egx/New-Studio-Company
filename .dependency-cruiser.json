@@ -33,7 +33,7 @@
         "path": "services/[^/]+/src/business/(?!domain/)"
       },
       "to": {
-        "path": "services/[^/]+/src/db/"
+        "path": "services/[^/]+/db/"
       }
     },
     {
@@ -113,7 +113,7 @@
         "path": "services/[^/]+/src/business/domain/"
       },
       "to": {
-        "path": "services/[^/]+/src/db/"
+        "path": "services/[^/]+/db/"
       }
     },
     {
@@ -134,6 +134,60 @@
       },
       "to": {
         "path": "services/[^/]+/src/"
+      }
+    },
+    {
+      "name": "api-may-not-import-data",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/src/api/"
+      },
+      "to": {
+        "path": "services/[^/]+/src/data/"
+      }
+    },
+    {
+      "name": "domain-may-not-import-use-cases",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/src/business/domain/"
+      },
+      "to": {
+        "path": "services/[^/]+/src/business/(?!domain/)"
+      }
+    },
+    {
+      "name": "business-may-not-import-framework-or-io",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/src/business/",
+        "pathNot": "\\.test\\.ts$"
+      },
+      "to": {
+        "path": "(^|node_modules/)(@nestjs/|fastify|drizzle-orm|pg($|/)|ioredis|redis($|/)|amqplib|axios)"
+      }
+    },
+    {
+      "name": "business-may-not-import-node-io",
+      "severity": "error",
+      "from": {
+        "path": "services/[^/]+/src/business/",
+        "pathNot": "\\.test\\.ts$"
+      },
+      "to": {
+        "dependencyTypes": ["core"],
+        "path": "^(node:)?(fs|net|http|https|http2|child_process|dgram|tls|dns)($|/)"
+      }
+    },
+    {
+      "name": "services-may-not-import-each-other",
+      "severity": "error",
+      "from": {
+        "path": "^services/([^/]+)/"
+      },
+      "to": {
+        "path": "^services/",
+        "pathNot": "^services/$1/"
       }
     }
   ]

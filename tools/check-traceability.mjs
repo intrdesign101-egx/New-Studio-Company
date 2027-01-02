@@ -40,6 +40,9 @@ export function extractHeadings(filePath) {
   for (const rawLine of content.split("\n")) {
     const line = rawLine.trim();
     if (!line) continue;
+    // Section headings are bold in the converted files; bare numbered lines are
+    // list items inside a section (same rule as check-docs.mjs).
+    if (!line.includes("**")) continue;
     // Unescape markdown escapes first, then strip all bold markers (possibly multiple **...** groups)
     let text = normalizeText(line);
     text = text.replace(/\*\*/g, "").trim();

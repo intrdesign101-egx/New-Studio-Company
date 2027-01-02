@@ -8,9 +8,9 @@ corresponding phases (P00–P15), per `BOOTSTRAP_PROMPT.md` §3.2 phase scope ma
 Extraction counts (verified by `tools/check-traceability.mjs`):
 
 - ERP_COMPANY.md: 16 headings
-- CUSTOMER_APP.md: 30 headings
-- ENGINEER_APP.md: 37 headings
-- TOTAL: 83 headings
+- CUSTOMER_APP.md: 20 headings
+- ENGINEER_APP.md: 22 headings
+- TOTAL: 58 headings
 
 A heading may list multiple phases when §3.2 or a phase file distributes it across phases.
 `P11` (Engineer App — all 22 sections) and `P12` (Customer App — all sections) are the
@@ -52,20 +52,10 @@ section's logic.
 | 1. الرئيسية – Home Dashboard                                | Phase 12, Phase 13           |
 | 2. وحدتي والعرض ثلاثي الأبعاد – My Property & 3D View       | Phase 06, Phase 12           |
 | 3. مراحل التشطيب – Project Progress                         | Phase 07, Phase 12           |
-| 1. أعمال التأسيس.                                           | Phase 01, Phase 12           |
-| 2. أعمال الكهرباء.                                          | Phase 01, Phase 12           |
-| 3. أعمال السباكة.                                           | Phase 01, Phase 12           |
-| 4. أعمال المحارة.                                           | Phase 01, Phase 12           |
-| 5. أعمال العزل.                                             | Phase 01, Phase 12           |
-| 6. أعمال الأرضيات.                                          | Phase 01, Phase 12           |
-| 7. أعمال الدهانات.                                          | Phase 01, Phase 12           |
-| 8. أعمال النجارة.                                           | Phase 01, Phase 12           |
-| 9. التركيبات النهائية.                                      | Phase 01, Phase 12           |
-| 10. المراجعة والاستلام.                                     | Phase 01, Phase 12           |
-| 4. التكاليف والمدفوعات – Costs & Payments                   | Phase 04, Phase 09, Phase 12 |
+| 4. التكاليف والمدفوعات – Costs & Payments                   | Phase 09, Phase 12           |
 | 5. المستندات – Documents                                    | Phase 12                     |
-| 6. خدمة العملاء – Customer Service                          | Phase 05, Phase 10, Phase 12 |
-| 7. الاستلام – Handover                                      | Phase 01, Phase 10, Phase 12 |
+| 6. خدمة العملاء – Customer Service                          | Phase 10, Phase 12           |
+| 7. الاستلام – Handover                                      | Phase 10, Phase 12           |
 | 8. الضمان والصيانة – Warranty & Maintenance                 | Phase 10, Phase 12           |
 | 9. الإشعارات – Notifications Center                         | Phase 02, Phase 12           |
 | 10. المواعيد والزيارات – Appointments & Visits              | Phase 02, Phase 10, Phase 12 |
@@ -85,21 +75,6 @@ section's logic.
 | 6. Unit Details — تفاصيل الوحدة                                         | Phase 06, Phase 11           |
 | 7. Rooms Management — إدارة الغرف                                       | Phase 06, Phase 11           |
 | 8. Finishing Stages — مراحل التشطيب                                     | Phase 07, Phase 11           |
-| 1. أعمال التكسير والتجهيز.                                              | Phase 07, Phase 11           |
-| 2. أعمال المباني والمحارة.                                              | Phase 07, Phase 11           |
-| 3. أعمال العزل.                                                         | Phase 07, Phase 11           |
-| 4. أعمال الكهرباء.                                                      | Phase 07, Phase 11           |
-| 5. أعمال السباكة.                                                       | Phase 07, Phase 11           |
-| 6. أعمال التكييف والتأسيسات.                                            | Phase 07, Phase 11           |
-| 7. أعمال الأرضيات والسيراميك.                                           | Phase 07, Phase 11           |
-| 8. أعمال الجبس والأسقف.                                                 | Phase 07, Phase 11           |
-| 9. أعمال الدهانات.                                                      | Phase 07, Phase 11           |
-| 10. أعمال النجارة والأبواب.                                             | Phase 07, Phase 11           |
-| 11. أعمال الألوميتال والزجاج.                                           | Phase 07, Phase 11           |
-| 12. تركيب الأدوات الصحية.                                               | Phase 07, Phase 11           |
-| 13. تركيب وحدات الإضاءة.                                                | Phase 07, Phase 11           |
-| 14. التشطيبات النهائية.                                                 | Phase 07, Phase 11           |
-| 15. التنظيف والتجهيز للاستلام.                                          | Phase 07, Phase 11           |
 | 9. Task Management — إدارة المهام                                       | Phase 06, Phase 11           |
 | 10. Checklists & Technical Requirements — قوائم الفحص والمتطلبات الفنية | Phase 07, Phase 11           |
 | 11. Photo & Media Capture — التصوير والتوثيق                            | Phase 07, Phase 11           |
@@ -117,19 +92,21 @@ section's logic.
 
 ## Summary
 
-- **Phase 00**: foundation / tooling (no requirement headings)
-- **Phase 01**: identity & access — ERP §1; CUS Login, Account States; ENG Login & Account Security
-- **Phase 02**: platform services — CUS Notifications Center; ENG Notifications & Alerts, Connectivity & Sync Status, Photo & Media Capture
-- **Phase 03**: HR/organization — ENG Profile & Settings
-- **Phase 04**: CRM/sales part 1 — ERP CRM & Sales
-- **Phase 05**: quotations/contracts — ERP Quotations & Contracts; CUS Contract Request, non-contracted user rules, Customer Activation; ENG Assigned Units, Unit Details, Finishing Stages (contract-linked)
-- **Phase 06**: projects part 1 — ERP Projects/Properties/Units; CUS Project Progress; ENG My Assigned Projects, Assigned Units, Unit Details, Rooms Management, Task Management
-- **Phase 07**: engineering/quality — ERP Engineering & Quality; CUS Project Progress + finishing-stage examples 1–10; ENG Finishing Stages + finishing-stage examples 1–15, Checklists, Photo & Media Capture, Site Reports, Measurements, Stage Submission, Issues & Rework, Purchase Requests, Drawings, Work History
-- **Phase 08**: procurement — ERP Purchasing & Suppliers; ENG Purchase Requests, Drawings & Technical Documents
-- **Phase 09**: finance — ERP Finance & Accounting; CUS Costs & Payments (customer-visible projection)
-- **Phase 10**: support/warranty — ERP Customer Service & Warranty; CUS Customer Service, Handover, Warranty & Maintenance, Appointments & Visits, Contact Us & FAQ; ENG Notifications & Alerts, Work History
-- **Phase 11**: Engineer App UI — all 22 ENG sections
-- **Phase 12**: Customer App UI — all CUS sections
-- **Phase 13**: reporting/dashboard — ERP Dashboard (لوحة القيادة العامة) + blocks 2–8; CUS Home Dashboard; ENG Engineer Dashboard
-- **Phase 14**: hardening — cross-cutting (no dedicated requirement headings)
-- **Phase 15**: release operations — cross-cutting (no dedicated requirement headings)
+Generated from the tables above.
+
+- **Phase 00**: no requirement headings (cross-cutting)
+- **Phase 01**: ERP 1. إدارة الموارد البشرية والموظفين (HR & Workforce); CUS أولًا: إنشاء حساب جديد – Sign Up, ثانيًا: تسجيل الدخول – Login, سابعًا: حالات الحساب – Account States; ENG 1. Login & Account Security — تسجيل الدخول وأمان الحساب, 21. Profile & Settings — الملف الشخصي والإعدادات
+- **Phase 02**: ERP 7. الإدارة الهندسية والجودة (Engineering & Quality); CUS 9. الإشعارات – Notifications Center, 10. المواعيد والزيارات – Appointments & Visits, 12. التواصل والأسئلة الشائعة – Contact Us & FAQ; ENG 18. Notifications & Alerts — الإشعارات والتنبيهات, 19. Connectivity & Sync Status — حالة الاتصال والعمليات
+- **Phase 03**: ERP 1. إدارة الموارد البشرية والموظفين (HR & Workforce); ENG 21. Profile & Settings — الملف الشخصي والإعدادات
+- **Phase 04**: ERP 2. إدارة العملاء والمبيعات (CRM & Sales); CUS رابعًا: طلب التعاقد مع الشركة – Contract Request
+- **Phase 05**: ERP 3. إدارة عروض الأسعار والعقود (Quotations & Contracts); CUS خامسًا: التعامل مع المستخدم غير المتعاقد, سادسًا: تحويل المستخدم إلى عميل متعاقد – Customer Activation
+- **Phase 06**: ERP 4. إدارة المشروعات والعقارات والوحدات السكنية (Projects / Properties / Units); CUS 2. وحدتي والعرض ثلاثي الأبعاد – My Property & 3D View; ENG 4. My Assigned Projects — مشاريعي المسندة, 5. Assigned Units — الوحدات المسندة إليّ, 6. Unit Details — تفاصيل الوحدة, 7. Rooms Management — إدارة الغرف, 9. Task Management — إدارة المهام
+- **Phase 07**: ERP 7. الإدارة الهندسية والجودة (Engineering & Quality); CUS 3. مراحل التشطيب – Project Progress; ENG 8. Finishing Stages — مراحل التشطيب, 10. Checklists & Technical Requirements — قوائم الفحص والمتطلبات الفنية, 11. Photo & Media Capture — التصوير والتوثيق, 12. Site Reports — تقارير الموقع, 13. Measurements & Quality Inspection — القياسات وفحص الجودة, 14. Stage Submission — إرسال المرحلة للاعتماد, 15. Issues & Rework — المشكلات وإعادة العمل, 17. Drawings & Technical Documents — الرسومات والمستندات الهندسية, 20. Work History — سجل أعمال المهندس
+- **Phase 08**: ERP 5. إدارة المشتريات والموردين (Purchasing & Suppliers); ENG 16. Purchase Requests — طلبات الشراء
+- **Phase 09**: ERP 6. الإدارة المالية والمحاسبة (Finance & Accounting); CUS 4. التكاليف والمدفوعات – Costs & Payments
+- **Phase 10**: ERP 8. خدمة العملاء والضمان والصيانة (Customer Service & Warranty); CUS 6. خدمة العملاء – Customer Service, 7. الاستلام – Handover, 8. الضمان والصيانة – Warranty & Maintenance, 10. المواعيد والزيارات – Appointments & Visits
+- **Phase 11**: ENG 1. Login & Account Security — تسجيل الدخول وأمان الحساب, 2. Engineer Dashboard — لوحة تحكم المهندس, 3. My Work Today — أعمالي اليوم, 4. My Assigned Projects — مشاريعي المسندة, 5. Assigned Units — الوحدات المسندة إليّ, 6. Unit Details — تفاصيل الوحدة, 7. Rooms Management — إدارة الغرف, 8. Finishing Stages — مراحل التشطيب, 9. Task Management — إدارة المهام, 10. Checklists & Technical Requirements — قوائم الفحص والمتطلبات الفنية, 11. Photo & Media Capture — التصوير والتوثيق, 12. Site Reports — تقارير الموقع, 13. Measurements & Quality Inspection — القياسات وفحص الجودة, 14. Stage Submission — إرسال المرحلة للاعتماد, 15. Issues & Rework — المشكلات وإعادة العمل, 16. Purchase Requests — طلبات الشراء, 17. Drawings & Technical Documents — الرسومات والمستندات الهندسية, 18. Notifications & Alerts — الإشعارات والتنبيهات, 19. Connectivity & Sync Status — حالة الاتصال والعمليات, 20. Work History — سجل أعمال المهندس, 21. Profile & Settings — الملف الشخصي والإعدادات, 22. Help & Support — المساعدة والدعم
+- **Phase 12**: CUS أولًا: إنشاء حساب جديد – Sign Up, ثانيًا: تسجيل الدخول – Login, ثالثًا: استكشاف الشركة – Explore Company, رابعًا: طلب التعاقد مع الشركة – Contract Request, خامسًا: التعامل مع المستخدم غير المتعاقد, سادسًا: تحويل المستخدم إلى عميل متعاقد – Customer Activation, سابعًا: حالات الحساب – Account States, 1. الرئيسية – Home Dashboard, 2. وحدتي والعرض ثلاثي الأبعاد – My Property & 3D View, 3. مراحل التشطيب – Project Progress, 4. التكاليف والمدفوعات – Costs & Payments, 5. المستندات – Documents, 6. خدمة العملاء – Customer Service, 7. الاستلام – Handover, 8. الضمان والصيانة – Warranty & Maintenance, 9. الإشعارات – Notifications Center, 10. المواعيد والزيارات – Appointments & Visits, 11. حساب العميل – My Account, 12. التواصل والأسئلة الشائعة – Contact Us & FAQ, 13. سجل النشاط – Activity History
+- **Phase 13**: ERP 9. لوحة القيادة العامة, 2. المراقبة المالية, 3. مراقبة المشروعات والتنفيذ, 4. مراقبة الموظفين والإدارات, 5. مراقبة المبيعات والعملاء, 6. مركز الموافقات والقرارات, 7. مركز التنبيهات والمخاطر, 8. التقارير التنفيذية; CUS 1. الرئيسية – Home Dashboard; ENG 2. Engineer Dashboard — لوحة تحكم المهندس
+- **Phase 14**: no requirement headings (cross-cutting)
+- **Phase 15**: no requirement headings (cross-cutting)
