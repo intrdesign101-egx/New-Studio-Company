@@ -32,12 +32,64 @@ export function isBusinessError(err: unknown): err is BusinessError {
 /** Convert any thrown value to a ProblemDetails object. */
 export function toProblemDetails(err: unknown, statusOverride?: number): ProblemDetails {
   const defaultStatus = statusOverride ?? 500;
+
+  // BusinessError (pure TS errors) preserve their own code/title/status.
   if (isBusinessError(err)) {
     const options: { readonly detail?: string; readonly instance?: string } = {
       ...(err.detail !== undefined ? { detail: err.detail } : {}),
       ...(err.instance !== undefined ? { instance: err.instance } : {}),
     };
     return problemJson(err.status, err.code, err.title, options);
+  }
+
+  // NestJS HttpException wraps a problem+json body created via problemJson.
+  // Preserve its real status/title/code instead of collapsing to INTERNAL_ERROR.
+  if (
+    err !== null &&
+    typeof err === "object" &&
+    "getStatus" in err &&
+    typeof (err as { getStatus: unknown }).getStatus === "function" &&
+    "getResponse" in err &&
+    typeof (err as { getResponse: unknown }).getResponse === "function"
+  ) {
+    const response = (err as { getResponse: () => unknown }).getResponse();
+    if (
+      response !== null &&
+      typeof response === "object" &&
+      "status" in response &&
+      "title" in response &&
+      "code" in response
+    ) {
+      const r = response as {
+        status: number;
+        title: string;
+        code: string;
+        detail?: string;
+        instance?: string;
+      };
+      return problemJson(r.status, r.code, r.title, {
+        ...(r.detail !== undefined ? { detail: r.detail } : {}),
+        ...(r.instance !== undefined ? { instance: r.instance } : {}),
+      });
+    }
+    const status = (err as { getStatus: () => number }).getStatus();
+    // Map common HTTP statuses to canonical problem codes/titles instead of
+    // leaking "HTTP_ERROR" / raw framework messages.
+    if (status === 404) {
+      return problemJson(404, "NOT_FOUND", "Not Found");
+    }
+    if (status === 409) {
+      return problemJson(409, "CONFLICT", "Conflict");
+    }
+    return problemJson(status, "HTTP_ERROR", (err as { message?: string }).message || "Http Error");
+  }
+
+  // Fastify/NestJS route-not-found surfaces as an Error with statusCode 404.
+  if (err instanceof Error) {
+    const statusCode = (err as { statusCode?: unknown }).statusCode;
+    if (statusCode === 404) {
+      return problemJson(404, "NOT_FOUND", "Not Found");
+    }
   }
 
   // Known error types we can surface safely

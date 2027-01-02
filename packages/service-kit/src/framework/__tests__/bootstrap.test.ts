@@ -30,8 +30,16 @@ describe("bootstrapService", () => {
       // 404 returns problem+json
       const notFoundRes = await fetch(`${baseUrl}/does-not-exist`);
       expect(notFoundRes.status).toBe(404);
-      const body = (await notFoundRes.json()) as { type?: string; title?: string; status?: number };
+      expect(notFoundRes.headers.get("content-type")).toContain("application/problem+json");
+      const body = (await notFoundRes.json()) as {
+        type?: string;
+        title?: string;
+        status?: number;
+        code?: string;
+      };
       expect(body).toHaveProperty("status", 404);
+      expect(body.title).toBe("Not Found");
+      expect(body.code).toBe("NOT_FOUND");
     } finally {
       await app.close();
     }

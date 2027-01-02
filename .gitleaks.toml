@@ -1,5 +1,6 @@
+[extend]
+useDefault = true
+
 [allowlist]
-description = "Test fixture UUID in idempotency interceptor tests (not a real secret)"
-paths = [
-  '''packages/service-kit/src/framework/__tests__/idempotency-interceptor.test.ts''',
-]
+description = "Idempotency interceptor test fixture UUID (not a real secret)"
+regexes = ['''a1b2c3d4-e5f6-7890-abcd-ef1234567890''']
