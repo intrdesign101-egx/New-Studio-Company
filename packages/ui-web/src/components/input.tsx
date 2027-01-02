@@ -5,19 +5,13 @@
  * RTL aware via dir="rtl" on parent <html>.
  * Validated with Zod at the boundary (L2 API).
  */
-type InputProps = {
-  type?: string;
-  placeholder?: string;
-  className?: string;
-  disabled?: boolean;
-};
+type InputProps = React.ComponentPropsWithRef<"input">;
 
-export const Input = ({ type = "text", placeholder, className = "", disabled }: InputProps) => {
+export const Input = ({ type = "text", className = "", ...props }: InputProps) => {
   return (
     <input
+      {...props}
       type={type}
-      placeholder={placeholder}
-      disabled={disabled}
       className={[
         "block w-full rounded-md border border-neon-300 bg-white px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
         className,

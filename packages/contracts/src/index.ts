@@ -43,12 +43,16 @@ export const ProblemDetailsSchema = z.object({
   instance: z.string().optional(),
 });
 
+/** Decimal string with at most 15 integer digits, so it fits `numeric(19,4)`. */
+const MONEY_INPUT = /^-?\d{1,15}(\.\d{1,2})?$/;
+const MONEY_LIMIT = new Decimal("1e15");
+
 /** Money represented as an EGP-pounds decimal string with 2 decimal places (ADR-0013, owner-approved override). */
 export type Money = string;
 
 /** Parse a Money value from a decimal string (EGP pounds, 2 decimals). */
 export function parseMoney(input: string): Money {
-  if (!/^-?\d+(\.\d{1,2})?$/.test(input)) {
+  if (!MONEY_INPUT.test(input)) {
     throw new Error("Money must be a decimal string in EGP pounds");
   }
   const d = new Decimal(input);
@@ -67,13 +71,16 @@ export const MONEY_SCALE = 2;
 export function roundMoney(amount: string | Decimal): Money {
   const d = amount instanceof Decimal ? amount : new Decimal(amount);
   const rounded = d.toDecimalPlaces(MONEY_SCALE, Decimal.ROUND_HALF_UP);
+  if (!rounded.isFinite() || rounded.abs().gte(MONEY_LIMIT)) {
+    throw new Error("Money amount is not finite or is out of range");
+  }
   return rounded.toFixed(MONEY_SCALE);
 }
 
 /** Zod schema for Money (decimal string, 2 decimals). Rejects JS numbers. */
 export const MoneySchema = z
   .string()
-  .regex(/^-?\d+(\.\d{1,2})?$/, "Money must be a decimal string in EGP pounds")
+  .regex(MONEY_INPUT, "Money must be a decimal string in EGP pounds")
   .transform((val) => new Decimal(val).toFixed(MONEY_SCALE));
 
 /** A UUIDv7 identifier. */
@@ -120,7 +127,7 @@ function isValidCursor(value: string): boolean {
 /** Zod schema for cursor-pagination input. */
 export const CursorPaginationInputSchema = z.object({
   cursor: z.string().refine(isValidCursor, "Invalid cursor").optional(),
-  limit: z.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
+  limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
 });
 
 /** Build a cursor-paginated result from a fetched page of rows.

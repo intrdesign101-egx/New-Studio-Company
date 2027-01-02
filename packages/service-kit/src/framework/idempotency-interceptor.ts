@@ -68,6 +68,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
     const clientKey = this.extractKey(request.headers);
     if (!clientKey) return next.handle();
 
+    const userId = request.user?.id ?? request.user?.sub;
+
     // Scope the idempotency record by authenticated identity (tenant + user)
     // + method + route + client key. Identity comes from the authenticated
     // request context, never from a client-supplied header.
@@ -80,6 +82,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
       });
       return from(Promise.reject(new HttpException(err, 400)));
     }
+
+    // Without an authenticated identity, callers cannot be told apart, so a
+    // stored response must never be replayed: run the handler every time.
+    if (userId === undefined) return next.handle();
 
     const payloadHash = hashPayload(request.body ?? null);
 

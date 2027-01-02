@@ -7,12 +7,20 @@
  */
 import { problemJson, type ProblemDetails } from "@neo-studio/contracts";
 
+/** Who caused the event. `null` for system-initiated events. */
+export interface EventActor {
+  readonly userId: string;
+  readonly role: string;
+}
+
 /** Event envelope (see docs/03-architecture/EVENTS.md). */
 export interface EventEnvelope<TPayload> {
   readonly id: string; // UUIDv7 event id
   readonly type: string; // `<service>.<entity>.<action>`
   readonly version: string; // MAJOR.MINOR
   readonly occurredAt: string; // ISO 8601 UTC
+  readonly tenantId: string;
+  readonly actor: EventActor | null;
   readonly correlationId: string;
   readonly producer: string; // service name
   readonly payload: TPayload;
@@ -24,6 +32,8 @@ export interface OutboxRecord {
   readonly eventType: string;
   readonly eventVersion: string;
   readonly payload: unknown;
+  readonly tenantId: string;
+  readonly actor: EventActor | null;
   readonly correlationId: string;
   readonly occurredAt: string;
   readonly publishedAt: string | null;
@@ -59,6 +69,8 @@ export function createEventEnvelope<TPayload>(options: {
   readonly type: string;
   readonly version: string;
   readonly occurredAt: string;
+  readonly tenantId: string;
+  readonly actor: EventActor | null;
   readonly correlationId: string;
   readonly producer: string;
   readonly payload: TPayload;
@@ -71,6 +83,8 @@ export function createEventEnvelope<TPayload>(options: {
     type: options.type,
     version: options.version,
     occurredAt: options.occurredAt,
+    tenantId: options.tenantId,
+    actor: options.actor,
     correlationId: options.correlationId,
     producer: options.producer,
     payload: options.payload,
@@ -106,6 +120,8 @@ export async function publishOutboxBatch(
         type: row.eventType,
         version: row.eventVersion,
         occurredAt: row.occurredAt,
+        tenantId: row.tenantId,
+        actor: row.actor,
         correlationId: row.correlationId,
         producer,
         payload: row.payload,

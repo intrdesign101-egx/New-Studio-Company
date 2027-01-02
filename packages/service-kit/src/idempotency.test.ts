@@ -267,7 +267,7 @@ describe("idempotency", () => {
       expect(problem.status).toBe(409);
       expect(problem.code).toBe("IDEMPOTENCY_CONFLICT");
       expect(problem.title).toBe("Idempotency Key Conflict");
-      expect(problem.detail).toContain("key123");
+      expect(problem.detail).not.toContain("key123");
     });
 
     it("follows RFC 9457 structure", () => {
@@ -283,7 +283,7 @@ describe("idempotency", () => {
       expect(problem.status).toBe(409);
       expect(problem.code).toBe("IDEMPOTENCY_IN_PROGRESS");
       expect(problem.title).toBe("Idempotency Key In Progress");
-      expect(problem.detail).toContain("key123");
+      expect(problem.detail).not.toContain("key123");
     });
 
     it("follows RFC 9457 structure", () => {
