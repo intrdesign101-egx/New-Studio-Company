@@ -30,4 +30,4 @@ See `CLAUDE.md` for the session contract and protocol. See `docs/05-status/NEXT_
 
 ## Status
 
-Foundation (Step G) in progress on branch `feat/step-g-fixes`. See `docs/05-status/CURRENT_STATUS.md`. Step G is NOT complete; do not start Step H.
+Foundation (Step G) complete on branch `feat/step-g-fixes` — PR #13, CI green on SHA `6d61fae`. Step H (services `gateway`/`identity` + `gen-service.mjs`) is the next action. See `docs/05-status/CURRENT_STATUS.md`.
