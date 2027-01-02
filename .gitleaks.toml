@@ -1,0 +1,5 @@
+[allowlist]
+description = "Test fixture UUID in idempotency interceptor tests (not a real secret)"
+paths = [
+  '''packages/service-kit/src/framework/__tests__/idempotency-interceptor.test.ts''',
+]
