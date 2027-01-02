@@ -19,7 +19,7 @@
     "@neo-studio/service-kit": "workspace:*",
     "@neo-studio/ui-native": "workspace:*",
     "@neo-studio/ui-web": "workspace:*",
-    "@types/node": "24.12.0",
+    "@types/node": "24.19.5",
     "vitest": "4.1.12",
     "@vitest/coverage-v8": "4.1.12",
     "oxlint": "1.99.0"
